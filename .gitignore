@@ -1,0 +1,33 @@
+# Command Code
+.commandcode/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Local databases & caches
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+.cache/
