@@ -31,3 +31,4 @@ Thumbs.db
 *.db
 *.db-journal
 .cache/
+!.dev.vars.example

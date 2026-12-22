@@ -1,0 +1,33 @@
+{
+  "name": "lumina_gate",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "db:init:local": "wrangler d1 execute lumina-gate-db --local --file=./db/schema.sql",
+    "db:seed:local": "wrangler d1 execute lumina-gate-db --local --file=./db/seed.sql"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Santos-42/Lumina-Gate.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Santos-42/Lumina-Gate/issues"
+  },
+  "homepage": "https://github.com/Santos-42/Lumina-Gate#readme",
+  "dependencies": {
+    "hono": "^5.0.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.176.2"
+  }
+}

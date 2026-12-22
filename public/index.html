@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GuardRail SME — Lumina Gate</title>
+  <link rel="icon" href="data:,">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="/shared/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/shared/styles.css">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen">
+  <div id="gr-spa-root"></div>
+  <script>window.GUARDRAIL_SPA = true;</script>
+  <script src="/shared/state.js"></script>
+  <script src="/shared/api-bridge.js"></script>
+  <script src="/shared/app-shell.js"></script>
+  <script src="/shared/views.js"></script>
+  <script>
+    (function () {
+      const PUBLIC_ROUTES = { landing: true, login: true };
+      const VALID_ROUTES = {
+        landing: 'GuardRail SME — Tata Kelola Agen AI untuk UMKM',
+        login: 'Masuk — GuardRail SME',
+        'intent-studio': 'Intent Studio — GuardRail SME',
+        inbox: 'Inbox Tinjauan & Peringatan — GuardRail SME',
+        observabilitas: 'Dasbor Observabilitas — GuardRail SME',
+        ledger: 'Scope Ledger & Ekspor — GuardRail SME',
+        consent: 'Consent & Opt-out Pelanggan — GuardRail SME',
+      };
+
+      let currentRoute = 'landing';
+      function renderRoute(route, skipScroll) {
+        if (!VALID_ROUTES[route]) route = 'landing';
+        currentRoute = route;
+        document.title = VALID_ROUTES[route];
+        const spaRoot = document.getElementById('gr-spa-root');
+        if (PUBLIC_ROUTES[route]) {
+          spaRoot.innerHTML = '<div id="gr-page-root" class="gr-view-enter"></div>';
+          window.GuardRailViews[route](document.getElementById('gr-page-root'));
+        } else {
+          if (!document.getElementById('gr-sidebar')) {
+            spaRoot.innerHTML =
+              '<div class="min-h-screen flex flex-col lg:flex-row">' +
+                '<div id="gr-mobile-header"></div>' +
+                '<div id="gr-drawer-backdrop" class="hidden fixed inset-0 z-30 bg-obsidian/50 lg:hidden"></div>' +
+                '<aside id="gr-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen lg:min-h-screen w-64 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-gutter-md overflow-y-auto -translate-x-full lg:translate-x-0 transition-transform duration-200"></aside>' +
+                '<main class="flex-1 min-w-0 px-4 sm:px-page-margin py-gutter-lg lg:py-gutter-xl max-w-[1280px] w-full mx-auto">' +
+                  '<div id="gr-global-banner"></div>' +
+                  '<div id="gr-page-root" class="gr-view-enter"></div>' +
+                '</main>' +
+              '</div>';
+          }
+          window.GuardRailShell.mountShell(route);
+          const pageRoot = document.getElementById('gr-page-root');
+          pageRoot.classList.remove('gr-view-enter');
+          void pageRoot.offsetWidth;
+          pageRoot.classList.add('gr-view-enter');
+          window.GuardRailViews[route](pageRoot);
+        }
+        if (!skipScroll) window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      window.onSpaNavigate = function (route) {
+        if (window.location.hash !== '#' + route) {
+          window.location.hash = '#' + route;
+        } else {
+          renderRoute(route, false);
+        }
+      };
+
+      window.addEventListener('hashchange', function () {
+        const next = (window.location.hash || '').replace(/^#/, '');
+        if (VALID_ROUTES[next]) renderRoute(next, false);
+      });
+
+      window.GuardRailState.subscribe(function () {
+        renderRoute(currentRoute, true);
+      });
+
+      const initHash = (window.location.hash || '').replace(/^#/, '');
+      renderRoute(VALID_ROUTES[initHash] ? initHash : 'landing', true);
+    })();
+  </script>
+</body>
+</html>
