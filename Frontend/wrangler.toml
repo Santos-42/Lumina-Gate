@@ -1,0 +1,18 @@
+name = "lumina-gate"
+compatibility_date = "2026-12-23"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lumina-gate-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+APP_ENV = "production"
+ALLOW_DEMO_LOGIN = "true"
+STORE_NAME = "Toko Sumber Pangan Jaya"
+MODEL_NAME = "Muse Ember 1.1"

@@ -1,0 +1,158 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    background-color: #FAFAFC;
+    color: #111318;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background-color: #1D4ED8;
+    color: #FFFFFF;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #1D4ED8;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+/* Scrollbar halus */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F3F4F6;
+}
+::-webkit-scrollbar-thumb {
+  background: #C7CCD6;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9CA3AF;
+}
+
+/* Shimmer skeleton */
+@keyframes grSkeletonPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.gr-skeleton {
+  animation: grSkeletonPulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Animasi logo Lumina Aperture Portal (GPU-friendly, loop 3.6s) */
+@keyframes lgPortalSweep {
+  0% {
+    stroke-dashoffset: 160;
+    opacity: 0.35;
+  }
+  35% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.35;
+  }
+}
+
+@keyframes lgCorePulse {
+  0%, 100% {
+    opacity: 0.68;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes lgGateShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.lg-aperture-sweep {
+  stroke-dasharray: 46 114;
+  animation: lgPortalSweep 3.6s linear infinite;
+}
+
+.lg-aperture-sweep-delayed {
+  stroke-dasharray: 42 118;
+  animation: lgPortalSweep 3.6s linear infinite -1.8s;
+}
+
+.lg-aperture-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lgCorePulse 3.6s ease-in-out infinite;
+}
+
+/* Prevent iOS auto-zoom on mobile form inputs */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gr-skeleton,
+  .lg-aperture-sweep,
+  .lg-aperture-sweep-delayed,
+  .lg-aperture-core {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
