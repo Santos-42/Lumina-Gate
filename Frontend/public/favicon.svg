@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="lgBeam" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#86F2E4" />
+    </linearGradient>
+    <radialGradient id="lgCore" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#86F2E4" stop-opacity="0.9" />
+      <stop offset="60%" stop-color="#1D4ED8" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#0F1115" />
+  <rect x="2" y="2" width="60" height="60" rx="13" stroke="#262A34" stroke-width="1.5" />
+  <circle cx="32" cy="32" r="15" fill="url(#lgCore)" opacity="0.6" />
+  <path d="M21 15.5V40.5C21 43.2614 23.2386 45.5 26 45.5H40.5" stroke="#F4F5F7" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M43 22.5C43 19.7386 40.7614 17.5 38 17.5H27.5M43 22.5V39.5C43 41.1569 41.6569 42.5 40 42.5M34.5 32H45.5" stroke="url(#lgBeam)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+  <polygon points="32,25.5 37.5,32 32,38.5 26.5,32" fill="#86F2E4" />
+</svg>

@@ -8,7 +8,7 @@
 | Tanggal | 21 Desember 2026 |
 | Sumber rancangan | `Rancangan/MVP.md`, `Rancangan/Gmail - Coba rancang sistemnya secara sistematis, apa saj.._.pdf` |
 | Sumber referensi | `Referensi/2.pdf` (Agentic AI Governance Artifacts), `Referensi/Agentic Era: Human-AI Collaboration in the Digital Economy.pdf` |
-| Status stack | **Rekomendasi** TypeScript + Hono + D1 di Cloudflare Workers — menunggu konfirmasi final pemilik proyek |
+| Status stack | **[Terkunci]** TypeScript + Hono di Cloudflare Workers (UI React+Vite `Frontend/`) — konsolidasi selesai |
 | Status model LLM | **Dipilih pemilik proyek** — client provider-agnostic, default **Muse Ember 1.1**; alternatif GLM-5.3 Flash dan Qwen4-35B-A3B via konfigurasi (§14) |
 | Kriteria model yang terkunci | Output di bawah $1 per 1M token; retry maksimal 3x lalu error jujur tercatat (lihat §13) |
 
@@ -759,7 +759,7 @@ Urutan ini adalah dependensi implementasi, bukan komitmen jadwal.
 | Kegagalan LLM: retry maks 3x, lalu error jujur + tercatat; core deterministik tetap jalan | **[Terkunci]** |
 | Kriteria model: output < $1 / 1M token | **[Terkunci]** |
 | Penegakan (masking, consent, scoring, RBAC, ledger) deterministik; LLM hanya draf | **[Terkunci sebagai prinsip]** (§3 P1) |
-| Stack final | **Terbuka** — rekomendasi: TypeScript + Hono + D1 + statis (opsi A); SvelteKit adalah alternatif setara |
+| Stack final | **[Terkunci]** — TypeScript + Hono di Cloudflare Workers, UI React+Vite dari folder `Frontend/` (konsolidasi selesai; lihat `RENCANA-KONSOLIDASI.md`) |
 | Model default | **[Dipilih]** Muse Ember 1.1 (pengganti Gemini 2.5 Flash-Lite atas keputusan pemilik proyek, 21 Des 2026); GLM-5.3 Flash dan Qwen4-35B-A3B tetap dicadangkan via env; kualitas Bahasa Indonesia wajib dibuktikan pada §18 |
 | Autentikasi produksi | **Terbuka/roadmap** — MVP memakai role-switcher demo (§5.3) |
 | Format PDF pada ekspor | **Terbuka** — JSON kanonis + CSV turunan dulu; PDF ringkas bertahap |

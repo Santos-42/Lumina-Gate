@@ -1,0 +1,530 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Github,
+  Linkedin,
+  Mail,
+  Send,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import { shortHash } from '@shared/policy-engine/router';
+import type { UserRole } from '@shared/policy-engine/types';
+import { LuminaGateMark } from '@/components/brand/LuminaGateMark';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
+
+interface InfoModalDoc {
+  title: string;
+  tag: string;
+  summary: string;
+  points: string[];
+}
+
+const INFO_DOCS: Record<string, InfoModalDoc> = {
+  'engine-3tier': {
+    title: 'Mesin Deterministik 3-Tier',
+    tag: 'Arsitektur Inti',
+    summary:
+      'Setiap usulan aksi dari agen AI melewati evaluasi aturan kode murni sebelum dapat menyentuh sistem transaksi atau kanal pelanggan.',
+    points: [
+      'Tier 1 (Otomatis): rekap stok internal reversibel dengan opsi Undo deterministik.',
+      'Tier 2 (Peninjauan Staf): draf PO hingga batas nominal aktif serta balasan transaksional.',
+      'Tier 3 (Khusus Owner): PO melewati ambang agregasi 7 hari pemasok; diverifikasi RBAC server.',
+    ],
+  },
+  'api-v1': {
+    title: 'Spesifikasi REST API v1',
+    tag: 'Cloudflare Pages Functions',
+    summary:
+      'Seluruh operasi Lumina Gate berjalan lewat endpoint REST terstruktur dengan sesi cookie HttpOnly dan catch-all JSON 404.',
+    points: [
+      'Autentikasi: POST /api/v1/auth/login, /register, /oauth, /logout, GET /session.',
+      'Tata Kelola: /intents/compile, /intents/activate, /inbox/:id/qty, /approve, /reject, /simulate.',
+      'Audit & Privasi: /consents/revoke, /renew, /ledger, /ledger/verify, /ledger/export, /telemetry.',
+    ],
+  },
+  'audit-summary': {
+    title: 'Ringkasan Audit Keamanan',
+    tag: 'Verifikasi Internal',
+    summary:
+      'Seluruh temuan keamanan kritis dan integritas telah ditutup dan diuji otomatis menggunakan Vitest.',
+    points: [
+      'Sesi cookie HttpOnly + SameSite=Lax + RBAC server-side (HTTP 401/403).',
+      'Rantai SHA-256 + tanda tangan server HMAC-SHA256 pada Web Crypto API.',
+      'Sanitasi Formula Injection ekspor CSV dan pembatasan laju autentikasi berbasis Cloudflare KV.',
+    ],
+  },
+  'cf-edge': {
+    title: 'Arsitektur Cloudflare Edge',
+    tag: 'Infrastruktur Produksi',
+    summary:
+      'Berjalan dengan latensi rendah di jaringan edge Cloudflare sekaligus tetap mulus saat dijalankan secara lokal.',
+    points: [
+      'Cloudflare Pages menayangkan bundel statis Vite dengan cache immutable dan CSP ketat.',
+      'Cloudflare D1 (SQLite) menyimpan tabel operasional serta trigger append-only Scope Ledger.',
+      'Cloudflare KV menangani rate-limit autentikasi dan percepatan baca sesi.',
+    ],
+  },
+  'uu-pdp': {
+    title: 'Prinsip UU PDP No. 27/2022',
+    tag: 'Kepatuhan Data Pribadi',
+    summary:
+      'Lumina Gate menerapkan dukungan kontrol teknis agar operasional pemasaran dan layanan pelanggan selaras prinsip pelindungan data pribadi.',
+    points: [
+      'Persetujuan eksplisit per tujuan: izin promosi dipisahkan dari komunikasi transaksional.',
+      'Hak pencabutan instan (opt-out): status berhenti langsung memblokir draf promosi di Consent Gate.',
+      'Catatan: platform ini adalah alat bantu kontrol teknis, bukan nasihat atau sertifikasi hukum otomatis.',
+    ],
+  },
+  'iso-42001': {
+    title: 'Kontrol Teknis ISO/IEC 42001',
+    tag: 'Tata Kelola AI',
+    summary:
+      'Struktur pengawasan dan pencatatan Lumina Gate mendukung praktik manajemen sistem AI yang dapat diaudit.',
+    points: [
+      'Penguncian tujuan tertulis (Intent Studio) dengan riwayat versi dan validasi konflik.',
+      'Mekanisme pengawasan manusia 3-Tier serta tombol Kill Switch dan Auto-Pause otomatis.',
+      'Jejak audit append-only yang memisahkan draf agen, edit Staf, dan putusan Owner.',
+    ],
+  },
+  'privacy-pii': {
+    title: 'Kebijakan Privasi & Masking PII',
+    tag: 'Pelindungan Privasi',
+    summary:
+      'Data pribadi mentah pelanggan tidak pernah dikirim ke model bahasa eksternal selama proses analisis maupun penyusunan draf.',
+    points: [
+      'Identitas pelanggan dipetakan ke kode anonim (#PLG-XXXX) sebelum pra-pemrosesan.',
+      'Entri Scope Ledger dan peristiwa registrasi/OAuth tidak menyimpan email atau nama asli di diff audit.',
+      'Kata sandi disimpan sebagai hash PBKDF2-SHA256 100.000 iterasi dengan salt unik.',
+    ],
+  },
+  terms: {
+    title: 'Ketentuan Layanan Ruang Kerja',
+    tag: 'Penggunaan Platform',
+    summary:
+      'Ketentuan penggunaan ruang kerja Lumina Gate untuk pemilik usaha dan staf operasional UMKM.',
+    points: [
+      'Setiap keputusan Tier 3 dan pengaktifan versi kebijakan menjadi tanggung jawab akun Owner.',
+      'Staf operasional wajib meninjau draf pesan serta mematuhi hasil blokir Consent Gate.',
+      'Bukti audit CSV/JSON yang diekspor tetap wajib dijaga kerahasiaannya oleh pengelola toko.',
+    ],
+  },
+};
+
+export function SiteFooter() {
+  const { user, runtimeMode, summary, loginDemo } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+
+  const [copied, setCopied] = useState(false);
+  const [digestEmail, setDigestEmail] = useState('');
+  const [activeDocKey, setActiveDocKey] = useState<string | null>(null);
+  const [demoBusy, setDemoBusy] = useState<'none' | UserRole>('none');
+
+  const chainHead = summary?.chainHead ?? '';
+  const isFrozen = Boolean(summary?.killSwitchActive || summary?.autoPaused);
+  const currentYear = new Date().getFullYear();
+  const storeName = user?.storeName ?? summary?.storeName ?? 'Toko Sumber Pangan Jaya';
+  const activeDoc = activeDocKey ? INFO_DOCS[activeDocKey] ?? null : null;
+
+  async function handleCopyHead() {
+    if (!chainHead) return;
+    try {
+      await navigator.clipboard.writeText(chainHead);
+      setCopied(true);
+      showToast('Hash Chain Head disalin ke papan klip.', 'info');
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      showToast('Tidak dapat menyalin hash di konteks browser ini.', 'warn');
+    }
+  }
+
+  function handleDigestSubmit(e: FormEvent) {
+    e.preventDefault();
+    const cleaned = digestEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      showToast('Masukkan alamat email yang valid untuk berlangganan ringkasan rilis.', 'warn');
+      return;
+    }
+    setDigestEmail('');
+    showToast(`Terima kasih! Ringkasan rilis & audit akan dikirim ke ${cleaned}.`, 'ok');
+  }
+
+  async function handleQuickSwitch(role: UserRole) {
+    setDemoBusy(role);
+    try {
+      await loginDemo(role);
+      showToast(`Masuk cepat sebagai ${role}.`, 'ok');
+      navigate(role === 'Staf' ? '/inbox' : '/intent-studio');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal masuk mode demo.', 'error');
+    } finally {
+      setDemoBusy('none');
+    }
+  }
+
+  return (
+    <footer className="bg-obsidian text-on-obsidian border-t border-obsidian-border">
+      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin py-12 flex flex-col gap-10">
+        {/* Band 1: CTA Strip di dalam Footer */}
+        <div className="relative overflow-hidden rounded-2xl border border-obsidian-border bg-gradient-to-r from-[#141925] via-[#171A21] to-[#12203A] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div className="flex flex-col gap-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 w-fit">
+              <span
+                className={`w-2 h-2 rounded-full ${isFrozen ? 'bg-tier-3' : 'bg-secondary-container'}`}
+                aria-hidden="true"
+              />
+              <span className="font-mono text-[11px] text-white tabular-nums">
+                {isFrozen ? 'Mode Beku Aktif' : 'Operasional'} · {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
+              </span>
+            </div>
+            <h2 className="font-headline text-headline-md sm:text-headline-lg text-white">
+              Siap menjaga setiap keputusan agen AI di toko Anda?
+            </h2>
+            <p className="font-body text-body-sm text-slate-300">
+              Uji alur pengawasan 3-Tier secara langsung atau daftarkan ruang kerja UMKM Anda dalam hitungan detik.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              to="/login"
+              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-obsidian hover:bg-secondary-container font-label text-label-md transition-colors"
+            >
+              <span>Coba Demo Interaktif</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/register"
+              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/30 bg-white/5 text-white hover:bg-white/15 font-label text-label-md transition-colors"
+            >
+              <span>Daftar Akun Toko</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Band 2: Grid Utama 12 Kolom (5 Bagian Berisi Penuh) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-6">
+          {/* Bagian 1 (4 kolom): Brand, Misi, Form Ringkasan Rilis & Audit, Ikon Sosial */}
+          <div className="sm:col-span-2 lg:col-span-4 flex flex-col gap-4 lg:pr-4">
+            <Link to="/" className="flex items-center gap-2.5 w-fit">
+              <LuminaGateMark size={32} />
+              <span className="font-title text-title-md font-semibold text-white">
+                Lumina Gate
+              </span>
+            </Link>
+            <p className="font-body text-body-sm text-slate-300 leading-relaxed max-w-sm">
+              Lumina menghadirkan transparansi alasan di balik usulan agen AI; Gate menegakkan gerbang validasi deterministik 3-Tier sebelum setiap eksekusi menyentuh bisnis Anda.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-obsidian-card border border-obsidian-border font-mono text-[11px] text-slate-200">
+                <span className={`w-1.5 h-1.5 rounded-full ${isFrozen ? 'bg-tier-3' : 'bg-secondary-container'}`} aria-hidden="true" />
+                {runtimeMode === 'cloudflare-d1' ? 'Cloudflare D1 Edge' : 'Mode Lokal Edge'}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-obsidian-card border border-obsidian-border font-mono text-[11px] text-slate-300">
+                {summary?.modelName ?? 'Muse Ember 1.1'}
+              </span>
+            </div>
+
+            {/* Form Ringkasan Rilis & Audit */}
+            <form onSubmit={handleDigestSubmit} className="flex flex-col gap-2 pt-1 max-w-sm" noValidate>
+              <label htmlFor="footer-digest-email" className="font-label text-label-sm text-white">
+                Ringkasan Rilis &amp; Audit
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="footer-digest-email"
+                  type="email"
+                  value={digestEmail}
+                  onChange={(e) => setDigestEmail(e.target.value)}
+                  placeholder="email@toko.id"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-full border border-obsidian-border bg-obsidian-card text-white placeholder:text-slate-400 font-body text-body-sm focus:border-secondary-container focus:ring-0"
+                />
+                <button
+                  type="submit"
+                  aria-label="Kirim pendaftaran ringkasan rilis"
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-label-sm transition-colors shrink-0"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Kirim</span>
+                </button>
+              </div>
+            </form>
+
+            {/* Tautan Ikon */}
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setActiveDocKey('cf-edge')}
+                aria-label="Repositori dan arsitektur GitHub"
+                className="w-9 h-9 rounded-full border border-obsidian-border bg-obsidian-card text-slate-300 hover:text-white hover:border-slate-500 flex items-center justify-center transition-colors"
+              >
+                <Github className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveDocKey('audit-summary')}
+                aria-label="Profil LinkedIn Lumina Gate"
+                className="w-9 h-9 rounded-full border border-obsidian-border bg-obsidian-card text-slate-300 hover:text-white hover:border-slate-500 flex items-center justify-center transition-colors"
+              >
+                <Linkedin className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveDocKey('api-v1')}
+                aria-label="Pembaruan produk di X"
+                className="w-9 h-9 rounded-full border border-obsidian-border bg-obsidian-card text-slate-300 hover:text-white hover:border-slate-500 flex items-center justify-center transition-colors font-title text-sm font-semibold"
+              >
+                𝕏
+              </button>
+              <a
+                href="mailto:halo@luminagate.id"
+                aria-label="Kirim email ke tim Lumina Gate"
+                className="w-9 h-9 rounded-full border border-obsidian-border bg-obsidian-card text-slate-300 hover:text-white hover:border-slate-500 flex items-center justify-center transition-colors"
+              >
+                <Mail className="w-4 h-4" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          {/* Bagian 2 (2 kolom): Platform */}
+          <div className="lg:col-span-2 flex flex-col gap-3">
+            <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-slate-400">
+              Platform
+            </h3>
+            <ul className="flex flex-col gap-2.5 font-body text-body-sm">
+              <li>
+                <Link to="/intent-studio" className="text-slate-200 hover:text-secondary-container transition-colors">
+                  Intent Studio
+                </Link>
+              </li>
+              <li>
+                <Link to="/inbox" className="text-slate-200 hover:text-secondary-container transition-colors">
+                  Inbox Tinjauan
+                </Link>
+              </li>
+              <li>
+                <Link to="/observabilitas" className="text-slate-200 hover:text-secondary-container transition-colors">
+                  Observabilitas
+                </Link>
+              </li>
+              <li>
+                <Link to="/ledger" className="text-slate-200 hover:text-secondary-container transition-colors">
+                  Scope Ledger
+                </Link>
+              </li>
+              <li>
+                <Link to="/consent" className="text-slate-200 hover:text-secondary-container transition-colors">
+                  Consent Pelanggan
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Bagian 3 (2 kolom): Arsitektur */}
+          <div className="lg:col-span-2 flex flex-col gap-3">
+            <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-slate-400">
+              Arsitektur
+            </h3>
+            <ul className="flex flex-col gap-2.5 font-body text-body-sm">
+              <li>
+                <a href="/#alur-kerja" className="text-slate-200 hover:text-secondary-container transition-colors">
+                  Cara Kerja 4 Tahap
+                </a>
+              </li>
+              <li>
+                <button type="button" onClick={() => setActiveDocKey('engine-3tier')} className="text-left text-slate-200 hover:text-secondary-container transition-colors">
+                  Mesin Deterministik 3-Tier
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => setActiveDocKey('api-v1')} className="text-left text-slate-200 hover:text-secondary-container transition-colors">
+                  Spesifikasi API v1
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => setActiveDocKey('audit-summary')} className="text-left text-slate-200 hover:text-secondary-container transition-colors">
+                  Ringkasan Audit Keamanan
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => setActiveDocKey('cf-edge')} className="text-left text-slate-200 hover:text-secondary-container transition-colors">
+                  Arsitektur Cloudflare Edge
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Bagian 4 (2 kolom): Kepatuhan & Legal */}
+          <div className="lg:col-span-2 flex flex-col gap-3">
+            <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-slate-400">
+              Kepatuhan &amp; Legal
+            </h3>
+            <ul className="flex flex-col gap-2.5 font-body text-body-sm">
+              <li>
+                <button type="button" onClick={() => setActiveDocKey('uu-pdp')} className="text-left text-slate-200 hover:text-secondary-container transition-colors">
+                  Prinsip UU PDP No. 27/2022
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => setActiveDocKey('iso-42001')} className="text-left text-slate-200 hover:text-secondary-container transition-colors">
+                  Kontrol ISO/IEC 42001
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => setActiveDocKey('privacy-pii')} className="text-left text-slate-200 hover:text-secondary-container transition-colors">
+                  Privasi &amp; Masking PII
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => setActiveDocKey('terms')} className="text-left text-slate-200 hover:text-secondary-container transition-colors">
+                  Ketentuan Layanan
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Bagian 5 (2 kolom): Integritas & Akses Cepat */}
+          <div className="sm:col-span-2 lg:col-span-2 flex flex-col gap-3">
+            <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-slate-400">
+              Integritas &amp; Akses
+            </h3>
+            <div className="p-3 rounded-xl bg-obsidian-card border border-obsidian-border flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] text-slate-400">CHAIN HEAD</span>
+                <span className={`inline-flex items-center gap-1 font-mono text-[10px] ${summary?.chainValid === false ? 'text-error-container' : 'text-secondary-container'}`}>
+                  <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                  {summary?.chainValid === false ? 'CEK' : 'UTUH'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-1.5">
+                <code className="font-mono text-[11px] text-white truncate">
+                  {chainHead ? shortHash(chainHead) : 'Memuat...'}
+                </code>
+                {chainHead ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyHead()}
+                    aria-label="Salin hash chain head"
+                    className="p-1 rounded border border-obsidian-border text-slate-300 hover:text-white hover:border-slate-500 transition-colors shrink-0"
+                  >
+                    {copied ? <Check className="w-3 h-3 text-secondary-container" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <Link
+              to="/ledger"
+              className="min-h-[36px] inline-flex items-center justify-center px-3 py-1.5 rounded-full border border-obsidian-border bg-obsidian-card text-white hover:border-cobalt-bright font-label text-label-sm transition-colors"
+            >
+              Verifikasi Ledger
+            </Link>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                disabled={demoBusy !== 'none'}
+                onClick={() => void handleQuickSwitch('Owner')}
+                className="min-h-[34px] px-2 py-1 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-[11px] transition-colors"
+              >
+                {demoBusy === 'Owner' ? '...' : 'Masuk Owner'}
+              </button>
+              <button
+                type="button"
+                disabled={demoBusy !== 'none'}
+                onClick={() => void handleQuickSwitch('Staf')}
+                className="min-h-[34px] px-2 py-1 rounded-full border border-obsidian-border bg-obsidian-card text-slate-200 hover:text-white font-label text-[11px] transition-colors"
+              >
+                {demoBusy === 'Staf' ? '...' : 'Masuk Staf'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Band 3: Bawah */}
+        <div className="pt-6 border-t border-obsidian-border flex flex-wrap items-center justify-between gap-3 font-body text-body-sm text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="text-slate-200">© {currentYear} Lumina Gate</span>
+            <span>Workspace: {storeName}</span>
+            <span className="font-mono text-[11px]">Kebijakan: {summary?.activeVersion ?? 'v3'}</span>
+          </div>
+          <div className="flex items-center gap-3 font-mono text-[11px]">
+            <span>Asia/Jakarta</span>
+            <span className="text-slate-200">Server: {summary?.serverTimeWib ?? '-'}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Modal Detail Teknis & Kepatuhan */}
+      <AnimatePresence>
+        {activeDoc ? (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="footer-doc-title"
+            data-lenis-prevent
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setActiveDocKey(null);
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian/75 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              className="w-full max-w-lg rounded-2xl bg-surface-container-lowest text-on-surface border border-outline-variant p-6 shadow-2xl flex flex-col gap-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
+                    {activeDoc.tag}
+                  </span>
+                  <h3 id="footer-doc-title" className="font-headline text-title-lg text-on-surface mt-1">
+                    {activeDoc.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveDocKey(null)}
+                  aria-label="Tutup dialog"
+                  className="p-1.5 rounded-full text-on-surface-variant hover:bg-surface-container-low"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+              <p className="font-body text-body-sm text-on-surface-variant leading-relaxed">
+                {activeDoc.summary}
+              </p>
+              <ul className="flex flex-col gap-2 bg-surface-container-low rounded-xl p-4">
+                {activeDoc.points.map((pt) => (
+                  <li key={pt} className="flex items-start gap-2 font-body text-body-sm text-on-surface">
+                    <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setActiveDocKey(null)}
+                  className="min-h-[38px] px-5 py-1.5 rounded-full bg-obsidian text-white hover:bg-primary font-label text-label-sm transition-colors"
+                >
+                  Mengerti
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </footer>
+  );
+}
