@@ -3,7 +3,7 @@
 Aplikasi **Lumina Gate (GuardRail SME)** berjalan penuh di infrastruktur edge Cloudflare:
 
 - **Cloudflare Workers (Hono)** — satu Worker, entrypoint `src/app.ts`, endpoint `GET/POST/PATCH /api/v1/*`, fallback static assets.
-- **Worker Static Assets** — UI React+Vite hasil build di `Frontend/dist` (`wrangler.jsonc` → `assets.directory`).
+- **Worker Static Assets** — UI React+Vite dibangun oleh `@cloudflare/vite-plugin`: aset klien di `Frontend/dist/client`, bundle Worker + `wrangler.json` hasil build di `Frontend/dist/lumina_gate`.
 - **Cloudflare D1 (SQLite)** — satu skema: `users`, `sessions`, `policy_versions`, `inbox_items`, `customer_consents`, `ledger_entries` (append-only + trigger), `system_state`, `suppliers`, `products`, `customer_tickets`, `llm_calls`.
 - **Cloudflare KV** — opsional, rate-limit autentikasi (tanpa KV, rate-limit tidak aktif).
 - **LLM** — endpoint OpenAI-compatible (default OpenRouter, model Muse Ember 1.1). Tanpa `LLM_API_KEY`, gerbang compile tetap jalan dengan parser deterministik dan menyatakan `llmUsed:false` secara jujur; tidak ada mock tersembunyi.
@@ -26,17 +26,16 @@ Jalankan **satu perintah**:
 npm run dev
 ```
 
-Script `scripts/dev.mjs` menyalakan keduanya sekaligus:
+Script `scripts/dev.mjs` menjalankan **satu server Vite** di **http://127.0.0.1:5173** dengan `@cloudflare/vite-plugin` (`Frontend/vite.config.ts`):
 
-| Proses | Yang berjalan | URL |
-|---|---|---|
-| Worker Hono + D1 lokal (`wrangler dev`) | API `/api/v1/*` + `Frontend/dist` (hasil build) | http://127.0.0.1:8787 |
-| Vite React (HMR) | UI dengan hot reload; `/api` diproxy ke `127.0.0.1:8787` | http://127.0.0.1:5173 |
+| Yang berjalan dalam server yang sama | Detail |
+|---|---|
+| UI React (Vite + HMR) | Semua halaman, aset, dan hot reload |
+| Worker Hono `/api/v1/*` | Entrypoint `src/index.ts`/`src/app.ts` berjalan di `workerd` lewat plugin |
+| Binding D1 + KV lokal | `DB`/`KV` dari `wrangler.jsonc`; state D1 di root `.wrangler/state` (sama dengan `npm run db:setup:local`) |
 
-- Buka **http://127.0.0.1:5173** untuk pengembangan UI (HMR). `http://127.0.0.1:8787` menyajikan API + hasil build terakhir.
-- `npm run dev` otomatis menjalankan `vite build` bila `Frontend/dist` belum ada, dan menjalankan `db/schema.sql` + `db/seed.sql` ke D1 lokal bila database lokal belum ada. Ctrl+C menghentikan kedua proses.
-- Perlu satu proses saja: `npm run dev:api` (Worker saja) atau `npm run dev:ui` (Vite saja; butuh API di 8787).
-- Ubah source UI saat pakai `http://127.0.0.1:8787`? Worker menyajikan `dist` statis — pakai Vite (5173) atau jalankan `npm run build` untuk mem-refresh `dist`.
+- `npm run dev` otomatis menjalankan `db/schema.sql` + `db/seed.sql` ke D1 lokal bila database lokal belum ada. Ctrl+C menghentikan server.
+- Tidak ada lagi proses/port 8787 terpisah; `/api` tidak diproxy karena ditangani plugin dalam server Vite yang sama.
 - Reset data lokal kapan pun: `npm run db:setup:local` (schema + seed ulang idempoten).
 
 ### Kredensial demo lokal
@@ -81,12 +80,12 @@ Contoh pembuatan secret: `node -e "console.log(require('crypto').randomBytes(32)
 
 ```bash
 npm run typecheck   # root (Hono) + Frontend (strict)
-npm run test        # vitest root (4 file, 30 test)
-npm run build       # vite build → Frontend/dist
-npm run deploy      # = npm run build && wrangler deploy
+npm run test        # vitest root (6 file, 79 test)
+npm run build       # Vite plugin → Frontend/dist/client + Frontend/dist/lumina_gate
+npm run deploy      # = npm run build && wrangler deploy --config Frontend/dist/lumina_gate/wrangler.json
 ```
 
-Atau langsung `npx wrangler deploy` setelah build. Satu deploy menerbitkan Worker + assets. Untuk CI dashboard: build command `npm run build`, root directory = repo root, `wrangler.jsonc` sudah menunjuk `main` dan `assets`.
+Satu deploy menerbitkan Worker + assets. Config `wrangler.jsonc` di root adalah sumber konfigurasi untuk plugin saat dev/build; hasil build menghasilkan config deploy `Frontend/dist/lumina_gate/wrangler.json` yang dipakai `npm run deploy`. Jangan jalankan `wrangler deploy` polos dari `Frontend/` karena redirect `.wrangler/deploy/config.json` berada di luar folder config user — gunakan `npm run deploy` atau `--config Frontend/dist/lumina_gate/wrangler.json`.
 
 Verifikasi pasca-deploy:
 
@@ -101,10 +100,9 @@ curl -s https://<worker>.workers.dev/api/v1/public/summary
 |---|---|
 | `npm run typecheck` | `tsc --noEmit` root + `tsc -p tsconfig.app.json --noEmit` Frontend |
 | `npm run test` | Vitest root (`tests/`: policy-engine, security, workflows, md-gaps) |
-| `npm run build` | build UI (Vite) ke `Frontend/dist` |
-| `npm run dev:api` / `dev:ui` | jalankan Worker saja / Vite saja |
+| `npm run build` | build UI + bundle Worker (plugin Cloudflare) ke `Frontend/dist` |
 | `npm run db:setup:local` | D1 lokal: schema + seed (reset) |
 | `npm run db:init:local` / `db:seed:local` | D1 lokal schema/seed terpisah |
-| `npx wrangler deploy --dry-run` | simulasi deploy tanpa publish |
+| `npx wrangler deploy --dry-run --config Frontend/dist/lumina_gate/wrangler.json` | simulasi deploy tanpa publish |
 
-> Catatan: `Frontend/dist` adalah artefak build (gitignored). Jangan edit manual; selalu hasilkan lewat `npm run build`.
+> Catatan: `Frontend/dist` dan `.wrangler/` adalah artefak build/state (gitignored). Jangan edit manual; selalu hasilkan lewat `npm run dev` / `npm run build`.

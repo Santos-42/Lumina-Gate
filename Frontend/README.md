@@ -46,7 +46,7 @@ lumina-gate/
 
 ```bash
 npm install          # Pasang dependensi
-npm run dev          # Dev server + mock-edge API otomatis di http://localhost:5173
+npm run dev          # Vite + @cloudflare/vite-plugin: UI + Worker API + D1 lokal di http://localhost:5173
 npm run typecheck    # Pemeriksaan TypeScript strict (app + functions)
 npm run test         # Jalankan suite unit & security test (Vitest)
 npm run build        # Build produksi Vite dengan code-splitting

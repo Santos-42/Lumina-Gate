@@ -5,15 +5,13 @@
   "main": "index.js",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "dev:api": "wrangler dev --port 8787",
-    "dev:ui": "npm --prefix Frontend run dev",
     "build": "npm --prefix Frontend run build",
     "typecheck": "tsc --noEmit && npm --prefix Frontend run typecheck",
     "test": "vitest run",
     "db:init:local": "wrangler d1 execute lumina-gate-db --local --file=./db/schema.sql",
     "db:seed:local": "wrangler d1 execute lumina-gate-db --local --file=./db/seed.sql",
     "db:setup:local": "npm run db:init:local && npm run db:seed:local",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy --config Frontend/dist/lumina_gate/wrangler.json"
   },
   "repository": {
     "type": "git",

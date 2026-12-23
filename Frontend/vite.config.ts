@@ -1,14 +1,18 @@
 import path from 'node:path';
+import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// Dev: /api/v1 diproxy ke Worker Hono lokal (`wrangler dev` di root, port 8787).
-// Jalankan: npm run dev (root) untuk API + `npm run dev` di Frontend untuk UI,
-// atau `npm run dev:full` di root.
-const API_TARGET = process.env.VITE_API_TARGET || 'http://127.0.0.1:8787';
-
+// Dev & build: satu Vite server yang menjalankan UI React + Worker Hono + binding
+// D1/KV lokal lewat @cloudflare/vite-plugin. Wrangler config tetap di root repo.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    cloudflare({
+      configPath: path.resolve(__dirname, '../wrangler.jsonc'),
+      persistState: { path: path.resolve(__dirname, '../.wrangler/state') },
+    }),
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
@@ -16,12 +20,8 @@ export default defineConfig({
     },
   },
   server: {
-    proxy: {
-      '/api': {
-        target: API_TARGET,
-        changeOrigin: true,
-      },
-    },
+    port: 5173,
+    host: '127.0.0.1',
   },
   build: {
     outDir: 'dist',

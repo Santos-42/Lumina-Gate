@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Single-entry dev runner: starts the Cloudflare Worker (wrangler dev on :8787)
-// and the Vite UI dev server (:5173, proxy /api -> :8787) together.
-// Ctrl+C stops both. Fails fast with a helpful note when deps/dist/db are missing.
+// Single-entry dev runner: satu Vite dev server (5173) yang menjalankan React UI
+// + Worker Hono + binding D1 lokal lewat @cloudflare/vite-plugin.
+// Ctrl+C menghentikan server. Fails fast with a helpful note when deps/db are missing.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
@@ -12,7 +12,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const frontend = path.join(root, 'Frontend');
 const wranglerBin = path.join(root, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 const viteBin = path.join(frontend, 'node_modules', 'vite', 'bin', 'vite.js');
-const distIndex = path.join(frontend, 'dist', 'index.html');
 const d1Dir = path.join(root, '.wrangler', 'state', 'v3', 'd1', 'miniflare-D1DatabaseObject');
 
 function fail(message) {
@@ -22,13 +21,6 @@ function fail(message) {
 
 if (!existsSync(wranglerBin)) fail('Dependensi root belum terpasang. Jalankan: npm install --include=dev');
 if (!existsSync(viteBin)) fail('Dependensi Frontend belum terpasang. Jalankan: npm --prefix Frontend install --include=dev');
-
-// Build UI once if dist is missing so the Worker has assets to serve.
-if (!existsSync(distIndex)) {
-  console.log('[dev] Frontend/dist belum ada — build UI dulu…');
-  const build = spawnSync(process.execPath, [viteBin, 'build'], { cwd: frontend, stdio: 'inherit' });
-  if (build.status !== 0) fail('Build UI gagal. Perbaiki error di atas lalu ulangi.');
-}
 
 // Auto-init local D1 only when no database exists yet.
 const d1Files = existsSync(d1Dir) ? readdirSync(d1Dir).filter((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite') : [];
@@ -43,33 +35,24 @@ if (d1Files.length === 0) {
   }
 }
 
-console.log('[dev] API Worker : http://127.0.0.1:8787');
-console.log('[dev] UI (Vite)  : http://127.0.0.1:5173  (proxy /api → 8787, dengan HMR)');
-console.log('[dev] Login demo : owner@sumberpangan.id / OwnerDemo#Pass ; staf@sumberpangan.id / StafDemo#Pass');
-console.log('[dev] Ctrl+C untuk menghentikan keduanya.\n');
+console.log('[dev] Lumina Gate : http://127.0.0.1:5173  (UI + API + D1 dalam satu server Vite)');
+console.log('[dev] Login demo  : owner@sumberpangan.id / OwnerDemo#Pass ; staf@sumberpangan.id / StafDemo#Pass');
+console.log('[dev] Ctrl+C untuk menghentikan.\n');
 
-const api = spawn(process.execPath, [wranglerBin, 'dev', '--port', '8787'], {
-  cwd: root,
-  stdio: 'inherit',
-});
-
-const ui = spawn(process.execPath, [viteBin, '--port', '5173', '--host', '127.0.0.1'], {
+const vite = spawn(process.execPath, [viteBin, '--port', '5173', '--host', '127.0.0.1'], {
   cwd: frontend,
   stdio: 'inherit',
 });
 
-const children = [api, ui];
 let stopping = false;
 
 function stopAll(code = 0) {
   if (stopping) return;
   stopping = true;
-  for (const child of children) {
-    if (child.exitCode === null && !child.killed) {
-      try {
-        child.kill('SIGTERM');
-      } catch {}
-    }
+  if (vite.exitCode === null && !vite.killed) {
+    try {
+      vite.kill('SIGTERM');
+    } catch {}
   }
   setTimeout(() => process.exit(code), 400).unref();
 }
@@ -77,15 +60,9 @@ function stopAll(code = 0) {
 process.on('SIGINT', () => stopAll(0));
 process.on('SIGTERM', () => stopAll(0));
 
-api.on('exit', (code) => {
+vite.on('exit', (code) => {
   if (!stopping) {
-    console.error(`[dev] Worker berhenti (exit ${code ?? 'signal'}); menghentikan UI.`);
-    stopAll(code ?? 1);
-  }
-});
-ui.on('exit', (code) => {
-  if (!stopping) {
-    console.error(`[dev] UI berhenti (exit ${code ?? 'signal'}); menghentikan Worker.`);
+    console.error(`[dev] Vite berhenti (exit ${code ?? 'signal'}).`);
     stopAll(code ?? 1);
   }
 });

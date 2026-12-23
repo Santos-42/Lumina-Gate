@@ -6,7 +6,7 @@ Privacy Proxy & Consent Gate, Scope Ledger + HMAC, dan ekspor bukti audit.
 **Arsitektur (setelah konsolidasi):**
 
 - Backend: **TypeScript + Hono** di Cloudflare Workers (`src/`, entrypoint `src/app.ts`) — prefix API `/api/v1/*`, auth sesi cookie HttpOnly, RBAC Owner/Staf di server.
-- Frontend: **React 19 + Vite** di `Frontend/` (build ke `Frontend/dist`, disajikan sebagai Worker Assets).
+- Frontend: **React 19 + Vite** di `Frontend/` dengan **`@cloudflare/vite-plugin`** (satu dev server untuk UI + Worker + D1; build ke `Frontend/dist/client` + bundle Worker `Frontend/dist/lumina_gate`).
 - Data: **D1** satu skema `db/schema.sql`, seed `db/seed.sql`; kode bersama `shared/policy-engine/`.
 - LLM: Muse Ember 1.1 via OpenAI-compatible endpoint (Gerbang A compile intent; memakai parser deterministik sebagai cross-check bila key kosong — selalu `llmUsed` dinyatakan jujur, tanpa mock).
 
@@ -17,20 +17,18 @@ Extensi MD yang sudah disatukan: TTL Tier 3 `EXPIRED_SAFE`, `POST /inbox/:id/ope
 ```bash
 npm install --include=dev          # root (config mesin ini omit=dev secara default)
 npm --prefix Frontend install --include=dev
-npm run dev                        # SATU perintah: Worker (8787) + Vite UI (5173, HMR, proxy /api)
+npm run dev                        # SATU server Vite (5173): UI + Worker Hono /api/v1 + D1 lokal
 ```
-`npm run dev` otomatis: build `Frontend/dist` bila belum ada, inisialisasi D1 lokal (`db/schema.sql` + `db/seed.sql`) bila belum ada, lalu menjalankan Worker Hono dan Vite sekaligus. Buka **http://127.0.0.1:5173** untuk UI dengan HMR; `http://127.0.0.1:8787` melayani API + hasil build.
+`npm run dev` otomatis menginisialisasi D1 lokal (`db/schema.sql` + `db/seed.sql`) bila belum ada, lalu menjalankan satu server Vite di **http://127.0.0.1:5173**: UI React dengan HMR sekaligus Worker Hono (`/api/v1/*`) dan binding D1/KV lewat runtime `workerd` (`@cloudflare/vite-plugin`). Tidak ada port 8787 terpisah.
 
 ```bash
 npm run typecheck                  # root + Frontend
 npm run test                       # vitest root (tests/)
-npm run build                      # build Frontend/dist
-npm run dev:api                    # Worker saja (tanpa Vite)
-npm run dev:ui                     # Vite saja (butuh API di 8787)
+npm run build                      # build UI + bundle Worker via plugin Cloudflare
 npm run db:setup:local             # D1 lokal: schema + seed (reset)
 npm run db:init:local              # D1 lokal schema saja
 npm run db:seed:local              # D1 lokal seed saja
-npm run deploy                     # build + wrangler deploy (perlu ID D1/KV asli di wrangler.jsonc)
+npm run deploy                     # build + wrangler deploy --config Frontend/dist/lumina_gate/wrangler.json
 ```
 
 Login demo: `owner@sumberpangan.id / OwnerDemo#Pass` dan `staf@sumberpangan.id / StafDemo#Pass`, atau tombol demo cepat bila `ALLOW_DEMO_LOGIN=true`.
