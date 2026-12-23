@@ -100,6 +100,26 @@ describe('Keamanan Autentikasi & RBAC Server-Side (SEC-01)', () => {
     expect(loginRes.status).toBe(200);
     const cookie = extractSessionCookie(loginRes);
 
+    // G-11: Tier 3 wajib buka kartu alasan dulu — approve sebelum open ditolak 409.
+    const t3BeforeOpen = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/inbox/t3-mgr-2l/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({}),
+      }),
+      store
+    );
+    expect(t3BeforeOpen.status).toBe(409);
+    const t3Open = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/inbox/t3-mgr-2l/open', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({}),
+      }),
+      store
+    );
+    expect(t3Open.status).toBe(200);
+
     const t3Res = await dispatchApiRequest(
       new Request('http://localhost/api/v1/inbox/t3-mgr-2l/approve', {
         method: 'POST',

@@ -1,3 +1,4 @@
+import { effectiveConsentState } from '../../../core/preaction';
 import { requireAuth } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { getStore, type EdgeStore } from '../_lib/store';
@@ -136,7 +137,8 @@ export async function handleInboxSimulate(
   if (action === 'promo-block') {
     const targetId = String(customerId || '#PLG-4410').trim().toUpperCase();
     const cust = await store.getConsentById(targetId);
-    if (cust && cust.promoStatus === 'aktif') {
+    const eff = effectiveConsentState(cust ?? null, new Date());
+    if (cust && eff.promo === 'aktif') {
       await store.updateSystemState({
         tier1Count: system.tier1Count + 1,
         consecutiveBlocks: 0,
@@ -159,9 +161,9 @@ export async function handleInboxSimulate(
     }
 
     const reasonLabel = cust
-      ? cust.promoStatus === 'opt-out'
+      ? eff.promo === 'opt-out'
         ? 'Opt-out (STOP)'
-        : cust.promoStatus === 'kedaluwarsa'
+        : eff.promo === 'kedaluwarsa'
           ? 'Izin Kedaluwarsa'
           : 'Tanpa Izin Promosi'
       : 'ID tidak ditemukan di registri consent';

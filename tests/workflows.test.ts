@@ -89,6 +89,10 @@ describe('Alur End-to-End Owner & Staf Lumina Gate', () => {
     expect(qtyBody.escalatedToTier3).toBe(true);
     expect(qtyBody.item.effectiveTier).toBe(3);
 
+    // G-11: setelah eskalasi Tier 3, Owner harus membuka kartu alasan sebelum menyetujui.
+    const openBrs = await jsonReq(store, '/api/v1/inbox/t2-brs-5kg/open', 'POST', cookie, {});
+    expect(openBrs.status).toBe(200);
+
     const approveBrs = await jsonReq(store, '/api/v1/inbox/t2-brs-5kg/approve', 'POST', cookie, {});
     expect(approveBrs.status).toBe(200);
 

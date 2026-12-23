@@ -1,6 +1,15 @@
 import { parseNaturalRule } from '../../../../shared/policy-engine/parser';
-import { compileIntentNoDb } from '../../../core/llm-compile';
-import { mergeCompiledIntent, policyToIntentThresholds, uiToolsToMdTools } from '../../../core/intent-mapper';
+import {
+  COMPILE_PROMPT_VERSION,
+  compileIntentNoDb,
+  isLlmKeyConfigured,
+} from '../../../core/llm-compile';
+import { recordLlmTelemetry, resolveLlmContext } from '../../../core/llm-telemetry';
+import {
+  mergeCompiledIntent,
+  policyToIntentThresholds,
+  uiToolsToMdTools,
+} from '../../../core/intent-mapper';
 import { requireAuth } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { getStore, type EdgeStore } from '../_lib/store';
@@ -36,9 +45,7 @@ export async function handleCompileIntent(
 
   // Gate A (LLM): only when a key is configured. Without a key the honest
   // deterministic preview is returned with llmUsed=false — never a hidden mock.
-  const key = env?.LLM_API_KEY?.trim() ?? '';
-  const llmConfigured = key.length >= 8 && !key.startsWith('ISI_') && key !== 'your_api_key_here';
-  if (!llmConfigured || !env) {
+  if (!env || !isLlmKeyConfigured(env.LLM_API_KEY)) {
     return jsonResponse({ ok: true, compiled: deterministic, llmUsed: false });
   }
 
@@ -46,7 +53,37 @@ export async function handleCompileIntent(
     thresholds: policyToIntentThresholds(active),
     permissions: uiToolsToMdTools(active.tools),
   });
+
+  const llmCtx = resolveLlmContext(env);
+  await recordLlmTelemetry(store, 'intent', COMPILE_PROMPT_VERSION, {
+    provider: llmCtx.provider,
+    reasoningEffort: llmCtx.effort,
+    ok: llm.ok,
+    errorCode: llm.ok ? undefined : llm.errorCode,
+    modelId: llm.modelId,
+    latencyMs: llm.latencyMs,
+    retryCount: llm.retryCount,
+    tokensIn: llm.tokensIn,
+    tokensOut: llm.tokensOut,
+    error: llm.ok ? undefined : llm.error,
+  });
+
   if (!llm.ok) {
+    await store.appendLedger({
+      attribution: 'Sistem Gate',
+      attrCode: 'system',
+      eventType: 'blocked',
+      action: 'LLM_FAILED (intent)',
+      detailTitle: 'Gerbang A — Panggilan LLM Gagal',
+      verdict: `Gagal (${llm.errorCode})`,
+      verdictTone: 'tier3',
+      diff: { removed: 'llm_call: direncanakan', added: `error: ${llm.errorCode}` },
+      meta: {
+        model_id: llm.modelId,
+        prompt_version: COMPILE_PROMPT_VERSION,
+        retry_count: llm.retryCount,
+      },
+    });
     const status = llm.errorCode === 'LLM_NOT_CONFIGURED' ? 503 : 502;
     return errorResponse(status, llm.errorCode, llm.error);
   }
@@ -63,9 +100,11 @@ export async function handleCompileIntent(
     llmUsed: true,
     llmMeta: {
       modelId: llm.modelId,
-      promptVersion: 'intent-compiler/v1',
+      promptVersion: COMPILE_PROMPT_VERSION,
       latencyMs: llm.latencyMs,
       retryCount: llm.retryCount,
+      tokensIn: llm.tokensIn,
+      tokensOut: llm.tokensOut,
     },
   });
 }

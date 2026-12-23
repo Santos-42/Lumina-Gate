@@ -1,3 +1,4 @@
+import { effectiveConsentState } from '../../../core/preaction';
 import { requireAuth } from '../_lib/auth';
 import { jsonResponse } from '../_lib/http';
 import { getStore, type EdgeStore } from '../_lib/store';
@@ -10,16 +11,23 @@ export async function handleListInbox(
   const auth = await requireAuth(request, store);
   if (!auth.ok) return auth.response;
 
-  const [items, { active }, system] = await Promise.all([
+  const [items, { active }, system, consentData] = await Promise.all([
     store.getInboxItems(),
     store.getPolicies(),
     store.getSystemState(),
+    store.getConsents(),
   ]);
+  const now = new Date();
+  const consents = consentData.items.map((c) => {
+    const eff = effectiveConsentState(c, now);
+    return { ...c, promoStatus: eff.promo, transactionalStatus: eff.transactional };
+  });
 
   const pending = items.filter((i) => i.status === 'pending');
   return jsonResponse({
     ok: true,
     items,
+    consents,
     counts: {
       pendingTotal: pending.length,
       pendingTier3: pending.filter((i) => i.effectiveTier === 3).length,

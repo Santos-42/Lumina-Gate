@@ -6,7 +6,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { LedgerEntry } from '@shared/policy-engine/types';
-import { shortHash } from '@shared/policy-engine/router';
+import { formatIDR, shortHash } from '@shared/policy-engine/router';
 import { AppShell } from '@/components/layout/AppShell';
 import { LedgerSkeleton } from '@/components/ui/Skeletons';
 import { useAuth } from '@/context/AuthContext';
@@ -36,6 +36,8 @@ export default function LedgerPage() {
   const [data, setData] = useState<LedgerListResponse | null>(null);
   const [attrFilter, setAttrFilter] = useState('all');
   const [eventFilter, setEventFilter] = useState('all');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [selectedRowNo, setSelectedRowNo] = useState<number | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [exporting, setExporting] = useState<'none' | 'json' | 'csv'>('none');
@@ -89,8 +91,14 @@ export default function LedgerPage() {
     }
   }
 
+  const visibleEntries = (data?.entries ?? []).filter((row) => {
+    const day = row.createdAtIso.slice(0, 10);
+    if (fromDate && day < fromDate) return false;
+    if (toDate && day > toDate) return false;
+    return true;
+  });
   const selectedRow =
-    data?.entries.find((e) => e.rowNo === selectedRowNo) ?? data?.entries[0] ?? null;
+    visibleEntries.find((e) => e.rowNo === selectedRowNo) ?? visibleEntries[0] ?? null;
 
   return (
     <AppShell onSystemChanged={() => void loadData()}>
@@ -217,6 +225,27 @@ export default function LedgerPage() {
                   <option value="oauth_login">oauth_login</option>
                 </select>
               </label>
+
+              <label className="inline-flex items-center gap-2 text-body-sm">
+                <span className="font-label text-label-md text-on-surface-variant">Dari:</span>
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  aria-label="Filter tanggal mulai"
+                  className="px-2.5 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-mono text-mono-sm"
+                />
+              </label>
+              <label className="inline-flex items-center gap-2 text-body-sm">
+                <span className="font-label text-label-md text-on-surface-variant">Sampai:</span>
+                <input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  aria-label="Filter tanggal akhir"
+                  className="px-2.5 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-mono text-mono-sm"
+                />
+              </label>
             </div>
             <span className="font-mono text-mono-sm text-secondary">
               CHAIN HEAD: {shortHash(data.chainHead)} ({data.totalCount} ENTRI / {data.totalAuditedDecisions} TOTAL)
@@ -232,19 +261,21 @@ export default function LedgerPage() {
                       <th className="px-4 py-3">Waktu</th>
                       <th className="px-4 py-3">Atribusi</th>
                       <th className="px-4 py-3">Aksi / Peristiwa</th>
-                      <th className="px-4 py-3">Putusan</th>
+                      <th className="px-4 py-3">Aturan</th>
+                      <th className="px-4 py-3">Skor / Keputusan</th>
+                      <th className="px-4 py-3">Nominal</th>
                       <th className="px-4 py-3">Hash</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant text-body-sm">
-                    {data.entries.length === 0 ? (
+                    {visibleEntries.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-on-surface-variant">
+                        <td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">
                           Tidak ada baris ledger yang cocok dengan filter ini.
                         </td>
                       </tr>
                     ) : (
-                      data.entries.map((row) => {
+                      visibleEntries.map((row) => {
                         const active = selectedRow?.rowNo === row.rowNo;
                         return (
                           <tr
@@ -269,14 +300,29 @@ export default function LedgerPage() {
                                 {row.action}
                               </button>
                             </td>
+                            <td className="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">
+                              {row.ruleVersionId ?? String(row.meta.rule_version ?? '-')}
+                            </td>
                             <td className="px-4 py-3">
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${verdictBadgeClass(
-                                  row.verdictTone
-                                )}`}
-                              >
-                                {row.verdict}
-                              </span>
+                              <div className="flex flex-col gap-1 items-start">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${verdictBadgeClass(
+                                    row.verdictTone
+                                  )}`}
+                                >
+                                  {row.verdict}
+                                </span>
+                                {row.decision || row.meta.risk_total !== undefined ? (
+                                  <span className="font-mono text-[11px] text-outline whitespace-nowrap">
+                                    {row.decision ?? '-'} · skor {String(row.meta.risk_total ?? '-')}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 font-mono text-mono-sm tabular-nums whitespace-nowrap">
+                              {row.amountIdr !== null && row.amountIdr !== undefined
+                                ? formatIDR(row.amountIdr)
+                                : '-'}
                             </td>
                             <td className="px-4 py-3 font-mono text-mono-sm text-secondary whitespace-nowrap">
                               {shortHash(row.entryHash)}
@@ -312,10 +358,39 @@ export default function LedgerPage() {
                     </div>
                   </div>
 
+                  {selectedRow.reason ? (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="font-label text-label-sm text-on-obsidian-muted">
+                        Alasan Routing
+                      </span>
+                      <p className="font-body text-body-sm text-on-obsidian">
+                        {selectedRow.reason}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {selectedRow.payloadMaskedJson ? (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="font-label text-label-sm text-on-obsidian-muted">
+                        Payload Termask
+                      </span>
+                      <pre
+                        data-lenis-prevent
+                        className="p-3 rounded bg-obsidian-card border border-obsidian-border font-mono text-mono-sm text-on-obsidian overflow-x-auto max-h-40"
+                      >
+                        {selectedRow.payloadMaskedJson}
+                      </pre>
+                    </div>
+                  ) : null}
+
                   <div className="flex flex-col gap-1.5">
                     <span className="font-label text-label-sm text-on-obsidian-muted">
                       Metadata Reproduksi
                     </span>
+                    <p className="font-body text-body-sm text-on-obsidian">
+                      Model: {selectedRow.modelId ?? String(selectedRow.meta.model ?? '-')} · Prompt:{' '}
+                      {selectedRow.promptVersion ?? String(selectedRow.meta.prompt_version ?? '-')}
+                    </p>
                     <pre
                       data-lenis-prevent
                       className="p-3 rounded bg-obsidian-card border border-obsidian-border font-mono text-mono-sm text-on-obsidian overflow-x-auto"

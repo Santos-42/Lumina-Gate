@@ -19,6 +19,7 @@ import { handleListInbox } from './inbox/index';
 import { handleInboxSimulate } from './inbox/simulate';
 import { handleActivateIntent } from './intents/activate';
 import { handleCompileIntent } from './intents/compile';
+import { handleAgentRun } from './agent/run';
 import { handleListIntents } from './intents/index';
 import { handleExportLedger } from './ledger/export';
 import { handleListLedger } from './ledger/index';
@@ -53,10 +54,13 @@ export async function dispatchApiRequest(
     // Public summary
     if (path === '/api/v1/public/summary' && method === 'GET') return handlePublicSummary(store);
 
+    // Operational Agent (Gate B)
+    if (path === '/api/v1/agent/run' && method === 'POST') return handleAgentRun(request, store, env);
+
     // Intents
     if (path === '/api/v1/intents' && method === 'GET') return handleListIntents(request, store);
     if (path === '/api/v1/intents/compile' && method === 'POST') {
-      return handleCompileIntent(request, store);
+      return handleCompileIntent(request, store, env);
     }
     if (path === '/api/v1/intents/activate' && method === 'POST') {
       return handleActivateIntent(request, store);

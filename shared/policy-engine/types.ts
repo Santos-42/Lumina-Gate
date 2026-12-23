@@ -4,7 +4,7 @@ export type ConsentStatus = 'aktif' | 'opt-out' | 'kedaluwarsa' | 'tanpa-izin';
 
 export type InboxKind = 'po' | 'message';
 
-export type InboxStatus = 'pending' | 'approved' | 'rejected';
+export type InboxStatus = 'pending' | 'approved' | 'rejected' | 'expired_safe' | 'rolled_back';
 
 export type LedgerAttrCode = 'owner' | 'staff' | 'ai' | 'system';
 
@@ -36,6 +36,42 @@ export interface ToolPermissions {
   draftCustomerMsg: boolean;
 }
 
+export interface GaieScoringConfig {
+  version: string;
+  weights: { regulatory: number; proximity: number; reversibility: number; sensitivity: number };
+  tier3MinScore: number;
+  minimumTier: { po: 2 | 3; message: 2 | 3 };
+}
+
+export interface ProductRecord {
+  id: string;
+  sku: string;
+  name: string;
+  stockQty: number;
+  minStock: number;
+  supplierCostIdr: number;
+  sellingPriceIdr: number;
+  supplierId: string;
+  avgDailySales: number;
+}
+
+export interface SupplierRecord {
+  id: string;
+  code: string;
+  name: string;
+  contactInternal: string;
+}
+
+export interface CustomerTicketRecord {
+  id: string;
+  customerId: string;
+  channel: string;
+  purpose: 'transactional' | 'promo';
+  messageText: string;
+  status: 'open' | 'processed';
+  createdAtIso: string;
+}
+
 export interface PolicyVersion {
   version: string;
   actor: UserRole;
@@ -50,6 +86,7 @@ export interface PolicyVersion {
   requirePromoConsent: boolean;
   forbidRawPiiToLlm: boolean;
   tier3TtlHours: number;
+  scoringConfig?: GaieScoringConfig;
   status: 'Aktif' | 'Arsip';
 }
 
@@ -80,6 +117,7 @@ export interface BaseInboxItem {
   idempotencyKey?: string;
   modelId?: string | null;
   promptVersion?: string | null;
+  updatedAtIso?: string;
 }
 
 export interface PoInboxItem extends BaseInboxItem {
@@ -148,6 +186,17 @@ export interface LedgerEntry {
   prevHash: string;
   entryHash: string;
   hmacSignature: string;
+  actionId?: string | null;
+  ruleVersionId?: string | null;
+  tier?: number | null;
+  tierBefore?: number | null;
+  tierAfter?: number | null;
+  decision?: string | null;
+  reason?: string | null;
+  amountIdr?: number | null;
+  payloadMaskedJson?: string | null;
+  modelId?: string | null;
+  promptVersion?: string | null;
 }
 
 export interface LedgerVerifyResult {
@@ -217,6 +266,19 @@ export interface TelemetrySnapshot {
   modelName: string;
   killSwitchActive: boolean;
   autoPaused: boolean;
+  llmRetries: number;
+  llmCallsByModel: Array<{
+    modelId: string;
+    calls: number;
+    errors: number;
+    retries: number;
+    tokensIn: number;
+    tokensOut: number;
+    costUsd: number;
+    provider: string;
+    reasoningEffort: string;
+  }>;
+  recentIncidents: Array<{ timeWib: string; action: string; verdict: string }>;
 }
 
 export interface HeroTaskPreview {

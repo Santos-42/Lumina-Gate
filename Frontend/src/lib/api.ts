@@ -81,6 +81,7 @@ export interface LoginResponse {
 export interface InboxListResponse {
   ok: true;
   items: InboxItem[];
+  consents: CustomerConsent[];
   counts: {
     pendingTotal: number;
     pendingTier3: number;
@@ -243,6 +244,35 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  openInbox: (id: string) =>
+    requestJson<{ ok: true; id: string; reviewOpenedAtIso: string }>(
+      `/api/v1/inbox/${encodeURIComponent(id)}/open`,
+      { method: 'POST', body: JSON.stringify({}) }
+    ),
+
+  redactCustomer: (customerId: string) =>
+    requestJson<{ ok: true; customerId: string; redactedAtIso: string; ledgerRowNo: number }>(
+      `/api/v1/customers/${encodeURIComponent(customerId)}/redact`,
+      { method: 'POST', body: JSON.stringify({}) }
+    ),
+
+  runAgent: (instruction?: string) =>
+    requestJson<{
+      ok: true;
+      drafts: Array<{ type: string; title: string; draft_text: string; reasoning: string }>;
+      llmMeta: { modelId: string; latencyMs: number; retryCount: number };
+      message: string;
+    }>('/api/v1/agent/run', {
+      method: 'POST',
+      body: JSON.stringify({ instruction }),
+    }),
+
+  expireCheck: () =>
+    requestJson<{ ok: true; expiredCount: number; expiredIds: string[] }>(
+      '/api/v1/system/expire-check',
+      { method: 'POST', body: JSON.stringify({}) }
+    ),
 
   getConsents: () =>
     requestJson<{ ok: true; items: CustomerConsent[]; counts: ConsentCounts }>(

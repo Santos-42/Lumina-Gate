@@ -1,9 +1,7 @@
-// llm-compile — Gerbang A (intent parsing) without a D1 dependency, so the
-// compile endpoint works in mock-edge dev and tests exactly like production.
-// Mirrors src/llm.ts policy: OpenAI-compatible chat completions, Muse Ember
-// 1.1 reasoning effort, retry <= 3, timeout clamp, honest LLM_NOT_CONFIGURED
-// when no key is set (never a hidden mock). Daily cap/logging stay in the
-// D1-backed compiler (compileIntentWithLlm) for the MD pipeline.
+// llm-compile — Gerbang A (intent parsing) OpenAI-compatible tanpa dependensi D1.
+// Retry <= 3, timeout clamp, effort Muse Ember, max_tokens cap (D-4), usage
+// tokens dikembalikan untuk dicatat ke llm_calls/telemetri. Tanpa key:
+// LLM_NOT_CONFIGURED secara jujur (tidak ada mock tersembunyi).
 
 import type { IntentStructured, IntentThresholds, ToolPermissions } from '../types';
 import type { Env } from '../api/v1/_lib/types';
@@ -20,6 +18,8 @@ export type CompileIntentResult =
       modelId: string;
       latencyMs: number;
       retryCount: number;
+      tokensIn: number;
+      tokensOut: number;
     }
   | {
       ok: false;
@@ -28,9 +28,11 @@ export type CompileIntentResult =
       modelId: string;
       latencyMs: number;
       retryCount: number;
+      tokensIn: number;
+      tokensOut: number;
     };
 
-function isConfigured(key?: string): boolean {
+export function isLlmKeyConfigured(key?: string): boolean {
   const t = (key ?? '').trim();
   return Boolean(t.length >= 8 && !t.startsWith('ISI_') && t !== 'your_api_key_here');
 }
@@ -86,7 +88,7 @@ export async function compileIntentNoDb(
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started);
 
-  if (!isConfigured(env.LLM_API_KEY)) {
+  if (!isLlmKeyConfigured(env.LLM_API_KEY)) {
     return {
       ok: false,
       errorCode: 'LLM_NOT_CONFIGURED',
@@ -94,6 +96,8 @@ export async function compileIntentNoDb(
       modelId,
       latencyMs: elapsed(),
       retryCount: 0,
+      tokensIn: 0,
+      tokensOut: 0,
     };
   }
 
@@ -131,13 +135,17 @@ export async function compileIntentNoDb(
       { role: 'user', content: userPrompt },
     ],
     temperature: 0.1,
+    max_tokens: 700,
   };
   if (baseUrl.includes('openrouter.ai')) {
     payload.reasoning = { effort: normalizeEffort(env.LLM_REASONING) };
   }
 
   let lastError = 'Gagal memanggil LLM.';
+  let lastErrorCode: 'LLM_ERROR' | 'INTENT_PARSE_FAILED' = 'LLM_ERROR';
   for (let attempt = 0; attempt <= 3; attempt += 1) {
+    let tokensIn = 0;
+    let tokensOut = 0;
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -161,29 +169,49 @@ export async function compileIntentNoDb(
             continue;
           }
         }
-        return { ok: false, errorCode: 'LLM_ERROR', error: lastError, modelId, latencyMs: elapsed(), retryCount: attempt };
+        return {
+          ok: false,
+          errorCode: 'LLM_ERROR',
+          error: lastError,
+          modelId,
+          latencyMs: elapsed(),
+          retryCount: attempt,
+          tokensIn,
+          tokensOut,
+        };
       }
 
       let content = '';
       try {
         const json = JSON.parse(bodyText) as {
           choices?: Array<{ message?: { content?: unknown } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
         };
         const c = json.choices?.[0]?.message?.content;
         content = typeof c === 'string' ? c : '';
+        tokensIn = Number(json.usage?.prompt_tokens ?? 0);
+        tokensOut = Number(json.usage?.completion_tokens ?? 0);
       } catch {
         content = bodyText;
       }
 
       const parsed = extractJson<RawCompiled>(content);
       if (!parsed?.thresholds || !parsed?.structured) {
+        lastError = 'Output model tidak berupa JSON intent yang valid.';
+        lastErrorCode = 'INTENT_PARSE_FAILED';
+        if (attempt < 3) {
+          await sleep(300 * (attempt + 1));
+          continue;
+        }
         return {
           ok: false,
           errorCode: 'INTENT_PARSE_FAILED',
-          error: 'Output model tidak berupa JSON intent yang valid.',
+          error: lastError,
           modelId,
           latencyMs: elapsed(),
           retryCount: attempt,
+          tokensIn,
+          tokensOut,
         };
       }
 
@@ -201,6 +229,8 @@ export async function compileIntentNoDb(
         modelId,
         latencyMs: elapsed(),
         retryCount: attempt,
+        tokensIn,
+        tokensOut,
       };
     } catch (err) {
       lastError = err instanceof Error ? err.message : 'Gagal memanggil LLM.';
@@ -210,5 +240,14 @@ export async function compileIntentNoDb(
       }
     }
   }
-  return { ok: false, errorCode: 'LLM_ERROR', error: lastError, modelId, latencyMs: elapsed(), retryCount: 3 };
+  return {
+    ok: false,
+    errorCode: lastErrorCode,
+    error: lastError,
+    modelId,
+    latencyMs: elapsed(),
+    retryCount: 3,
+    tokensIn: 0,
+    tokensOut: 0,
+  };
 }

@@ -14,7 +14,7 @@ export async function handleExportLedger(
   const url = new URL(request.url);
   const format = (url.searchParams.get('format') ?? 'json').toLowerCase();
 
-  const [ledgerData, system, { active }, telemetry] = await Promise.all([
+  const [ledgerData, system, { active, history }, telemetry] = await Promise.all([
     store.getLedgerEntries(),
     store.getSystemState(),
     store.getPolicies(),
@@ -35,11 +35,52 @@ export async function handleExportLedger(
     });
   }
 
+  const thresholds = {
+    max_po_tier2_idr: active.maxPoTier2Idr,
+    min_stock_trigger: active.minStockTrigger,
+    aggregation_window_days: active.aggregationWindowDays,
+    tier3_ttl_hours: active.tier3TtlHours,
+    require_promo_consent: active.requirePromoConsent,
+    forbid_raw_pii_to_llm: active.forbidRawPiiToLlm,
+  };
+  const promptVersions = Array.from(
+    new Set(
+      ascending
+        .map((e) => e.promptVersion ?? e.meta?.prompt_version)
+        .filter((v): v is string => typeof v === 'string' && v.length > 0 && v !== 'n/a'),
+    ),
+  );
   const payload = JSON.stringify(
     {
+      simulation: true,
       store: system.storeName,
       exported_at: new Date().toISOString(),
+      exported_by: { role: auth.session.user.role, name: auth.session.user.name },
       rule_version: active.version,
+      active_thresholds: thresholds,
+      policy_versions: {
+        active: {
+          version: active.version,
+          date_label: active.dateLabel,
+          rule_text: active.ruleText,
+          thresholds,
+          tools: active.tools,
+          scoring_config: active.scoringConfig ?? null,
+        },
+        archived: history
+          .filter((p) => p.status === 'Arsip')
+          .map((p) => ({
+            version: p.version,
+            date_label: p.dateLabel,
+            rule_text: p.ruleText,
+            max_po_tier2_idr: p.maxPoTier2Idr,
+            min_stock_trigger: p.minStockTrigger,
+            tier3_ttl_hours: p.tier3TtlHours,
+            scoring_config: p.scoringConfig ?? null,
+          })),
+      },
+      models_used: telemetry.llmCallsByModel,
+      prompt_versions: promptVersions,
       chain_head_sha256: ledgerData.chainHead,
       signature_algorithm: 'HMAC-SHA256',
       total_entries_in_chain: ascending.length,

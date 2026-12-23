@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS policy_versions (
   require_promo_consent INTEGER NOT NULL DEFAULT 1,
   forbid_raw_pii_to_llm INTEGER NOT NULL DEFAULT 1,
   tier3_ttl_hours INTEGER NOT NULL DEFAULT 24,
+  scoring_config_json TEXT,
   status TEXT NOT NULL CHECK (status IN ('Aktif', 'Arsip'))
 );
 
@@ -49,7 +50,7 @@ CREATE TABLE IF NOT EXISTS inbox_items (
   id TEXT PRIMARY KEY,
   base_tier INTEGER NOT NULL CHECK (base_tier IN (2, 3)),
   kind TEXT NOT NULL CHECK (kind IN ('po', 'message')),
-  status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected')),
+  status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected', 'expired_safe', 'rolled_back')),
   title TEXT NOT NULL,
   ttl TEXT NOT NULL,
   supplier TEXT,
@@ -189,7 +190,7 @@ CREATE TABLE IF NOT EXISTS customer_tickets (
   id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL REFERENCES customer_consents(id),
   channel TEXT NOT NULL,
-  purpose TEXT NOT NULL CHECK (purpose IN ('promo', 'txn')),
+  purpose TEXT NOT NULL CHECK (purpose IN ('promo', 'transactional')),
   message_text TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'processed')),
   created_at TEXT NOT NULL
@@ -206,7 +207,9 @@ CREATE TABLE IF NOT EXISTS llm_calls (
   tokens_out INTEGER NOT NULL DEFAULT 0,
   retry_count INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL CHECK (status IN ('ok', 'error', 'timeout', 'skipped')),
-  error TEXT
+  error TEXT,
+  provider TEXT,
+  reasoning_effort TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_llm_calls_ts ON llm_calls(ts);

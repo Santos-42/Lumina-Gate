@@ -24,6 +24,12 @@ export default function InboxPage() {
   const { showToast } = useToast();
   const isOwner = user?.role === 'Owner';
 
+  function consentSummary(customerId: string): string {
+    const c = data?.consents?.find((x) => x.id.toUpperCase() === customerId.toUpperCase());
+    if (!c) return 'Tidak ditemukan (dianggap tanpa izin)';
+    return `Promosi: ${c.promoStatus} · Transaksional: ${c.transactionalStatus}`;
+  }
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [data, setData] = useState<InboxListResponse | null>(null);
@@ -126,6 +132,37 @@ export default function InboxPage() {
       showToast(err instanceof Error ? err.message : 'Penolakan gagal.', 'error');
     } finally {
       setRejectBusy(false);
+    }
+  }
+
+  async function handleAgentRun() {
+    setBusyId('agent-run');
+    try {
+      const res = await api.runAgent();
+      showToast(`${res.message} ${res.drafts[0]?.title ?? ''}`.trim(), 'ok');
+      await refreshSummary();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gerbang B gagal dijalankan.', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleExpireCheck() {
+    setBusyId('expire-check');
+    try {
+      const res = await api.expireCheck();
+      showToast(
+        res.expiredCount > 0
+          ? `${res.expiredCount} tugas Tier 3 kedaluwarsa digugurkan aman (tidak dieksekusi).`
+          : 'Tidak ada tugas Tier 3 yang melewati TTL.',
+        res.expiredCount > 0 ? 'warn' : 'info'
+      );
+      await Promise.all([loadData(), refreshSummary()]);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Cek TTL gagal.', 'error');
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -258,6 +295,23 @@ export default function InboxPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isFrozen || busyId !== null}
+                onClick={() => void handleAgentRun()}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-label-md hover:bg-surface-container-low"
+              >
+                <Brain className="w-4 h-4" aria-hidden="true" />
+                <span>Jalankan Agen (LLM)</span>
+              </button>
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => void handleExpireCheck()}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label text-label-md hover:bg-surface-container-low"
+              >
+                <span>Cek TTL Kedaluwarsa</span>
+              </button>
               {data.system.lastTier1Action ? (
                 <button
                   type="button"
@@ -308,7 +362,120 @@ export default function InboxPage() {
               <div className="flex flex-col gap-4">
                 <AnimatePresence initial={false}>
                   {pendingT3.map((item) => {
-                    if (item.kind !== 'po') return null;
+                    if (item.kind !== 'po') {
+                      const msgItem = item as MessageInboxItem;
+                      return (
+                        <motion.article
+                          key={msgItem.id}
+                          layoutId={`inbox-card-${msgItem.id}`}
+                          layout
+                          transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                          className="bg-surface-container-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex flex-col gap-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="px-2.5 py-0.5 rounded-full bg-tier-3-container text-on-tier-3-container font-label text-label-sm">
+                                  Tier 3 · Owner
+                                </span>
+                                <span className="font-mono text-mono-sm text-outline">
+                                  TTL: {msgItem.ttl}
+                                </span>
+                              </div>
+                              <h3 className="font-headline text-headline-md text-on-surface">
+                                {msgItem.title} ({msgItem.orderId})
+                              </h3>
+                              <p className="font-body text-body-sm text-on-surface-variant">
+                                Penerima: <span className="font-mono">{msgItem.customerId}</span> · 1 penerima · {msgItem.channel}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-surface-container-low rounded p-4">
+                            <div>
+                              <span className="font-body text-body-sm text-on-surface-variant">
+                                Tujuan Pesan
+                              </span>
+                              <p className="font-label text-label-md text-on-surface">
+                                {msgItem.purpose === 'promo' ? 'Promosi (kampanye/proaktif)' : 'Transaksional'}
+                              </p>
+                            </div>
+                            <div>
+                              <span className="font-body text-body-sm text-on-surface-variant">
+                                Status Consent Penerima
+                              </span>
+                              <p className="font-label text-label-md text-tier-3">
+                                {consentSummary(msgItem.customerId)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <label className="flex flex-col gap-1.5">
+                            <span className="font-label text-label-md text-on-surface">
+                              Draf Pesan (dapat disunting Owner)
+                            </span>
+                            <textarea
+                              rows={3}
+                              value={msgDrafts[msgItem.id] ?? msgItem.messageText}
+                              onChange={(e) =>
+                                setMsgDrafts((prev) => ({ ...prev, [msgItem.id]: e.target.value }))
+                              }
+                              className="w-full p-2.5 rounded border border-outline-variant font-body text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                            />
+                          </label>
+
+                          <details
+                            className="rounded border border-outline-variant bg-surface-container-lowest p-3.5"
+                            onToggle={(e) => {
+                              if (e.currentTarget.open && isOwner) {
+                                void api.openInbox(msgItem.id).catch(() => {});
+                              }
+                            }}
+                          >
+                            <summary className="flex items-center gap-2 font-label text-label-md text-primary list-none">
+                              <Brain className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>Buka Explainability Card (Alasan &amp; Perhitungan)</span>
+                            </summary>
+                            <div className="pt-3 mt-3 border-t border-outline-variant flex flex-col gap-1.5">
+                              <p className="font-body text-body-md text-on-surface-variant">
+                                Draf pesan {msgItem.purpose === 'promo' ? 'promosi' : 'transaksional'} untuk penerima{' '}
+                                <span className="font-mono">{msgItem.customerId}</span>.
+                              </p>
+                              <p className="font-body text-body-sm text-outline">
+                                Consent efektif: {consentSummary(msgItem.customerId)}. Pesan wajib lolos Consent Gate,
+                                masking PII, dan larangan eksplisit sebelum disetujui.
+                              </p>
+                            </div>
+                          </details>
+
+                          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-outline-variant">
+                            <button
+                              type="button"
+                              disabled={!isOwner || isFrozen || busyId !== null}
+                              onClick={() => setRejectTarget(msgItem)}
+                              className="min-h-[42px] px-4 py-2 rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-label text-label-md"
+                            >
+                              Tolak dengan Alasan
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!isOwner || isFrozen || busyId !== null}
+                              onClick={() => void handleApprove(msgItem)}
+                              className="min-h-[42px] inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright font-label text-label-md hover:bg-primary"
+                            >
+                              {busyId === `approve:${msgItem.id}` ? (
+                                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                              ) : isOwner ? (
+                                <Check className="w-4 h-4" aria-hidden="true" />
+                              ) : (
+                                <Lock className="w-4 h-4" aria-hidden="true" />
+                              )}
+                              <span>{isOwner ? 'Setujui Eksekusi (Owner)' : 'Khusus Owner'}</span>
+                            </button>
+                          </div>
+                        </motion.article>
+                      );
+                    }
                     return (
                       <motion.article
                         key={item.id}
@@ -366,7 +533,14 @@ export default function InboxPage() {
                           </div>
                         </div>
 
-                        <details className="rounded border border-outline-variant bg-surface-container-lowest p-3.5">
+                        <details
+                          className="rounded border border-outline-variant bg-surface-container-lowest p-3.5"
+                          onToggle={(e) => {
+                            if (e.currentTarget.open && isOwner) {
+                              void api.openInbox(item.id).catch(() => {});
+                            }
+                          }}
+                        >
                           <summary className="flex items-center gap-2 font-label text-label-md text-primary list-none">
                             <Brain className="w-4 h-4 shrink-0" aria-hidden="true" />
                             <span>Buka Explainability Card (Alasan &amp; Perhitungan)</span>
@@ -525,6 +699,17 @@ export default function InboxPage() {
                                 </span>
                               ) : null}
                             </label>
+
+                            <details className="rounded border border-outline-variant bg-surface-container-lowest p-3">
+                              <summary className="flex items-center gap-2 font-label text-label-sm text-primary list-none">
+                                <Brain className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>Explainability Card (Alasan &amp; Perhitungan)</span>
+                              </summary>
+                              <div className="pt-2.5 mt-2.5 border-t border-outline-variant flex flex-col gap-1">
+                                <p className="font-body text-body-sm text-on-surface-variant">{item.reason}</p>
+                                <p className="font-body text-body-sm text-outline">{item.reversibilityNote}</p>
+                              </div>
+                            </details>
                           </div>
 
                           <div className="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant">
@@ -576,7 +761,8 @@ export default function InboxPage() {
                             {msgItem.title} ({msgItem.orderId})
                           </h3>
                           <p className="font-body text-body-sm text-secondary">
-                            Tujuan: Transaksional · PII Termask · {msgItem.channel}
+                            Tujuan: {msgItem.purpose === 'promo' ? 'Promosi' : 'Transaksional'} · {' '}
+                            {consentSummary(msgItem.customerId)} · {msgItem.channel}
                           </p>
                           <label className="flex flex-col gap-1">
                             <span className="font-label text-label-md text-on-surface">
@@ -594,6 +780,23 @@ export default function InboxPage() {
                               className="w-full p-2.5 rounded border border-outline-variant font-body text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                             />
                           </label>
+
+                          <details className="rounded border border-outline-variant bg-surface-container-lowest p-3">
+                            <summary className="flex items-center gap-2 font-label text-label-sm text-primary list-none">
+                              <Brain className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>Explainability Card (Alasan &amp; Perhitungan)</span>
+                            </summary>
+                            <div className="pt-2.5 mt-2.5 border-t border-outline-variant flex flex-col gap-1">
+                              <p className="font-body text-body-sm text-on-surface-variant">
+                                Draf balasan {msgItem.purpose === 'promo' ? 'promosi' : 'transaksional'} untuk{' '}
+                                <span className="font-mono">{msgItem.customerId}</span>.
+                              </p>
+                              <p className="font-body text-body-sm text-outline">
+                                Status consent: {consentSummary(msgItem.customerId)}. Pre-action check memblokir
+                                PII mentah, prompt-injection, dan kontak tanpa izin.
+                              </p>
+                            </div>
+                          </details>
                         </div>
 
                         <div className="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant">

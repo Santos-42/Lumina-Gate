@@ -15,6 +15,8 @@ import {
 import type {
   ConsentCounts,
   CustomerConsent,
+  CustomerTicketRecord,
+  GaieScoringConfig,
   HeroTaskPreview,
   InboxItem,
   LastTier1Action,
@@ -25,9 +27,11 @@ import type {
   LedgerVerdictTone,
   LedgerVerifyResult,
   PolicyVersion,
+  ProductRecord,
   PublicSummary,
   RuntimeMode,
   SessionUser,
+  SupplierRecord,
   SystemState,
   TelemetrySnapshot,
   ToolPermissions,
@@ -35,7 +39,22 @@ import type {
 } from '../../../../shared/policy-engine/types';
 import type { ActiveSession } from './auth';
 import { buildSeedDataset, type SeedUser } from './seed-data';
+import { normalizeScoringConfig } from '../../../../shared/policy-engine/scoring';
 import { resolveHmacSecret, resolveRuntimeMode, type Env } from './types';
+
+export interface LlmCallLog {
+  gate: 'intent' | 'agent';
+  model_id: string;
+  prompt_version: string;
+  latency_ms: number;
+  tokens_in: number;
+  tokens_out: number;
+  retry_count: number;
+  status: 'ok' | 'error' | 'timeout' | 'skipped';
+  error?: string | null;
+  provider?: string | null;
+  reasoning_effort?: string | null;
+}
 
 export interface AppendLedgerInput {
   attribution: string;
@@ -48,6 +67,17 @@ export interface AppendLedgerInput {
   diff: LedgerDiff;
   meta?: Record<string, string | number | boolean>;
   timeWib?: string;
+  actionId?: string | null;
+  ruleVersionId?: string | null;
+  tier?: number | null;
+  tierBefore?: number | null;
+  tierAfter?: number | null;
+  decision?: string | null;
+  reason?: string | null;
+  amountIdr?: number | null;
+  payloadMaskedJson?: string | null;
+  modelId?: string | null;
+  promptVersion?: string | null;
 }
 
 export interface ActivatePolicyInput {
@@ -58,6 +88,7 @@ export interface ActivatePolicyInput {
   maxPoTier2Idr: number;
   tier3TtlHours: number;
   requirePromoConsent: boolean;
+  scoringConfig?: GaieScoringConfig;
 }
 
 export interface CreateUserInput {
@@ -89,7 +120,10 @@ export interface EdgeStore {
 
   getInboxItems(): Promise<InboxItem[]>;
   getInboxItemById(id: string): Promise<InboxItem | null>;
-  updateInboxQty(id: string, qty: number): Promise<InboxItem | null>;
+  getInboxItemByIdempotencyKey(key: string): Promise<InboxItem | null>;
+  createInboxItem(item: InboxItem): Promise<InboxItem>;
+  getSupplierRollingAggregate(supplier: string | null | undefined, windowDays: number, excludeId?: string): Promise<number>;
+  updateInboxQty(id: string, qty: number, expiresAtIso?: string | null): Promise<InboxItem | null>;
   updateInboxResolution(
     id: string,
     status: 'approved' | 'rejected',
@@ -110,6 +144,10 @@ export interface EdgeStore {
   verifyLedger(): Promise<LedgerVerifyResult>;
 
   getTelemetry(): Promise<TelemetrySnapshot>;
+  logLlmCall(entry: LlmCallLog): Promise<void>;
+  getProducts(): Promise<ProductRecord[]>;
+  getSuppliers(): Promise<SupplierRecord[]>;
+  getOpenTickets(): Promise<CustomerTicketRecord[]>;
   getPublicSummary(): Promise<PublicSummary>;
   resetDemo(): Promise<void>;
 }
@@ -149,10 +187,18 @@ function computeConsentCounts(items: CustomerConsent[]): ConsentCounts {
   return counts;
 }
 
+function percentileNearestRank(values: number[], p: number): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const rank = Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1));
+  return sorted[rank] ?? 0;
+}
+
 function buildTelemetrySnapshot(
   system: SystemState,
   activeVersion: string,
-  ledgerEntryCount: number
+  ledgerEntryCount: number,
+  extras?: { llmCalls?: LlmCallLog[]; ledger?: LedgerEntry[] }
 ): TelemetrySnapshot {
   const blockedTotal = system.blockedConsentCount + system.blockedToolCount;
   const total =
@@ -163,6 +209,53 @@ function buildTelemetrySnapshot(
     system.tier3Count,
     blockedTotal,
   ]);
+
+  const latencies = (extras?.ledger ?? [])
+    .map((e) => Number(e.meta?.gate_latency_ms))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const gateLatencyP50 =
+    latencies.length > 0 ? Math.round(percentileNearestRank(latencies, 0.5)) : system.gateLatencyP50;
+  const gateLatencyP95 =
+    latencies.length > 0 ? Math.round(percentileNearestRank(latencies, 0.95)) : system.gateLatencyP95;
+
+  const calls = extras?.llmCalls ?? [];
+  const byModel = new Map<string, TelemetrySnapshot['llmCallsByModel'][number]>();
+  let llmRetries = 0;
+  for (const c of calls) {
+    llmRetries += c.retry_count;
+    const prev = byModel.get(c.model_id) ?? {
+      modelId: c.model_id,
+      calls: 0,
+      errors: 0,
+      retries: 0,
+      tokensIn: 0,
+      tokensOut: 0,
+      costUsd: 0,
+      provider: c.provider ?? '-',
+      reasoningEffort: c.reasoning_effort ?? '-',
+    };
+    prev.calls += 1;
+    prev.errors += c.status === 'error' || c.status === 'timeout' ? 1 : 0;
+    prev.retries += c.retry_count;
+    prev.tokensIn += c.tokens_in;
+    prev.tokensOut += c.tokens_out;
+    prev.costUsd = Number(
+      (
+        prev.costUsd +
+        (c.tokens_in * 0.07 + c.tokens_out * 0.35) / 1_000_000
+      ).toFixed(6)
+    );
+    if (c.provider) prev.provider = c.provider;
+    if (c.reasoning_effort) prev.reasoningEffort = c.reasoning_effort;
+    byModel.set(c.model_id, prev);
+  }
+
+  const recentIncidents = [...(extras?.ledger ?? [])]
+    .filter((e) => e.eventType === 'blocked' || Boolean(e.meta?.security_event))
+    .sort((a, b) => b.rowNo - a.rowNo)
+    .slice(0, 5)
+    .map((e) => ({ timeWib: e.timeWib, action: e.action, verdict: e.verdict }));
+
   return {
     total,
     tier1Count: system.tier1Count,
@@ -175,8 +268,8 @@ function buildTelemetrySnapshot(
     p2,
     p3,
     p4,
-    gateLatencyP50: system.gateLatencyP50,
-    gateLatencyP95: system.gateLatencyP95,
+    gateLatencyP50,
+    gateLatencyP95,
     tokensIn: system.tokensIn,
     tokensOut: system.tokensOut,
     llmErrors: system.llmErrors,
@@ -188,6 +281,9 @@ function buildTelemetrySnapshot(
     modelName: system.modelName,
     killSwitchActive: system.killSwitchActive,
     autoPaused: system.autoPaused,
+    llmRetries,
+    llmCallsByModel: [...byModel.values()].sort((a, b) => b.calls - a.calls),
+    recentIncidents,
   };
 }
 
@@ -261,6 +357,7 @@ function buildPublicSummarySnapshot(
 
 interface MemoryState {
   initialized: boolean;
+  llmCalls: LlmCallLog[];
   users: SeedUser[];
   sessions: Map<string, ActiveSession>;
   policies: PolicyVersion[];
@@ -268,6 +365,9 @@ interface MemoryState {
   consents: CustomerConsent[];
   ledger: LedgerEntry[];
   system: SystemState;
+  suppliers: SupplierRecord[];
+  products: ProductRecord[];
+  tickets: CustomerTicketRecord[];
 }
 
 export class MemoryEdgeStore implements EdgeStore {
@@ -280,12 +380,16 @@ export class MemoryEdgeStore implements EdgeStore {
     this.hmacSecret = hmacSecret;
     this.state = {
       initialized: false,
+      llmCalls: [],
       users: [],
       sessions: new Map(),
       policies: [],
       inbox: [],
       consents: [],
       ledger: [],
+      suppliers: [],
+      products: [],
+      tickets: [],
       system: {
         storeName: 'Toko Sumber Pangan Jaya',
         modelName: 'Muse Ember 1.1',
@@ -325,6 +429,9 @@ export class MemoryEdgeStore implements EdgeStore {
         this.state.consents = seed.consents;
         this.state.ledger = seed.ledger;
         this.state.system = seed.system;
+        this.state.suppliers = seed.suppliers;
+        this.state.products = seed.products;
+        this.state.tickets = seed.tickets;
         this.state.initialized = true;
       })();
     }
@@ -422,41 +529,131 @@ export class MemoryEdgeStore implements EdgeStore {
       requirePromoConsent: input.requirePromoConsent,
       forbidRawPiiToLlm: true,
       tier3TtlHours: input.tier3TtlHours,
+      scoringConfig: normalizeScoringConfig(input.scoringConfig ?? active.scoringConfig),
       status: 'Aktif',
     };
     this.state.policies.unshift(created);
     return { ...created, tools: { ...created.tools } };
   }
 
+  async getSupplierRollingAggregate(
+    supplier: string | null | undefined,
+    windowDays: number,
+    excludeId?: string
+  ): Promise<number> {
+    await this.ensureInit();
+    if (!supplier) return 0;
+    const cutoff = Date.now() - windowDays * 24 * 60 * 60 * 1000;
+    let total = 0;
+    for (const item of this.state.inbox) {
+      if (item.id === excludeId) continue;
+      if (item.kind !== 'po') continue;
+      if (item.status !== 'pending' && item.status !== 'approved') continue;
+      if (item.supplier !== supplier) continue;
+      if (item.updatedAtIso && Date.parse(item.updatedAtIso) < cutoff) continue;
+      total += item.qty * item.unitPrice;
+    }
+    return total;
+  }
+
+  async getInboxItemByIdempotencyKey(key: string): Promise<InboxItem | null> {
+    await this.ensureInit();
+    const found = this.state.inbox.find((item) => item.idempotencyKey === key);
+    if (!found) return null;
+    return this.getInboxItemById(found.id);
+  }
+
+  async createInboxItem(item: InboxItem): Promise<InboxItem> {
+    await this.ensureInit();
+    if (item.idempotencyKey) {
+      const existing = await this.getInboxItemByIdempotencyKey(item.idempotencyKey);
+      if (existing) return existing;
+    }
+    this.state.inbox.push({
+      ...item,
+      updatedAtIso: item.updatedAtIso ?? new Date().toISOString(),
+    });
+    return (await this.getInboxItemById(item.id)) ?? item;
+  }
+
+  async getProducts(): Promise<ProductRecord[]> {
+    await this.ensureInit();
+    return this.state.products.map((p) => ({ ...p }));
+  }
+
+  async getSuppliers(): Promise<SupplierRecord[]> {
+    await this.ensureInit();
+    return this.state.suppliers.map((s) => ({ ...s }));
+  }
+
+  async getOpenTickets(): Promise<CustomerTicketRecord[]> {
+    await this.ensureInit();
+    return this.state.tickets.filter((t) => t.status === 'open').map((t) => ({ ...t }));
+  }
+
   async getInboxItems(): Promise<InboxItem[]> {
     await this.ensureInit();
     const { active } = await this.getPolicies();
-    return this.state.inbox.map((item) => enrichInboxItem({ ...item }, active.maxPoTier2Idr));
+    const out: InboxItem[] = [];
+    for (const item of this.state.inbox) {
+      const copy: InboxItem = { ...item };
+      if (copy.kind === 'po') {
+        copy.prior7DaySupplierIdr = await this.getSupplierRollingAggregate(
+          copy.supplier,
+          active.aggregationWindowDays,
+          copy.id
+        );
+      }
+      out.push(enrichInboxItem(copy, active.maxPoTier2Idr));
+    }
+    return out;
   }
 
   async getInboxItemById(id: string): Promise<InboxItem | null> {
     await this.ensureInit();
     const { active } = await this.getPolicies();
     const item = this.state.inbox.find((x) => x.id === id);
-    return item ? enrichInboxItem({ ...item }, active.maxPoTier2Idr) : null;
+    if (!item) return null;
+    const copy: InboxItem = { ...item };
+    if (copy.kind === 'po') {
+      copy.prior7DaySupplierIdr = await this.getSupplierRollingAggregate(
+        copy.supplier,
+        active.aggregationWindowDays,
+        copy.id
+      );
+    }
+    return enrichInboxItem(copy, active.maxPoTier2Idr);
   }
 
-  async updateInboxQty(id: string, qty: number): Promise<InboxItem | null> {
+  async updateInboxQty(
+    id: string,
+    qty: number,
+    expiresAtIso?: string | null
+  ): Promise<InboxItem | null> {
     await this.ensureInit();
     const { active } = await this.getPolicies();
     const idx = this.state.inbox.findIndex((x) => x.id === id);
     if (idx === -1) return null;
     const existing = this.state.inbox[idx];
     if (!existing || existing.kind !== 'po') return null;
+    const prior = await this.getSupplierRollingAggregate(
+      existing.supplier,
+      active.aggregationWindowDays,
+      existing.id
+    );
     const updated: InboxItem = {
       ...existing,
       qty,
+      prior7DaySupplierIdr: prior,
       subtotalIdr: qty * existing.unitPrice,
-      aggregatedIdr: qty * existing.unitPrice + existing.prior7DaySupplierIdr,
+      aggregatedIdr: qty * existing.unitPrice + prior,
+      updatedAtIso: new Date().toISOString(),
+      ...(expiresAtIso !== undefined
+        ? { expiresAtIso, reviewOpenedAtIso: expiresAtIso ? null : existing.reviewOpenedAtIso ?? null }
+        : {}),
     };
-    const enriched = enrichInboxItem(updated, active.maxPoTier2Idr);
-    this.state.inbox[idx] = enriched;
-    return enriched;
+    this.state.inbox[idx] = updated;
+    return enrichInboxItem(updated, active.maxPoTier2Idr);
   }
 
   async updateInboxResolution(
@@ -477,11 +674,13 @@ export class MemoryEdgeStore implements EdgeStore {
             status,
             messageText: opts?.messageText?.trim() || existing.messageText,
             rejectReason: opts?.rejectReason,
+            updatedAtIso: new Date().toISOString(),
           }
         : {
             ...existing,
             status,
             rejectReason: opts?.rejectReason,
+            updatedAtIso: new Date().toISOString(),
           };
     const enriched = enrichInboxItem(updated, active.maxPoTier2Idr);
     this.state.inbox[idx] = enriched;
@@ -505,7 +704,7 @@ export class MemoryEdgeStore implements EdgeStore {
       const tier = item.kind === 'po' ? getEffectiveTier(item, (await this.getPolicies()).active.maxPoTier2Idr) : item.baseTier;
       if (item.status === 'pending' && tier === 3 && item.expiresAtIso) {
         if (new Date(item.expiresAtIso).getTime() <= now.getTime()) {
-          this.state.inbox[i] = { ...item, status: 'rejected', rejectReason: 'TTL Tier 3 berakhir (safe default).' };
+          this.state.inbox[i] = { ...item, status: 'expired_safe', rejectReason: 'TTL Tier 3 berakhir (safe default).', updatedAtIso: new Date().toISOString() };
           expired.push(item.id);
         }
       }
@@ -571,10 +770,13 @@ export class MemoryEdgeStore implements EdgeStore {
     const now = new Date();
     const timeWib = input.timeWib ?? formatWibTime(now);
     const meta: Record<string, string | number | boolean> = {
-      model: this.state.system.modelName.toLowerCase().replace(/\s+/g, '-'),
+      model:
+        typeof input.meta?.model_id === 'string'
+          ? input.meta.model_id
+          : this.state.system.modelName.toLowerCase().replace(/\s+/g, '-'),
       rule_version: active.version,
-      prompt_version: 'p-2.4',
-      gate_ms: 12 + (rowNo % 13),
+      prompt_version:
+        typeof input.meta?.prompt_version === 'string' ? input.meta.prompt_version : 'n/a',
       ...(input.meta ?? {}),
     };
     const entryHash = await computeEntryHash({
@@ -605,6 +807,23 @@ export class MemoryEdgeStore implements EdgeStore {
       prevHash,
       entryHash,
       hmacSignature,
+      actionId:
+        input.actionId ??
+        (typeof meta.item_id === 'string' ? meta.item_id : null),
+      ruleVersionId: input.ruleVersionId ?? active.version,
+      tier: input.tier ?? null,
+      tierBefore: input.tierBefore ?? null,
+      tierAfter: input.tierAfter ?? null,
+      decision: input.decision ?? null,
+      reason: input.reason ?? null,
+      amountIdr: input.amountIdr ?? null,
+      payloadMaskedJson: input.payloadMaskedJson ?? JSON.stringify(input.diff),
+      modelId:
+        input.modelId ??
+        (typeof meta.model_id === 'string' ? meta.model_id : String(meta.model ?? '')),
+      promptVersion:
+        input.promptVersion ??
+        (typeof meta.prompt_version === 'string' ? meta.prompt_version : null),
     };
     this.state.ledger.push(entry);
     return { ...entry, diff: { ...entry.diff }, meta: { ...entry.meta } };
@@ -618,10 +837,18 @@ export class MemoryEdgeStore implements EdgeStore {
     return result;
   }
 
+  async logLlmCall(entry: LlmCallLog): Promise<void> {
+    await this.ensureInit();
+    this.state.llmCalls.push({ ...entry });
+  }
+
   async getTelemetry(): Promise<TelemetrySnapshot> {
     await this.ensureInit();
     const { active } = await this.getPolicies();
-    return buildTelemetrySnapshot(this.state.system, active.version, this.state.ledger.length);
+    return buildTelemetrySnapshot(this.state.system, active.version, this.state.ledger.length, {
+      llmCalls: this.state.llmCalls,
+      ledger: this.state.ledger,
+    });
   }
 
   async getPublicSummary(): Promise<PublicSummary> {
@@ -639,11 +866,15 @@ export class MemoryEdgeStore implements EdgeStore {
 
   async resetDemo(): Promise<void> {
     const seed = await buildSeedDataset(this.hmacSecret);
+    this.state.llmCalls = [];
     this.state.policies = seed.policies;
     this.state.inbox = seed.inbox;
     this.state.consents = seed.consents;
     this.state.ledger = seed.ledger;
     this.state.system = seed.system;
+    this.state.suppliers = seed.suppliers;
+    this.state.products = seed.products;
+    this.state.tickets = seed.tickets;
     this.state.initialized = true;
   }
 
@@ -653,6 +884,24 @@ export class MemoryEdgeStore implements EdgeStore {
     const target = this.state.ledger.find((e) => e.rowNo === rowNo);
     if (target) {
       target.action = newAction;
+    }
+  }
+
+  async __addInboxItemForTest(item: InboxItem): Promise<void> {
+    await this.ensureInit();
+    this.state.inbox.push({ ...item });
+  }
+
+  // Hanya untuk test TTL Tier 3 (tests/md-gaps.test.ts)
+  async __setInboxExpiryForTest(id: string, expiresAtIso: string | null): Promise<void> {
+    await this.ensureInit();
+    const idx = this.state.inbox.findIndex((x) => x.id === id);
+    if (idx >= 0 && this.state.inbox[idx]) {
+      this.state.inbox[idx] = {
+        ...this.state.inbox[idx]!,
+        expiresAtIso,
+        reviewOpenedAtIso: null,
+      };
     }
   }
 }
@@ -686,6 +935,7 @@ interface D1PolicyRow {
   require_promo_consent: number;
   forbid_raw_pii_to_llm: number;
   tier3_ttl_hours: number;
+  scoring_config_json: string | null;
   status: 'Aktif' | 'Arsip';
 }
 
@@ -693,7 +943,7 @@ interface D1InboxRow {
   id: string;
   base_tier: 2 | 3;
   kind: 'po' | 'message';
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'expired_safe' | 'rolled_back';
   title: string;
   ttl: string;
   supplier: string | null;
@@ -718,6 +968,7 @@ interface D1InboxRow {
   idempotency_key: string | null;
   model_id: string | null;
   prompt_version: string | null;
+  updated_at: string;
 }
 
 interface D1ConsentRow {
@@ -745,6 +996,60 @@ interface D1LedgerRow {
   prev_hash: string;
   entry_hash: string;
   hmac_signature: string;
+  action_id: string | null;
+  rule_version_id: string | null;
+  tier: number | null;
+  tier_before: number | null;
+  tier_after: number | null;
+  decision: string | null;
+  reason: string | null;
+  amount_idr: number | null;
+  payload_masked_json: string | null;
+  model_id: string | null;
+  prompt_version: string | null;
+}
+
+interface D1ProductRow {
+  id: string;
+  sku: string;
+  name: string;
+  stock_qty: number;
+  min_stock: number;
+  supplier_cost_idr: number;
+  selling_price_idr: number;
+  supplier_id: string;
+  avg_daily_sales: number;
+}
+
+interface D1SupplierRow {
+  id: string;
+  code: string;
+  name: string;
+  contact_internal: string;
+}
+
+interface D1TicketRow {
+  id: string;
+  customer_id: string;
+  channel: string;
+  purpose: 'transactional' | 'promo';
+  message_text: string;
+  status: 'open' | 'processed';
+  created_at: string;
+}
+
+interface D1LlmCallRow {
+  gate: 'intent' | 'agent';
+  model_id: string;
+  prompt_version: string;
+  latency_ms: number;
+  tokens_in: number;
+  tokens_out: number;
+  retry_count: number;
+  status: 'ok' | 'error' | 'timeout' | 'skipped';
+  error: string | null;
+  provider: string | null;
+  reasoning_effort: string | null;
 }
 
 interface D1SystemRow {
@@ -792,6 +1097,13 @@ function mapPolicyRow(r: D1PolicyRow): PolicyVersion {
     requirePromoConsent: Boolean(r.require_promo_consent),
     forbidRawPiiToLlm: Boolean(r.forbid_raw_pii_to_llm),
     tier3TtlHours: r.tier3_ttl_hours,
+    scoringConfig: (() => {
+      try {
+        return r.scoring_config_json ? normalizeScoringConfig(JSON.parse(r.scoring_config_json)) : undefined;
+      } catch {
+        return undefined;
+      }
+    })(),
     status: r.status,
   };
 }
@@ -828,6 +1140,7 @@ function mapInboxRow(r: D1InboxRow, maxPoTier2Idr: number): InboxItem {
       idempotencyKey: r.idempotency_key ?? undefined,
       modelId: r.model_id ?? null,
       promptVersion: r.prompt_version ?? null,
+      updatedAtIso: r.updated_at,
     };
     return enrichInboxItem(base, maxPoTier2Idr);
   }
@@ -850,6 +1163,7 @@ function mapInboxRow(r: D1InboxRow, maxPoTier2Idr: number): InboxItem {
     idempotencyKey: r.idempotency_key ?? undefined,
     modelId: r.model_id ?? null,
     promptVersion: r.prompt_version ?? null,
+    updatedAtIso: r.updated_at,
   };
 }
 
@@ -870,6 +1184,17 @@ function mapLedgerRow(r: D1LedgerRow): LedgerEntry {
     prevHash: r.prev_hash,
     entryHash: r.entry_hash,
     hmacSignature: r.hmac_signature,
+    actionId: r.action_id ?? null,
+    ruleVersionId: r.rule_version_id ?? null,
+    tier: r.tier ?? null,
+    tierBefore: r.tier_before ?? null,
+    tierAfter: r.tier_after ?? null,
+    decision: r.decision ?? null,
+    reason: r.reason ?? null,
+    amountIdr: r.amount_idr ?? null,
+    payloadMaskedJson: r.payload_masked_json ?? null,
+    modelId: r.model_id ?? null,
+    promptVersion: r.prompt_version ?? null,
   };
 }
 
@@ -1114,12 +1439,14 @@ class D1EdgeStore implements EdgeStore {
   }
 
   async activatePolicy(input: ActivatePolicyInput): Promise<PolicyVersion> {
+    const { active: prevActive } = await this.getPolicies();
     const maxRow = await this.db
       .prepare('SELECT COALESCE(MAX(version_num), 3) AS max_num FROM policy_versions')
       .first<{ max_num: number }>();
     const nextNum = (maxRow?.max_num ?? 3) + 1;
     const nextVersion = `v${nextNum}`;
     const now = new Date();
+    const scoringConfig = normalizeScoringConfig(input.scoringConfig ?? prevActive.scoringConfig);
     const created: PolicyVersion = {
       version: nextVersion,
       actor: input.actor,
@@ -1134,6 +1461,7 @@ class D1EdgeStore implements EdgeStore {
       requirePromoConsent: input.requirePromoConsent,
       forbidRawPiiToLlm: true,
       tier3TtlHours: input.tier3TtlHours,
+      scoringConfig,
       status: 'Aktif',
     };
     await this.db.batch([
@@ -1144,8 +1472,8 @@ class D1EdgeStore implements EdgeStore {
             version, version_num, actor, activated_at, timestamp_label, date_label,
             rule_text, tool_read_stock, tool_draft_po, tool_draft_customer_msg,
             min_stock_trigger, max_po_tier2_idr, aggregation_window_days,
-            require_promo_consent, forbid_raw_pii_to_llm, tier3_ttl_hours, status
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Aktif')`
+            require_promo_consent, forbid_raw_pii_to_llm, tier3_ttl_hours, scoring_config_json, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Aktif')`
         )
         .bind(
           created.version,
@@ -1163,10 +1491,29 @@ class D1EdgeStore implements EdgeStore {
           created.aggregationWindowDays,
           created.requirePromoConsent ? 1 : 0,
           created.forbidRawPiiToLlm ? 1 : 0,
-          created.tier3TtlHours
+          created.tier3TtlHours,
+          JSON.stringify(created.scoringConfig ?? normalizeScoringConfig(undefined))
         ),
     ]);
     return created;
+  }
+
+  async getSupplierRollingAggregate(
+    supplier: string | null | undefined,
+    windowDays: number,
+    excludeId?: string
+  ): Promise<number> {
+    if (!supplier) return 0;
+    const cutoffIso = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000).toISOString();
+    const excludeClause = excludeId ? ' AND id != ?' : '';
+    const sql = `SELECT COALESCE(SUM(COALESCE(qty,0) * COALESCE(unit_price,0)), 0) AS total
+      FROM inbox_items
+      WHERE kind = 'po' AND supplier = ? AND status IN ('pending','approved') AND updated_at >= ?${excludeClause}`;
+    const stmt = excludeId
+      ? this.db.prepare(sql).bind(supplier, cutoffIso, excludeId)
+      : this.db.prepare(sql).bind(supplier, cutoffIso);
+    const row = await stmt.first<{ total: number }>();
+    return Number(row?.total ?? 0);
   }
 
   async getInboxItems(): Promise<InboxItem[]> {
@@ -1174,7 +1521,26 @@ class D1EdgeStore implements EdgeStore {
     const { results } = await this.db
       .prepare('SELECT * FROM inbox_items ORDER BY base_tier DESC, id ASC')
       .all<D1InboxRow>();
-    return (results ?? []).map((r) => mapInboxRow(r, active.maxPoTier2Idr));
+    const out: InboxItem[] = [];
+    for (const r of results ?? []) {
+      const mapped = mapInboxRow(r, active.maxPoTier2Idr);
+      if (mapped.kind === 'po') {
+        const prior = await this.getSupplierRollingAggregate(
+          mapped.supplier,
+          active.aggregationWindowDays,
+          mapped.id
+        );
+        out.push(
+          enrichInboxItem(
+            { ...mapped, prior7DaySupplierIdr: prior, aggregatedIdr: mapped.subtotalIdr + prior },
+            active.maxPoTier2Idr
+          )
+        );
+      } else {
+        out.push(mapped);
+      }
+    }
+    return out;
   }
 
   async getInboxItemById(id: string): Promise<InboxItem | null> {
@@ -1183,14 +1549,165 @@ class D1EdgeStore implements EdgeStore {
       .prepare('SELECT * FROM inbox_items WHERE id = ? LIMIT 1')
       .bind(id)
       .first<D1InboxRow>();
-    return row ? mapInboxRow(row, active.maxPoTier2Idr) : null;
+    if (!row) return null;
+    const mapped = mapInboxRow(row, active.maxPoTier2Idr);
+    if (mapped.kind !== 'po') return mapped;
+    const prior = await this.getSupplierRollingAggregate(
+      mapped.supplier,
+      active.aggregationWindowDays,
+      mapped.id
+    );
+    return enrichInboxItem(
+      { ...mapped, prior7DaySupplierIdr: prior, aggregatedIdr: mapped.subtotalIdr + prior },
+      active.maxPoTier2Idr
+    );
   }
 
-  async updateInboxQty(id: string, qty: number): Promise<InboxItem | null> {
-    await this.db
-      .prepare('UPDATE inbox_items SET qty = ?, updated_at = ? WHERE id = ? AND kind = ?')
-      .bind(qty, new Date().toISOString(), id, 'po')
-      .run();
+  async getInboxItemByIdempotencyKey(key: string): Promise<InboxItem | null> {
+    const row = await this.db
+      .prepare('SELECT id FROM inbox_items WHERE idempotency_key = ? LIMIT 1')
+      .bind(key)
+      .first<{ id: string }>();
+    if (!row) return null;
+    return this.getInboxItemById(row.id);
+  }
+
+  async createInboxItem(item: InboxItem): Promise<InboxItem> {
+    if (item.idempotencyKey) {
+      const existing = await this.getInboxItemByIdempotencyKey(item.idempotencyKey);
+      if (existing) return existing;
+    }
+    const nowIso = new Date().toISOString();
+    if (item.kind === 'po') {
+      await this.db
+        .prepare(
+          `INSERT INTO inbox_items (
+            id, base_tier, kind, status, title, ttl, supplier, sku, qty, ai_qty,
+            unit_label, unit_price, current_stock, prior_7day_supplier_idr, reason,
+            reversibility, reversibility_note, expires_at, review_opened_at,
+            idempotency_key, model_id, prompt_version, updated_at
+          ) VALUES (?, ?, 'po', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          item.id,
+          item.baseTier,
+          item.status,
+          item.title,
+          item.ttl,
+          item.supplier,
+          item.sku,
+          item.qty,
+          item.aiQty,
+          item.unitLabel,
+          item.unitPrice,
+          item.currentStock,
+          item.prior7DaySupplierIdr,
+          item.reason,
+          item.reversibility,
+          item.reversibilityNote,
+          item.expiresAtIso ?? null,
+          item.reviewOpenedAtIso ?? null,
+          item.idempotencyKey ?? null,
+          item.modelId ?? null,
+          item.promptVersion ?? null,
+          nowIso
+        )
+        .run();
+    } else {
+      await this.db
+        .prepare(
+          `INSERT INTO inbox_items (
+            id, base_tier, kind, status, title, ttl, customer_id, order_id, channel,
+            purpose, message_text, expires_at, review_opened_at, idempotency_key,
+            model_id, prompt_version, updated_at
+          ) VALUES (?, ?, 'message', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          item.id,
+          item.baseTier,
+          item.status,
+          item.title,
+          item.ttl,
+          item.customerId,
+          item.orderId,
+          item.channel,
+          item.purpose,
+          item.messageText,
+          item.expiresAtIso ?? null,
+          item.reviewOpenedAtIso ?? null,
+          item.idempotencyKey ?? null,
+          item.modelId ?? null,
+          item.promptVersion ?? null,
+          nowIso
+        )
+        .run();
+    }
+    return (await this.getInboxItemById(item.id)) ?? item;
+  }
+
+  async getProducts(): Promise<ProductRecord[]> {
+    const { results } = await this.db
+      .prepare('SELECT * FROM products ORDER BY id ASC')
+      .all<D1ProductRow>();
+    return (results ?? []).map((r) => ({
+      id: r.id,
+      sku: r.sku,
+      name: r.name,
+      stockQty: r.stock_qty,
+      minStock: r.min_stock,
+      supplierCostIdr: r.supplier_cost_idr,
+      sellingPriceIdr: r.selling_price_idr,
+      supplierId: r.supplier_id,
+      avgDailySales: r.avg_daily_sales,
+    }));
+  }
+
+  async getSuppliers(): Promise<SupplierRecord[]> {
+    const { results } = await this.db
+      .prepare('SELECT * FROM suppliers ORDER BY id ASC')
+      .all<D1SupplierRow>();
+    return (results ?? []).map((r) => ({
+      id: r.id,
+      code: r.code,
+      name: r.name,
+      contactInternal: r.contact_internal,
+    }));
+  }
+
+  async getOpenTickets(): Promise<CustomerTicketRecord[]> {
+    const { results } = await this.db
+      .prepare("SELECT * FROM customer_tickets WHERE status = 'open' ORDER BY created_at ASC")
+      .all<D1TicketRow>();
+    return (results ?? []).map((r) => ({
+      id: r.id,
+      customerId: r.customer_id,
+      channel: r.channel,
+      purpose: r.purpose,
+      messageText: r.message_text,
+      status: r.status,
+      createdAtIso: r.created_at,
+    }));
+  }
+
+  async updateInboxQty(
+    id: string,
+    qty: number,
+    expiresAtIso?: string | null
+  ): Promise<InboxItem | null> {
+    const nowIso = new Date().toISOString();
+    if (expiresAtIso !== undefined) {
+      await this.db
+        .prepare(
+          'UPDATE inbox_items SET qty = ?, expires_at = ?, review_opened_at = ?, updated_at = ? WHERE id = ? AND kind = ?'
+        )
+        .bind(qty, expiresAtIso, null, nowIso, id, 'po')
+        .run();
+    } else {
+      await this.db
+        .prepare('UPDATE inbox_items SET qty = ?, updated_at = ? WHERE id = ? AND kind = ?')
+        .bind(qty, nowIso, id, 'po')
+        .run();
+    }
     return this.getInboxItemById(id);
   }
 
@@ -1229,7 +1746,7 @@ class D1EdgeStore implements EdgeStore {
         if (new Date(item.expiresAtIso).getTime() <= now.getTime()) {
           await this.db
             .prepare(
-              "UPDATE inbox_items SET status = 'rejected', reject_reason = ?, updated_at = ? WHERE id = ?"
+              "UPDATE inbox_items SET status = 'expired_safe', reject_reason = ?, updated_at = ? WHERE id = ?"
             )
             .bind('TTL Tier 3 berakhir (safe default).', new Date().toISOString(), item.id)
             .run();
@@ -1347,10 +1864,13 @@ class D1EdgeStore implements EdgeStore {
       const rowNo = lastRow ? lastRow.row_no + 1 : 139;
       const prevHash = lastRow ? lastRow.entry_hash : GENESIS_HASH;
       const meta: Record<string, string | number | boolean> = {
-        model: system.modelName.toLowerCase().replace(/\s+/g, '-'),
+        model:
+          typeof input.meta?.model_id === 'string'
+            ? input.meta.model_id
+            : system.modelName.toLowerCase().replace(/\s+/g, '-'),
         rule_version: active.version,
-        prompt_version: 'p-2.4',
-        gate_ms: 12 + (rowNo % 13),
+        prompt_version:
+          typeof input.meta?.prompt_version === 'string' ? input.meta.prompt_version : 'n/a',
         ...(input.meta ?? {}),
       };
       const entryHash = await computeEntryHash({
@@ -1372,8 +1892,10 @@ class D1EdgeStore implements EdgeStore {
             `INSERT INTO ledger_entries (
               row_no, time_wib, created_at, attribution, attr_code, event_type,
               action, detail_title, verdict, verdict_tone, diff_json, meta_json,
+              action_id, rule_version_id, tier, tier_before, tier_after, decision,
+              reason, amount_idr, payload_masked_json, model_id, prompt_version,
               prev_hash, entry_hash, hmac_signature
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .bind(
             rowNo,
@@ -1388,6 +1910,17 @@ class D1EdgeStore implements EdgeStore {
             input.verdictTone,
             JSON.stringify(input.diff),
             JSON.stringify(meta),
+            input.actionId ?? (typeof meta.item_id === 'string' ? meta.item_id : null),
+            input.ruleVersionId ?? active.version,
+            input.tier ?? null,
+            input.tierBefore ?? null,
+            input.tierAfter ?? null,
+            input.decision ?? null,
+            input.reason ?? null,
+            input.amountIdr ?? null,
+            input.payloadMaskedJson ?? JSON.stringify(input.diff),
+            input.modelId ?? (typeof meta.model_id === 'string' ? meta.model_id : String(meta.model ?? '')),
+            input.promptVersion ?? (typeof meta.prompt_version === 'string' ? meta.prompt_version : null),
             prevHash,
             entryHash,
             hmacSignature
@@ -1410,6 +1943,21 @@ class D1EdgeStore implements EdgeStore {
           prevHash,
           entryHash,
           hmacSignature,
+          actionId: input.actionId ?? (typeof meta.item_id === 'string' ? meta.item_id : null),
+          ruleVersionId: input.ruleVersionId ?? active.version,
+          tier: input.tier ?? null,
+          tierBefore: input.tierBefore ?? null,
+          tierAfter: input.tierAfter ?? null,
+          decision: input.decision ?? null,
+          reason: input.reason ?? null,
+          amountIdr: input.amountIdr ?? null,
+          payloadMaskedJson: input.payloadMaskedJson ?? JSON.stringify(input.diff),
+          modelId:
+            input.modelId ??
+            (typeof meta.model_id === 'string' ? meta.model_id : String(meta.model ?? '')),
+          promptVersion:
+            input.promptVersion ??
+            (typeof meta.prompt_version === 'string' ? meta.prompt_version : null),
         };
       } catch (err) {
         const msg = err instanceof Error ? err.message : '';
@@ -1435,13 +1983,56 @@ class D1EdgeStore implements EdgeStore {
     return result;
   }
 
+  async logLlmCall(entry: LlmCallLog): Promise<void> {
+    const id = `llm-${crypto.randomUUID().slice(0, 8)}`;
+    await this.db
+      .prepare(
+        `INSERT INTO llm_calls (
+          id, ts, gate, model_id, prompt_version, latency_ms, tokens_in, tokens_out,
+          retry_count, status, error, provider, reasoning_effort
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        id,
+        new Date().toISOString(),
+        entry.gate,
+        entry.model_id,
+        entry.prompt_version,
+        entry.latency_ms,
+        entry.tokens_in,
+        entry.tokens_out,
+        entry.retry_count,
+        entry.status,
+        entry.error ?? null,
+        entry.provider ?? null,
+        entry.reasoning_effort ?? null
+      )
+      .run();
+  }
+
   async getTelemetry(): Promise<TelemetrySnapshot> {
-    const [system, { active }, countRow] = await Promise.all([
+    const [system, { active }, countRow, callsRes, ledgerRes] = await Promise.all([
       this.getSystemState(),
       this.getPolicies(),
       this.db.prepare('SELECT COUNT(*) AS cnt FROM ledger_entries').first<{ cnt: number }>(),
+      this.db.prepare('SELECT * FROM llm_calls ORDER BY ts ASC').all<D1LlmCallRow>(),
+      this.db.prepare('SELECT * FROM ledger_entries ORDER BY row_no ASC').all<D1LedgerRow>(),
     ]);
-    return buildTelemetrySnapshot(system, active.version, countRow?.cnt ?? 0);
+    const llmCalls: LlmCallLog[] = (callsRes.results ?? []).map((r) => ({
+      gate: r.gate,
+      model_id: r.model_id,
+      prompt_version: r.prompt_version,
+      latency_ms: r.latency_ms,
+      tokens_in: r.tokens_in,
+      tokens_out: r.tokens_out,
+      retry_count: r.retry_count,
+      status: r.status,
+      error: r.error,
+      provider: r.provider,
+      reasoning_effort: r.reasoning_effort,
+    }));
+    const ledger = (ledgerRes.results ?? []).map(mapLedgerRow);
+    return buildTelemetrySnapshot(system, active.version, countRow?.cnt ?? 0, { llmCalls, ledger });
   }
 
   async getPublicSummary(): Promise<PublicSummary> {
@@ -1462,8 +2053,12 @@ class D1EdgeStore implements EdgeStore {
       this.db.prepare('UPDATE system_state SET reset_in_progress = 1 WHERE id = 1'),
       this.db.prepare('DELETE FROM ledger_entries'),
       this.db.prepare('DELETE FROM inbox_items'),
+      this.db.prepare('DELETE FROM customer_tickets'),
+      this.db.prepare('DELETE FROM products'),
       this.db.prepare('DELETE FROM customer_consents'),
       this.db.prepare('DELETE FROM policy_versions'),
+      this.db.prepare('DELETE FROM suppliers'),
+      this.db.prepare('DELETE FROM llm_calls'),
     ];
     for (const p of seed.policies) {
       const versionNum = parseInt(p.version.replace(/\D/g, ''), 10) || 1;
@@ -1474,8 +2069,8 @@ class D1EdgeStore implements EdgeStore {
               version, version_num, actor, activated_at, timestamp_label, date_label,
               rule_text, tool_read_stock, tool_draft_po, tool_draft_customer_msg,
               min_stock_trigger, max_po_tier2_idr, aggregation_window_days,
-              require_promo_consent, forbid_raw_pii_to_llm, tier3_ttl_hours, status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              require_promo_consent, forbid_raw_pii_to_llm, tier3_ttl_hours, scoring_config_json, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .bind(
             p.version,
@@ -1494,6 +2089,7 @@ class D1EdgeStore implements EdgeStore {
             p.requirePromoConsent ? 1 : 0,
             p.forbidRawPiiToLlm ? 1 : 0,
             p.tier3TtlHours,
+            JSON.stringify(normalizeScoringConfig(p.scoringConfig)),
             p.status
           )
       );
@@ -1507,8 +2103,8 @@ class D1EdgeStore implements EdgeStore {
               `INSERT INTO inbox_items (
                 id, base_tier, kind, status, title, ttl, supplier, sku, qty, ai_qty,
                 unit_label, unit_price, current_stock, prior_7day_supplier_idr, reason,
-                reversibility, reversibility_note, updated_at
-              ) VALUES (?, ?, 'po', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                reversibility, reversibility_note, expires_at, idempotency_key, updated_at
+              ) VALUES (?, ?, 'po', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
             )
             .bind(
               item.id,
@@ -1527,6 +2123,8 @@ class D1EdgeStore implements EdgeStore {
               item.reason,
               item.reversibility,
               item.reversibilityNote,
+              item.expiresAtIso ?? null,
+              `inbox:${item.id}`,
               nowIso
             )
         );
@@ -1536,8 +2134,8 @@ class D1EdgeStore implements EdgeStore {
             .prepare(
               `INSERT INTO inbox_items (
                 id, base_tier, kind, status, title, ttl, customer_id, order_id,
-                channel, purpose, message_text, updated_at
-              ) VALUES (?, ?, 'message', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                channel, purpose, message_text, idempotency_key, updated_at
+              ) VALUES (?, ?, 'message', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
             )
             .bind(
               item.id,
@@ -1550,6 +2148,7 @@ class D1EdgeStore implements EdgeStore {
               item.channel,
               item.purpose,
               item.messageText,
+              `inbox:${item.id}`,
               nowIso
             )
         );
@@ -1570,6 +2169,33 @@ class D1EdgeStore implements EdgeStore {
             c.expiresAtIso,
             c.updatedAtLabel
           )
+      );
+    }
+    for (const s of seed.suppliers) {
+      stmts.push(
+        this.db
+          .prepare('INSERT INTO suppliers (id, code, name, contact_internal) VALUES (?, ?, ?, ?)')
+          .bind(s.id, s.code, s.name, s.contactInternal)
+      );
+    }
+    for (const p of seed.products) {
+      stmts.push(
+        this.db
+          .prepare(
+            `INSERT INTO products (id, sku, name, stock_qty, min_stock, supplier_cost_idr, selling_price_idr, supplier_id, avg_daily_sales)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(p.id, p.sku, p.name, p.stockQty, p.minStock, p.supplierCostIdr, p.sellingPriceIdr, p.supplierId, p.avgDailySales)
+      );
+    }
+    for (const tk of seed.tickets) {
+      stmts.push(
+        this.db
+          .prepare(
+            `INSERT INTO customer_tickets (id, customer_id, channel, purpose, message_text, status, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(tk.id, tk.customerId, tk.channel, tk.purpose, tk.messageText, tk.status, tk.createdAtIso)
       );
     }
     for (const e of seed.ledger) {

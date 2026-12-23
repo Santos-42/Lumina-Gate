@@ -72,6 +72,20 @@ export default function ConsentPage() {
     }
   }
 
+  async function handleRedact(customerId: string) {
+    if (!window.confirm(`Jalankan redaksi-poros UU PDP untuk ${customerId}? PII akan diganti token mati.`)) return;
+    setBusyKey(`redact:${customerId}`);
+    try {
+      const res = await api.redactCustomer(customerId);
+      showToast(`Redaksi UU PDP untuk ${customerId} tercatat di Ledger #${res.ledgerRowNo}.`, 'ok');
+      await Promise.all([loadData(), refreshSummary()]);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Redaksi gagal.', 'error');
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
   async function handleRenew(customerId: string) {
     setBusyKey(`renew:${customerId}`);
     try {
@@ -250,6 +264,16 @@ export default function ConsentPage() {
                                   Catat Opt-out
                                 </button>
                               )}
+                              {isOwner ? (
+                                <button
+                                  type="button"
+                                  disabled={busyKey !== null}
+                                  onClick={() => void handleRedact(row.id)}
+                                  className="ml-2 min-h-[34px] px-3 py-1 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container font-label text-label-sm transition-colors"
+                                >
+                                  Redaksi UU PDP
+                                </button>
+                              ) : null}
                             </td>
                           </tr>
                         ))

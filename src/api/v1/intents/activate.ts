@@ -1,5 +1,6 @@
 import { parseNaturalRule } from '../../../../shared/policy-engine/parser';
-import type { ToolPermissions } from '../../../../shared/policy-engine/types';
+import type { GaieScoringConfig, ToolPermissions } from '../../../../shared/policy-engine/types';
+import { normalizeScoringConfig } from '../../../../shared/policy-engine/scoring';
 import { requireOwner } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { getStore, type EdgeStore } from '../_lib/store';
@@ -12,6 +13,10 @@ interface ActivateBody {
   maxPoTier2Idr?: number;
   tier3TtlHours?: number;
   requirePromoConsent?: boolean;
+  scoringConfig?: Partial<GaieScoringConfig> & {
+    weights?: Partial<GaieScoringConfig['weights']>;
+    minimumTier?: Partial<GaieScoringConfig['minimumTier']>;
+  };
 }
 
 export async function handleActivateIntent(
@@ -62,14 +67,29 @@ export async function handleActivateIntent(
       ? Boolean(body.requirePromoConsent)
       : compileCheck.requirePromoConsent;
 
+  // Nilai yang dikonfirmasi manusia dari pratinjau (termasuk hasil LLM) dihormati.
+  const confirmedMinStock =
+    body.minStockTrigger !== undefined ? Number(body.minStockTrigger) : compileCheck.minStockTrigger;
+  if (!Number.isInteger(confirmedMinStock) || confirmedMinStock < 1) {
+    return errorResponse(400, 'INVALID_MIN_STOCK', 'Ambang stok minimum harus bilangan bulat ≥ 1.');
+  }
+
   const created = await store.activatePolicy({
     actor: auth.session.user.role,
     ruleText,
     tools,
-    minStockTrigger: compileCheck.minStockTrigger,
+    minStockTrigger: confirmedMinStock,
     maxPoTier2Idr: compileCheck.maxPoTier2Idr,
     tier3TtlHours: compileCheck.tier3TtlHours,
     requirePromoConsent,
+    scoringConfig: body.scoringConfig
+      ? normalizeScoringConfig({
+          ...prev.scoringConfig,
+          ...body.scoringConfig,
+          weights: { ...prev.scoringConfig?.weights, ...body.scoringConfig.weights },
+          minimumTier: { ...prev.scoringConfig?.minimumTier, ...body.scoringConfig.minimumTier },
+        })
+      : normalizeScoringConfig(prev.scoringConfig),
   });
 
   const entry = await store.appendLedger({
@@ -89,6 +109,7 @@ export async function handleActivateIntent(
       require_promo_consent: created.requirePromoConsent,
       tools_draft_po: created.tools.draftPO,
       tools_draft_msg: created.tools.draftCustomerMsg,
+      scoring_version: created.scoringConfig?.version ?? 'gaie-v1',
     },
   });
 

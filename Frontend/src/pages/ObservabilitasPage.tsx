@@ -122,9 +122,9 @@ export default function ObservabilitasPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="opacity-80">Error &amp; Biaya LLM</p>
+                  <p className="opacity-80">Error · Retry · Biaya LLM</p>
                   <p className="font-mono font-medium tabular-nums">
-                    {data.llmErrors} error · ${data.llmCostUsd.toFixed(4).replace(/0$/, '')}
+                    {data.llmErrors} error · {data.llmRetries} retry · ${data.llmCostUsd.toFixed(4).replace(/0$/, '')}
                   </p>
                 </div>
               </div>
@@ -169,6 +169,9 @@ export default function ObservabilitasPage() {
                 Skala proporsional tepat {totalPct}%
               </span>
             </div>
+            <p className="font-body text-body-sm text-on-surface-variant -mt-2">
+              Proporsi pengamatan prototipe — bukan target literatur.
+            </p>
 
             <div className="flex flex-col gap-4">
               {bars.map((b) => (
@@ -218,6 +221,67 @@ export default function ObservabilitasPage() {
               <p className="font-body text-body-md text-on-surface-variant">
                 Menunggu sesi evaluasi terstruktur bersama pemilik toko.
               </p>
+            </section>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4">
+            <section className="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-title text-title-md text-on-surface">Telemetri LLM per Model</h2>
+                <span className="font-mono text-mono-sm text-outline tabular-nums">
+                  {data.llmCallsByModel.reduce((n, m) => n + m.calls, 0)} panggilan · {data.llmRetries} retry
+                </span>
+              </div>
+              {data.llmCallsByModel.length === 0 ? (
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Belum ada panggilan LLM pada sesi ini (mode deterministik tanpa API key).
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-body-sm">
+                    <thead className="font-label text-label-sm text-on-surface-variant">
+                      <tr>
+                        <th className="py-1.5 pr-3">Model / Provider</th>
+                        <th className="py-1.5 pr-3">Effort</th>
+                        <th className="py-1.5 pr-3">Panggilan</th>
+                        <th className="py-1.5 pr-3">Error / Retry</th>
+                        <th className="py-1.5 pr-3">Token (in/out)</th>
+                        <th className="py-1.5">Estimasi biaya</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant font-mono text-mono-sm tabular-nums">
+                      {data.llmCallsByModel.map((m) => (
+                        <tr key={m.modelId}>
+                          <td className="py-2 pr-3">
+                            <span className="text-on-surface">{m.modelId}</span>
+                            <span className="block text-outline">{m.provider}</span>
+                          </td>
+                          <td className="py-2 pr-3">{m.reasoningEffort}</td>
+                          <td className="py-2 pr-3">{m.calls}</td>
+                          <td className="py-2 pr-3">{m.errors} / {m.retries}</td>
+                          <td className="py-2 pr-3">{formatNum(m.tokensIn)} / {formatNum(m.tokensOut)}</td>
+                          <td className="py-2">${m.costUsd.toFixed(5).replace(/0+$/, '').replace(/\.$/, '')}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+            <section className="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-3">
+              <h2 className="font-title text-title-md text-on-surface">Insiden Terbaru</h2>
+              {data.recentIncidents.length === 0 ? (
+                <p className="font-body text-body-sm text-on-surface-variant">Belum ada insiden tercatat.</p>
+              ) : (
+                <ul className="flex flex-col gap-2 text-body-sm">
+                  {data.recentIncidents.map((inc, i) => (
+                    <li key={`${inc.timeWib}-${i}`} className="flex flex-col gap-0.5 pb-2 border-b border-outline-variant last:border-0">
+                      <span className="font-label text-label-md text-tier-3">{inc.verdict}</span>
+                      <span className="font-mono text-mono-sm text-on-surface-variant">{inc.timeWib} · {inc.action}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           </div>
         </>

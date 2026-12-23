@@ -397,6 +397,8 @@ Basis contoh pemicu dari `Rancangan/MVP.md` §2 (ambang contoh untuk demo, dapat
 
 Setiap transisi adalah baris ledger baru (tidak pernah menimpa baris lama). Status pada tabel tugas adalah proyeksi terkini; ledger adalah sumber kebenaran historis.
 
+Catatan implementasi konsolidasi: `inbox_items.status` adalah proyeksi terbatas `pending` (mewakili DRAFT/CHECKING/TIER2_PENDING/TIER3_PENDING karena pemeriksaan deterministik sinkron), `approved` (APPROVED + EXECUTED dalam simulasi), `rejected`, `expired_safe`, `rolled_back`; rekap Tier 1 internal dicatat di ledger (`lastTier1Action`) karena tidak memiliki antrean manusia. Setiap transisi tetap menghasilkan baris ledger baru.
+
 ## 10. Empat halaman antarmuka (UI)
 
 Seluruh MVP dikemas dalam empat halaman berbahasa Indonesia, halaman aktif tetap mempertahankan kontrol Kill Switch dan indikator peran di header.
@@ -466,42 +468,50 @@ flowchart LR
 - **Deploy**: pembuatan D1 + migrasi SQL → `wrangler secret put` → `wrangler deploy`. Pengembangan lokal: `wrangler dev` (Miniflare, D1 lokal).
 - **Batasan platform yang diperhatikan**: ukuran Worker maks 64 MiB uncompressed (aman untuk MVP), CPU time dihitung sebagai waktu komputasi bukan waktu tunggu jaringan (aman untuk panggilan LLM), D1 gratis berbayar berbasis query/storage (skala demo jauh di dalam kuota).
 
-### 11.4 Daftar endpoint API usulan (menyesuaikan stack final)
+### 11.4 Daftar endpoint API (implementasi konsolidasi — prefix `/api/v1`)
+
+Semua endpoint (kecuali `auth/login|register|oauth`, `public/summary`, `/api/health`) memerlukan sesi cookie `lg_session` (HttpOnly) dan memeriksa peran di server.
 
 | Method & path | Peran | Fungsi |
 |---|---|---|
-| `POST /api/intent/parse` | Owner | Teks aturan → pratinjau JSON + konflik + cek silang angka |
-| `POST /api/intent/activate` | Owner | Simpan versi intent aktif (nilai terkonfirmasi) + ledger |
-| `GET /api/intent/active` | Owner/Staf | Intent aktif + toggle + ambang |
-| `POST /api/agent/run` | Owner/Staf | Pemicu pemantauan: buat draf → check → routing |
-| `GET /api/tasks?tier=` | Owner/Staf | Antrean Tier 2/3 (Staf: Tier 3 baca-saja) |
-| `POST /api/tasks/:id/edit` | Staf/Owner | Simpan edit → re-check & re-route; kembalikan tier baru |
-| `POST /api/tasks/:id/approve` | Tier2: Staf/Owner; Tier3: Owner | Eksekusi setelah check ulang lolos; 403 bila peran kurang |
-| `POST /api/tasks/:id/reject` | Sesuai tier | Tolak + alasan → antrean revisi / gugur |
-| `POST /api/tasks/:id/rollback` | Owner/Staf | Rollback Tier 1 internal yang masih reversibel |
-| `POST /api/kill-switch` | Owner | On/off + alasan opsional; tercatat |
-| `POST /api/consent/revoke` | Owner/Staf | Cabut consent pelanggan (sumber pencatatan wajib) |
-| `GET /api/ledger` | Owner/Staf | Tabel ledger termask + filter |
-| `GET /api/ledger/verify` | Owner/Staf | Verifikasi hash chain |
-| `GET /api/ledger/export?format=json|csv` | Owner | Evidence artifact termask + chain head |
-| `GET /api/dashboard` | Owner/Staf | Rasio tier, blokir, telemetri agregat |
+| `POST /api/v1/auth/login` | Publik | Login email/password atau `demoRole` (bila `ALLOW_DEMO_LOGIN=true`); set cookie sesi |
+| `POST /api/v1/auth/register` · `oauth` · `logout` · `GET /api/v1/auth/session` | Publik/Pengguna | Pendaftaran, OAuth (mock provider), logout, status sesi |
+| `GET /api/v1/public/summary` | Publik | Ringkasan landing (versi kebijakan aktif, antrean, chain head) |
+| `GET /api/v1/intents` | Owner/Staf | Versi kebijakan aktif + riwayat |
+| `POST /api/v1/intents/compile` | Owner/Staf | **Gerbang A**: teks aturan → pratinjau terstruktur; parser deterministik + cek silang; memakai LLM bila `LLM_API_KEY` ada (`llmUsed`), jika tidak → pratinjau deterministik jujur |
+| `POST /api/v1/intents/activate` | Owner | Aktivasi versi intent (hanya satu aktif) + ledger |
+| `GET /api/v1/inbox` | Owner/Staf | Antrean Tier 2/3 + status sistem |
+| `PATCH /api/v1/inbox/:id/qty` | Staf/Owner | Edit qty PO Tier 2 → pre-action check ulang + **eskalasi otomatis ke Tier 3** (mengisi `expires_at`) + ledger |
+| `POST /api/v1/inbox/:id/open` | Owner | G-11: tandai kartu alasan Tier 3 dibuka (wajib sebelum setuju) |
+| `POST /api/v1/inbox/:id/approve` | Tier 2: Staf/Owner; Tier 3: Owner | Gerbang pra-aksi 9 langkah + GAIE; TTL `EXPIRED_SAFE`; idempoten pada retry; ledger atribusi |
+| `POST /api/v1/inbox/:id/reject` | Sesuai tier | Tolak + alasan wajib → ledger |
+| `POST /api/v1/inbox/simulate` | Owner/Staf | Simulasi `daily-monitoring` (Tier 1), `undo-tier1` (rollback deterministik), `promo-block` (Consent Gate dinamis + auto-pause) |
+| `POST /api/v1/agent/run` | Owner/Staf | **Gerbang B**: snapshot ter-anonim → draf usulan + alasan; butuh LLM key (tanpa key 503 `LLM_NOT_CONFIGURED`); tidak mengeksekusi aksi |
+| `GET /api/v1/consents` · `POST /consents/revoke` · `POST /consents/renew` | Owner/Staf | Status consent dinamis (kedaluwarsa dihitung), cabut/perbarui izin |
+| `POST /api/v1/customers/:id/redact` | Owner | G-04 redaksi-poros UU PDP (PII → token mati, ledger utuh) |
+| `GET /api/v1/ledger` · `POST /ledger/verify` | Owner/Staf | Ledger termask + filter; verifikasi SHA-256 + HMAC-SHA256 |
+| `GET /api/v1/ledger/export?format=json|csv` | Owner | Evidence artifact (JSON manifest / CSV tersanitasi formula-injection) |
+| `GET /api/v1/telemetry` | Owner/Staf | Rasio tier (Hamilton 100%), latensi gerbang, token/biaya/error LLM nyata (dari `llm_calls` + `system_state`) |
+| `POST /api/v1/system/kill-switch` · `acknowledge-auto-pause` · `expire-check` · `reset-demo` | Owner (ack/expire: auth) | Kontrol darurat, reset auto-pause, sapu TTL Tier 3, reset seed demo |
+| `GET /api/health` | Publik | Status DB, model, apakah LLM key terkonfigurasi |
 
-## 12. Skema data (D1/SQLite)
+## 12. Skema data (D1/SQLite — konsolidasi)
 
-Skema sengaja kecil dan relasional; “append-only” ditegakkan di lapisan aplikasi (tidak ada route update/delete untuk ledger) plus hash chain untuk bukti penyisipan/perubahan (G-05). PII mentah hanya hidup di tabel operasional pelanggan dan tidak pernah masuk ledger/LLM.
+Satu skema final ada di `db/schema.sql` (+ `db/seed.sql`). Nama tabel mengikuti basis UI/konsolidasi (`policy_versions`, `inbox_items`, `customer_consents`) dengan tambahan tabel MD. “Append-only” ditegakkan oleh trigger SQLite (`BEFORE UPDATE`/`BEFORE DELETE` pada `ledger_entries`) + hash chain SHA-256 + HMAC-SHA256 server; PII mentah tidak disimpan di ledger dan tidak dikirim ke LLM.
 
-| Tabel | Kolom kunci (usulan) | Catatan |
+| Tabel | Kolom kunci | Catatan |
 |---|---|---|
-| `demo_users` | `id, display_name, role (owner/staff)` | Master peran MVP (§5.3) |
-| `intent_versions` | `id, raw_text, structured_json, thresholds_json, tool_permissions_json, status (draft/active/archived), created_by, created_at, activated_at, activated_by` | Hanya satu `active` dalam satu waktu; versi lama terarsip, tidak dihapus |
-| `products` | `id, sku, name, stock_qty, min_stock, unit_price_idr, supplier_id, avg_daily_sales` | Data simulasi; seed dari transformasi dataset (§18) |
-| `suppliers` | `id, name, code, contact_internal` | Kontak pemasok tidak dikirim ke LLM sebagai PII |
-| `customers` | `id, name_internal, phone_internal, email_internal, consent_promo, consent_txn, consent_source, consent_granted_at, consent_expires_at, opted_out_at` | Consent per tujuan + sumber + kedaluwarsa (G-04). Kolom `*_internal` tidak pernah diekspor/ke LLM |
-| `actions` (tugas) | `id, type (recap/po/message), payload_json, amount_idr, tier, status, risk_json, explanation, rule_version_id, model_id, prompt_version, base_version_id, idempotency_key, expires_at, created_at, updated_at` | `payload_json` adalah payload termask/operasional, bukan PII mentah |
-| `ledger_entries` | `seq (PK autoincrement), ts, actor_type (ai/staff/owner/system), actor_id, event_type, action_id, rule_version_id, tier, decision, reason, amount_idr, payload_masked_json, diff_json, model_id, prompt_version, prev_hash, entry_hash` | Append-only. `entry_hash = SHA256(prev_hash + canonical_json(baris tanpa hash))`. Genesis `prev_hash = 64 nol` |
-| `llm_calls` (telemetri) | `id, ts, gate (intent/agent), model_id, prompt_version, latency_ms, tokens_in, tokens_out, retry_count, status, error` | Tanpa isi prompt mentah ber-PII; isi hanya untuk payload termask bila perlu audit debug lokal |
-
-Indeks minimal: `ledger_entries(actor_type, event_type, ts)`, `actions(tier, status)`, `actions(idempotency_key UNIQUE)`, agregasi anti-pemecahan memakai `ledger_entries`/`actions` per supplier pada jendela waktu.
+| `users` | `id, email, name, role (Owner/Staf), password_salt, password_hash, store_name, created_at` | Auth server-side (cookie sesi HttpOnly); `password_hash` PBKDF2-SHA256 |
+| `sessions` | `token_hash (PK), user_id, role, expires_at, created_at` | Token sesi di-hash; cookie `lg_session` |
+| `policy_versions` | `version (PK), version_num, actor, activated_at, timestamp_label, date_label, rule_text, tool_read_stock, tool_draft_po, tool_draft_customer_msg, min_stock_trigger, max_po_tier2_idr, aggregation_window_days, require_promo_consent, forbid_raw_pii_to_llm, tier3_ttl_hours, scoring_config_json, status (Aktif/Arsip)` | Hanya satu `Aktif` (diarsipkan, tidak dihapus) |
+| `inbox_items` | `id, base_tier, kind (po/message), status (pending/approved/rejected/expired_safe/rolled_back), title, ttl, supplier, sku, qty, ai_qty, unit_label, unit_price, current_stock, prior_7day_supplier_idr, reason, reversibility, reversibility_note, customer_id, order_id, channel, purpose, message_text, reject_reason, review_opened_at, expires_at, idempotency_key (UNIQUE), model_id, prompt_version, updated_at` | Tier efektif dihitung dinamis (`effectiveTier`); agregasi supplier dihitung dari item pending/approved pada jendela 7 hari |
+| `customer_consents` | `id, promo_status, transactional_status, source_and_validity, expires_at, updated_at_label, consent_source, consent_granted_at, consent_expires_at, opted_out_at, redacted_at` | Consent per tujuan; kedaluwarsa dihitung dari `expires_at`; tanpa sumber/tanggal dianggap tanpa izin |
+| `ledger_entries` | `row_no (PK), time_wib, created_at, attribution, attr_code (owner/staff/ai/system), event_type, action, detail_title, verdict, verdict_tone, diff_json, meta_json, prev_hash, entry_hash, hmac_signature, action_id, rule_version_id, tier, tier_before, tier_after, decision, reason, amount_idr, payload_masked_json, model_id, prompt_version` | Append-only + trigger; `entry_hash = SHA256(canonical payload | prev_hash)`, `hmac_signature = HMAC-SHA256(entry_hash, LEDGER_HMAC_SECRET)`; kolom MD (`model_id`, `prompt_version`, `rule_version_id`, `payload_masked_json`) diisi lewat `meta` |
+| `system_state` | `id=1, store_name, model_name, model_status, kill_switch_active, kill_switch_reason, auto_paused, consecutive_blocks, max_consecutive_blocks, tier1/2/3_count, blocked_*count, gate_latency_p50/95, tokens_in/out, llm_errors, llm_cost_usd, consent_alert_text, last_tier1_json, chain_tampered, last_chain_verified_at, reset_in_progress, pause_reason, updated_by, updated_at` | Status tunggal global demo |
+| `suppliers` | `id, code, name, contact_internal` | Kontak pemasok tidak dikirim ke LLM |
+| `products` | `id, sku, name, stock_qty, min_stock, supplier_cost_idr, selling_price_idr, supplier_id, avg_daily_sales` | Harga supplier terpisah dari harga jual (D-3) |
+| `customer_tickets` | `id, customer_id, channel, purpose, message_text, status, created_at` | Tiket/keluhan pelanggan untuk uji sanitasi teks |
+| `llm_calls` | `id, ts, gate (intent/agent), model_id, prompt_version, latency_ms, tokens_in, tokens_out, retry_count, status, error, provider, reasoning_effort` | Telemetri nyata panggilan LLM (diisi `recordLlmTelemetry`) |
 
 ## 13. Integrasi LLM: tugas, bentuk input, aturan retry
 
@@ -509,8 +519,8 @@ Indeks minimal: `ledger_entries(actor_type, event_type, ts)`, `actions(tier, sta
 
 | Gerbang | Tugas | Output wajib |
 |---|---|---|
-| **A. Intent Compiler** | Menerjemahkan teks aturan Owner menjadi JSON sesuai skema tetap | JSON valid sesuai skema (§23.1); tidak valid = gagal tahap ini |
-| **B. Operational Agent drafting** | Menyusun draf PO/pesan + *explainability card* dari snapshot backend | Draf terstruktur + penjelasan; angka wajib konsisten dengan snapshot (diverifikasi backend) |
+| **A. Intent Compiler** (`POST /api/v1/intents/compile`) | Menerjemahkan teks aturan Owner menjadi JSON sesuai skema tetap; parser deterministik menjadi cross-check | JSON valid sesuai skema; tanpa `LLM_API_KEY` → pratinjau deterministik `llmUsed:false` (tidak ada mock); dengan key: LLM + `crossCheckIntentNumbers` |
+| **B. Operational Agent drafting** (`POST /api/v1/agent/run`) | Menyusun draf PO/pesan + *explainability card* dari snapshot ter-anonim (antrean pending + kebijakan) | Draf terstruktur + alasan; tidak mengeksekusi; tanpa key → 503 `LLM_NOT_CONFIGURED`; angka wajib dari snapshot |
 
 Di luar dua tugas itu LLM tidak memutuskan apa pun: tidak memfilter PII, tidak menilai consent, tidak memberi skor routing, tidak menyetujui aksi.
 
@@ -529,6 +539,7 @@ Model menerima teks dan JSON. Keputusan selalu kode deterministik.
 - Setelah 3x gagal: tampilkan error apa adanya kepada pengguna, catat pada `llm_calls` + ledger (`LLM_FAILED`), dan hentikan tugas generasi tersebut. **Tidak ada mock/fallback tersembunyi** yang menyamar sebagai hasil model.
 - Core deterministik tetap berfungsi saat LLM gagal: Kill Switch, RBAC, persetujuan tugas yang sudah ada, ledger, dan ekspor tetap dapat dipakai.
 - Konfigurasi model/usaha reasoning yang dipakai dicatat per panggilan (G-06), karena perilaku model berubah antar-konfigurasi (§14).
+- Implementasi konsolidasi: panggilan memakai `max_tokens` cap (700–800) + `LLM_TIMEOUT_MS`; setiap panggilan dicatat ke `llm_calls` dan memperbarui telemetri `system_state` (tokens, estimasi biaya, error). Tanpa `LLM_API_KEY`: `intents/compile` mengembalikan pratinjau deterministik dengan `llmUsed:false`; `agent/run` menjawab 503 `LLM_NOT_CONFIGURED`.
 
 ### 13.4 Pelatihan/fine-tuning: tidak dilakukan untuk MVP
 
@@ -711,32 +722,33 @@ Urutan ini adalah dependensi implementasi, bukan komitmen jadwal.
 
 **Tahap 1 — Fondasi data & penegakan deterministik**
 
-- [ ] Scaffold proyek stack final (rekomendasi opsi A) + `wrangler`/konfigurasi lokal D1
-- [ ] Migrasi skema §12 (termasuk consent per tujuan dan kolom ledger reproduksi)
-- [ ] Seed: produk/supplier/pelanggan simulasi (dengan consent yang bervariasi: aktif promo, tanpa consent, kedaluwarsa, opt-out)
-- [ ] Modul guardrail: masking allowlist+regex, Consent Gate, pre-action check, scoring, routing, agregasi, idempotensi, Kill Switch/auto-pause, TTL
-- [ ] Ledger append + hash chain + verifikasi
+- [x] Scaffold proyek stack final (rekomendasi opsi A) + `wrangler`/konfigurasi lokal D1
+- [x] Migrasi skema §12 (termasuk consent per tujuan dan kolom ledger reproduksi)
+- [x] Seed: produk/supplier/pelanggan simulasi (dengan consent yang bervariasi: aktif promo, tanpa consent, kedaluwarsa, opt-out)
+- [x] Modul guardrail: masking allowlist+regex, Consent Gate, pre-action check, scoring, routing, agregasi, idempotensi, Kill Switch/auto-pause, TTL
+- [x] Ledger append + hash chain + verifikasi
 
 **Tahap 2 — LLM & agen**
 
-- [ ] Client provider-agnostic (env) + skema structured output untuk Gerbang A dan B
-- [ ] Retry 3x + telemetri `llm_calls` + error jujur
-- [ ] Draf restock/pesan + explainability card dari snapshot backend
+- [x] Client provider-agnostic (env) + skema structured output untuk Gerbang A dan B
+- [x] Retry 3x + telemetri `llm_calls` + error jujur
+- [x] Draf restock/pesan + explainability card dari snapshot backend
 
 **Tahap 3 — UI empat halaman**
 
-- [ ] Intent Studio (parse, pratinjau, konflik, cek angka, toggle, ambang, versi)
-- [ ] Inbox Tinjauan & Peringatan (Tier 2 editable, Tier 3 Owner-only, banner insiden, re-route visual)
-- [ ] Dasbor Observabilitas (rasio pengamatan, blokir, telemetri)
-- [ ] Scope Ledger & Ekspor (filter atribusi, detail+diff, verifikasi, ekspor JSON/CSV)
+- [x] Intent Studio (parse, pratinjau, konflik, cek angka, toggle, ambang, versi)
+- [x] Inbox Tinjauan & Peringatan (Tier 2 editable, Tier 3 Owner-only, banner insiden, re-route visual)
+- [x] Dasbor Observabilitas (rasio pengamatan, blokir, telemetri)
+- [x] Scope Ledger & Ekspor (filter atribusi, detail+diff, verifikasi, ekspor JSON/CSV)
 
 **Tahap 4 — Bukti & pengujian**
 
-- [ ] Skenario emas 20–30 + dua penilai + metrik §18
-- [ ] Uji kegagalan LLM (endpoint dimatikan/rate-limit simulasi)
-- [ ] Uji integritas ekspor (utuh vs terubah)
-- [ ] Uji akses peran via API langsung (bukan hanya UI)
-- [ ] Naskah demo §19 + data seed demo yang reprodusibel (`reset demo` deterministik)
+- [x] Skenario emas 20–30 + metrik routing otomatis §18 (`tests/golden-scenarios.test.ts`)
+- [ ] Dua penilai manusia independen + confusion matrix lapangan (§18.3–§18.4; protokol di `docs/EVALUATION.md`)
+- [x] Uji kegagalan LLM (endpoint dimatikan/rate-limit simulasi)
+- [x] Uji integritas ekspor (utuh vs terubah)
+- [x] Uji akses peran via API langsung (bukan hanya UI)
+- [x] Naskah demo §19 + data seed demo yang reprodusibel (`reset demo` deterministik)
 
 ## 21. Risiko dan mitigasi
 
@@ -863,8 +875,8 @@ Bagian ini merangkum hal-hal kecil yang menentukan keberhasilan demo dan kepasti
 |---|---|---|
 | Nama proyek | Ditunda atas permintaan pemilik proyek. Kandidat yang beredar pada diskusi: “Lument Gate” (dengan catatan ejaan *lumen* dan homofon merek **Lumengate** yang sudah ada), “Lumina Gate” | Rename setelah scaffold = cari-ganti pada dokumen, nama Worker/D1, judul UI, dan artefak proposal |
 | Pemeriksaan nama (domain + merek DJKI) | **Belum dilakukan** | Risiko tabrakan merek/domain baru diketahui belakangan |
-| Stack final | Rekomendasi opsi A (TypeScript + Hono + D1 + statis); SvelteKit setara (§11.2, §22) | Scaffold belum dapat dimulai |
-| Kualitas Bahasa Indonesia Muse Ember 1.1 | Belum terbukti; wajib dibuktikan pada metrik §18 sebelum diklaim di proposal (§14.1) | Default model dapat perlu turun kembali ke GLM-5.3 Flash/Gemini — murah berpindah via env, harus diputuskan dari hasil uji, bukan preferensi |
+| Stack final | **Terkunci & diimplementasikan**: TypeScript + Hono + D1 + aset React/Vite (§11.2, §22); pengembangan lokal berjalan via `npm run dev` | Tidak ada — scaffold & uji sudah berjalan lokal |
+| Kualitas Bahasa Indonesia Muse Ember 1.1 | Belum diuji dengan API key nyata (pengujian lokal memakai fetch tiruan deterministik); wajib dibuktikan pada metrik §18 sebelum diklaim di proposal (§14.1) | Default model dapat perlu turun kembali ke GLM-5.3 Flash/Gemini — murah berpindah via env, harus diputuskan dari hasil uji, bukan preferensi |
 
 ### 24.3 Yang sengaja jangan ditambah
 
