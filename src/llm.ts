@@ -1,4 +1,5 @@
 import { executePipeline, getActiveIntent, getSystemState } from './engine';
+import type { Env as ApiEnv } from './api/v1/_lib/types';
 import { checkConsent, crossCheckIntentNumbers } from './guardrail';
 import { appendLedger } from './ledger';
 import { sanitizeCustomerMessageForLlm } from './privacy';
@@ -123,7 +124,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 async function callChatCompletions(
-  env: Bindings,
+  env: ApiEnv,
   db: D1Database,
   opts: {
     gate: 'intent' | 'agent';
@@ -359,7 +360,7 @@ type RawCompiledIntent = {
 };
 
 export async function compileIntentWithLlm(
-  env: Bindings,
+  env: ApiEnv,
   db: D1Database,
   rawText: string
 ) {
@@ -618,7 +619,7 @@ export type ToolTraceItem = {
 };
 
 export async function runAgentWithToolCalling(
-  env: Bindings,
+  env: ApiEnv,
   db: D1Database,
   opts: {
     instruction?: string;

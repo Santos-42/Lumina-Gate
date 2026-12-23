@@ -7,11 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.functions.json --noEmit",
-    "test": "vitest run",
-    "cf:dev": "npx wrangler pages dev dist",
-    "db:migrate:local": "npx wrangler d1 execute lumina-gate-db --local --file=./db/schema.sql",
-    "db:seed:local": "npx wrangler d1 execute lumina-gate-db --local --file=./db/seed.sql"
+    "typecheck": "tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.5",

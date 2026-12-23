@@ -1,11 +1,15 @@
 export type Bindings = {
-  DB: D1Database;
-  ASSETS: Fetcher;
-  LLM_BASE_URL: string;
-  LLM_MODEL: string;
+  DB?: D1Database;
+  ASSETS?: Fetcher;
+  KV?: KVNamespace;
+  LLM_BASE_URL?: string;
+  LLM_MODEL?: string;
   LLM_API_KEY?: string;
-  LLM_TIMEOUT_MS: string;
-  LLM_REASONING: string;
+  LLM_TIMEOUT_MS?: string;
+  LLM_REASONING?: string;
+  LEDGER_HMAC_SECRET?: string;
+  APP_ENV?: string;
+  ALLOW_DEMO_LOGIN?: string;
 };
 
 export type Role = 'owner' | 'staff';
