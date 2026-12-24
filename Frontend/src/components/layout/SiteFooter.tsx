@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { shortHash } from '@shared/policy-engine/router';
 import type { UserRole } from '@shared/policy-engine/types';
-import { LuminaGateMark } from '@/components/brand/LuminaGateMark';
+import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 
@@ -169,8 +169,55 @@ export function SiteFooter() {
   }
 
   return (
-    <footer className="bg-obsidian text-on-obsidian border-t border-obsidian-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-page-margin py-12 flex flex-col gap-10">
+    <footer
+      id="site-footer"
+      className="relative overflow-hidden bg-obsidian text-on-obsidian border-t border-obsidian-border"
+    >
+      {/* Ornamen & tekstur latar halus (aman CSP, pointer-events-none) */}
+      <div
+        className="pointer-events-none select-none absolute inset-0 z-0"
+        aria-hidden="true"
+      >
+        {/* Blueprint micro-grid dengan radial fade mask */}
+        <div
+          className="absolute inset-0 opacity-[0.05]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #94A3B8 1px, transparent 1px), linear-gradient(to bottom, #94A3B8 1px, transparent 1px)',
+            backgroundSize: '32px 32px',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%)',
+            maskImage:
+              'radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%)',
+          }}
+        />
+        {/* Radial lumen glow kobalt-teal tipis di atas */}
+        <div
+          className="absolute -top-24 left-1/2 -translate-x-1/2 w-[780px] h-[260px] rounded-full opacity-35"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(37,99,235,0.42) 0%, rgba(134,242,228,0.18) 42%, rgba(15,17,21,0) 75%)',
+          }}
+        />
+        {/* Garis vertikal light-slit dekoratif */}
+        <div
+          className="hidden lg:block absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-px bg-gradient-to-b from-[#86F2E4]/20 via-white/[0.04] to-transparent"
+        />
+        {/* Grain halus berbasis inline SVG data-URI */}
+        <div
+          className="absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E\")",
+          }}
+        />
+        {/* Watermark tipografi ultra-halus */}
+        <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap font-brand font-bold text-[14vw] sm:text-[11vw] lg:text-[138px] leading-none tracking-[-0.05em] text-white opacity-[0.03]">
+          LUMINA | GATE
+        </div>
+      </div>
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-page-margin py-12 flex flex-col gap-10">
         {/* Band 1: CTA Strip di dalam Footer */}
         <div className="relative overflow-hidden rounded-2xl border border-obsidian-border bg-gradient-to-r from-[#141925] via-[#171A21] to-[#12203A] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="flex flex-col gap-2 max-w-2xl">
@@ -211,11 +258,8 @@ export function SiteFooter() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-6">
           {/* Bagian 1 (4 kolom): Brand, Misi, Form Ringkasan Rilis & Audit, Ikon Sosial */}
           <div className="sm:col-span-2 lg:col-span-4 flex flex-col gap-4 lg:pr-4">
-            <Link to="/" className="flex items-center gap-2.5 w-fit">
-              <LuminaGateMark size={32} />
-              <span className="font-title text-title-md font-semibold text-white">
-                Lumina Gate
-              </span>
+            <Link to="/" className="inline-flex items-center w-fit hover:opacity-90 transition-opacity">
+              <LuminaGateWordmark variant="dark" size="lg" />
             </Link>
             <p className="font-body text-body-sm text-slate-300 leading-relaxed max-w-sm">
               Lumina menghadirkan transparansi alasan di balik usulan agen AI; Gate menegakkan gerbang validasi deterministik 3-Tier sebelum setiap eksekusi menyentuh bisnis Anda.

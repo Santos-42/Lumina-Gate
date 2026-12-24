@@ -18,7 +18,8 @@ import {
   UserCog,
   X,
 } from 'lucide-react';
-import { LuminaGateMark } from '@/components/brand/LuminaGateMark';
+import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
+import { LuminaGateLoader } from '@/components/ui/LuminaGateLoader';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -130,12 +131,9 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
             <Link
               to="/"
               onClick={() => setDrawerOpen(false)}
-              className="flex items-center gap-2.5 whitespace-nowrap"
+              className="inline-flex items-center whitespace-nowrap py-1"
             >
-              <LuminaGateMark size={32} />
-              <span className="font-title text-title-md font-semibold tracking-[-0.015em] text-on-surface">
-                Lumina Gate
-              </span>
+              <LuminaGateWordmark variant="light" size="md" />
             </Link>
             <button
               type="button"
@@ -289,15 +287,11 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
-          <LuminaGateMark size={28} />
-          <div className="min-w-0">
-            <span className="font-title text-title-md text-on-surface block truncate leading-tight">
-              Lumina Gate
-            </span>
-            <span className="font-body text-[11px] text-outline block truncate leading-tight">
-              {storeName}
-            </span>
-          </div>
+          <LuminaGateWordmark variant="light" compact size="sm" className="shrink-0" />
+          <span className="h-4 w-px bg-outline-variant shrink-0" aria-hidden="true" />
+          <span className="font-body text-[12px] text-on-surface-variant truncate min-w-0">
+            {storeName}
+          </span>
         </div>
         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-label-sm font-label shrink-0 ${statusClass}`}>
           <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`} aria-hidden="true" />
@@ -323,6 +317,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
             />
             <motion.aside
               data-lenis-prevent
+              data-drawer-open="true"
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
@@ -474,6 +469,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
         onCancel={() => setModalMode('none')}
         onConfirm={() => handleConfirmKillSwitch('')}
       />
+
+      {actionBusy && modalMode === 'reset' ? (
+        <LuminaGateLoader overlay label="Mengembalikan data ruang kerja..." />
+      ) : null}
     </div>
   );
 }

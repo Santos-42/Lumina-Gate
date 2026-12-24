@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { LuminaGateMark } from '@/components/brand/LuminaGateMark';
+import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 
 interface NavSection {
   id: string;
@@ -113,29 +113,15 @@ export function FloatingPillNav() {
             : '0 8px 24px -10px rgba(15, 17, 21, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95)',
         }}
         className={`pointer-events-auto flex items-center rounded-full border border-slate-200/80 bg-white/85 backdrop-blur-xl transition-colors duration-state-change ${
-          collapsed ? 'gap-3 px-2.5 py-1.5' : 'gap-3 sm:gap-4 pl-2.5 pr-2 py-1.5'
+          collapsed ? 'gap-3 pl-4 pr-1.5 py-1.5' : 'gap-3 sm:gap-4 pl-5 pr-2 py-1.5'
         }`}
       >
-        {/* Brand */}
+        {/* Brand: Tipografi murni Light-Slit Wordmark tanpa kotak background */}
         <a
           href="#top"
-          className="flex items-center gap-2 shrink-0 rounded-full focus-visible:outline-offset-4"
+          className="inline-flex items-center shrink-0 min-h-[32px] rounded-full focus-visible:outline-offset-4"
         >
-          <LuminaGateMark size={30} />
-          <AnimatePresence initial={false} mode="popLayout">
-            {!collapsed ? (
-              <motion.span
-                key="brand-text"
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: 'auto' }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={{ duration: 0.16 }}
-                className="font-title text-title-md font-semibold tracking-[-0.015em] text-on-surface whitespace-nowrap overflow-hidden hidden sm:inline pr-1"
-              >
-                Lumina Gate
-              </motion.span>
-            ) : null}
-          </AnimatePresence>
+          <LuminaGateWordmark variant="light" compact={collapsed} size="sm" />
         </a>
 
         {/* Isi tengah: track pil dengan indikator meluncur vs pil ringkas */}
