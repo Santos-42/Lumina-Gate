@@ -575,34 +575,34 @@ export default function AuthPage() {
             </div>
           </div>
 
-          {/* Overlay Geser Spring Halus dengan Feathered Gradient Mask & Limpahan Cahaya */}
+          {/* Overlay Geser Spring Halus dengan Pemisah Bersih di Sisi Gelap */}
           <motion.div
             initial={false}
             animate={{ x: isRegister ? '0%' : '100%' }}
             transition={{ type: 'spring', stiffness: 240, damping: 30, mass: 0.95 }}
-            className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-visible bg-obsidian text-white shadow-[0_24px_60px_-20px_rgba(15,17,21,0.55)]"
+            className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden bg-[#0B0E14] text-white shadow-[0_24px_60px_-24px_rgba(11,14,20,0.45)]"
           >
-            {/* Feathered gradient mask selebar ~96px agar tepi gelap & terang menyatu lembut */}
-            <div
-              className={`pointer-events-none absolute inset-y-0 w-24 z-30 transition-opacity duration-300 ${
-                isRegister ? '-right-24' : '-left-24'
-              }`}
-              style={{
-                background: isRegister
-                  ? 'linear-gradient(90deg, rgba(15,17,21,0.92) 0%, rgba(29,78,216,0.14) 38%, rgba(134,242,228,0.06) 65%, rgba(255,255,255,0) 100%)'
-                  : 'linear-gradient(270deg, rgba(15,17,21,0.92) 0%, rgba(29,78,216,0.14) 38%, rgba(134,242,228,0.06) 65%, rgba(255,255,255,0) 100%)',
-              }}
-              aria-hidden="true"
-            />
             <div className="relative h-full w-full overflow-hidden">
               <LuminaGateMotionCanvas className="absolute inset-0 z-0 w-full h-full" />
               <div
-                className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-b from-obsidian/72 via-obsidian/48 to-obsidian/88"
+                className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-b from-[#0B0E14]/75 via-[#0B0E14]/50 to-[#0B0E14]/90"
                 aria-hidden="true"
               />
-              {/* Aksen horizon kobalt-teal lembut */}
+              {/* Limpahan cahaya kobalt-teal lembut murni di sisi gelap */}
               <div
-                className={`pointer-events-none absolute inset-y-0 w-px z-20 bg-gradient-to-b from-transparent via-[#86F2E4]/45 to-transparent ${
+                className={`pointer-events-none absolute inset-y-0 w-14 z-10 ${
+                  isRegister ? 'right-0' : 'left-0'
+                }`}
+                style={{
+                  background: isRegister
+                    ? 'linear-gradient(270deg, rgba(37,99,235,0.2) 0%, rgba(134,242,228,0.07) 45%, rgba(11,14,20,0) 100%)'
+                    : 'linear-gradient(90deg, rgba(37,99,235,0.2) 0%, rgba(134,242,228,0.07) 45%, rgba(11,14,20,0) 100%)',
+                }}
+                aria-hidden="true"
+              />
+              {/* Hairline struktural tepi pertemuan */}
+              <div
+                className={`pointer-events-none absolute inset-y-0 w-px z-20 bg-gradient-to-b from-white/10 via-[#86F2E4]/45 to-white/10 ${
                   isRegister ? 'right-0' : 'left-0'
                 }`}
                 aria-hidden="true"

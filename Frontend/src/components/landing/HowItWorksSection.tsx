@@ -76,7 +76,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
   const maxBlocks = summary?.maxConsecutiveBlocks ?? 3;
 
   return (
-    <section id="alur-kerja" className="bg-obsidian text-on-obsidian py-16">
+    <section id="alur-kerja" className="w-full bg-[#0B0E14] text-on-obsidian py-16 sm:py-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10">
         {/* Header Seksi */}
         <div className="flex flex-wrap items-end justify-between gap-4">

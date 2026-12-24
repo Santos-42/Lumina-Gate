@@ -6,6 +6,7 @@ import { formatIDR, shortHash } from '@shared/policy-engine/router';
 import { FloatingPillNav } from '@/components/layout/FloatingPillNav';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
+import { SectionBlend } from '@/components/landing/SectionBlend';
 import { WhyLuminaSection } from '@/components/landing/WhyLuminaSection';
 import { useAuth } from '@/context/AuthContext';
 import { useLenisScroll } from '@/hooks/useLenisScroll';
@@ -31,7 +32,7 @@ export default function LandingPage() {
 
       <main id="top" className="flex-1 pt-24 sm:pt-28">
         {/* Hero */}
-        <section className="relative bg-surface-container-lowest pb-12 sm:pb-16">
+        <section className="relative bg-surface pb-12 sm:pb-16">
           <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -234,55 +235,17 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Atmospheric Bridge: Hero (#FFFFFF) -> Mengapa (#FAFAFC) */}
-        <div
-          className="relative h-12 bg-gradient-to-b from-white via-[#F6F8FC] to-surface"
-          aria-hidden="true"
-        >
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-        </div>
-
         {/* Mengapa Lumina Gate: 3 Kartu Pilar Interaktif dengan Micro-UI */}
         <WhyLuminaSection summary={summary} />
 
-        {/* Atmospheric Bridge: Terang (#FAFAFC) -> Gelap (#0F1115) */}
-        <div
-          className="relative h-24 sm:h-28 overflow-hidden"
-          style={{
-            background:
-              'linear-gradient(180deg, #FAFAFC 0%, #E2E8F0 28%, #334155 64%, #0F1115 100%)',
-          }}
-          aria-hidden="true"
-        >
-          <div
-            className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[70%] max-w-3xl h-px"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(37,99,235,0.65) 35%, rgba(134,242,228,0.8) 50%, rgba(37,99,235,0.65) 65%, transparent 100%)',
-            }}
-          />
-        </div>
+        {/* Transisi full-bleed halus: Mengapa (#FAFAFC) -> Cara Kerja (#0B0E14) */}
+        <SectionBlend direction="light-to-dark" toColor="#0B0E14" />
 
-        {/* Cara Kerja: Redesign 2 Kolom (Vertical Stepper + Live Preview Stage) */}
+        {/* Cara Kerja: Full-Bleed Dark Surface */}
         <HowItWorksSection summary={summary} isAuthenticated={Boolean(user)} />
 
-        {/* Atmospheric Bridge: Gelap (#0F1115) -> Terang (#FAFAFC) */}
-        <div
-          className="relative h-24 sm:h-28 overflow-hidden"
-          style={{
-            background:
-              'linear-gradient(180deg, #0F1115 0%, #1E293B 34%, #CBD5E1 72%, #FAFAFC 100%)',
-          }}
-          aria-hidden="true"
-        >
-          <div
-            className="absolute top-0 left-1/2 -translate-x-1/2 w-[70%] max-w-3xl h-px"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(134,242,228,0.55) 45%, rgba(37,99,235,0.6) 60%, transparent 100%)',
-            }}
-          />
-        </div>
+        {/* Transisi full-bleed halus: Cara Kerja (#0B0E14) -> Fitur Inti (#FAFAFC) */}
+        <SectionBlend direction="dark-to-light" darkColor="#0B0E14" toColor="#FAFAFC" />
 
         {/* Fitur Inti */}
         <section id="fitur-bento" className="max-w-6xl mx-auto px-4 sm:px-page-margin py-14 flex flex-col gap-10">
@@ -395,24 +358,6 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-
-      {/* Atmospheric Bridge: Fitur Inti (#FAFAFC) -> Footer (#0F1115) */}
-      <div
-        className="relative h-20 sm:h-24 overflow-hidden"
-        style={{
-          background:
-            'linear-gradient(180deg, #FAFAFC 0%, #E2E8F0 30%, #334155 68%, #0F1115 100%)',
-        }}
-        aria-hidden="true"
-      >
-        <div
-          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[65%] max-w-2xl h-px"
-          style={{
-            background:
-              'linear-gradient(90deg, transparent 0%, rgba(37,99,235,0.6) 40%, rgba(134,242,228,0.75) 55%, transparent 100%)',
-          }}
-        />
-      </div>
 
       <SiteFooter />
     </div>
