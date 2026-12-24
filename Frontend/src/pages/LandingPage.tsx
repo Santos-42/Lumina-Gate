@@ -6,6 +6,7 @@ import { formatIDR, shortHash } from '@shared/policy-engine/router';
 import { FloatingPillNav } from '@/components/layout/FloatingPillNav';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
+import { WhyLuminaSection } from '@/components/landing/WhyLuminaSection';
 import { useAuth } from '@/context/AuthContext';
 import { useLenisScroll } from '@/hooks/useLenisScroll';
 
@@ -30,7 +31,7 @@ export default function LandingPage() {
 
       <main id="top" className="flex-1 pt-24 sm:pt-28">
         {/* Hero */}
-        <section className="bg-surface-container-lowest pb-12 sm:pb-16 border-b border-outline-variant">
+        <section className="relative bg-surface-container-lowest pb-12 sm:pb-16">
           <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
@@ -233,44 +234,55 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Mengapa Lumina Gate */}
-        <section id="mengapa" className="max-w-6xl mx-auto px-4 sm:px-page-margin py-14 flex flex-col gap-10">
-          <div className="text-center flex flex-col items-center gap-3 max-w-3xl mx-auto">
-            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Mengapa Lumina Gate</span>
-            <h2 className="font-headline text-headline-lg text-on-surface text-balance">
-              Risiko tidak muncul dari kecerdasan AI.
-              <br />
-              <span className="text-outline">Ia muncul di celah tanpa pengawasan.</span>
-            </h2>
-          </div>
+        {/* Atmospheric Bridge: Hero (#FFFFFF) -> Mengapa (#FAFAFC) */}
+        <div
+          className="relative h-12 bg-gradient-to-b from-white via-[#F6F8FC] to-surface"
+          aria-hidden="true"
+        >
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="pt-5 border-t border-outline-variant flex flex-col gap-2">
-              <span className="font-mono text-mono-sm text-outline">01.</span>
-              <h3 className="font-title text-title-lg text-on-surface">Lumina: Alasan Jelas</h3>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Setiap usulan PO dan draf pesan disertai perhitungan stok serta alasan terbuka agar pemilik toko selalu memahami dasar keputusan.
-              </p>
-            </div>
-            <div className="pt-5 border-t border-outline-variant flex flex-col gap-2">
-              <span className="font-mono text-mono-sm text-outline">02.</span>
-              <h3 className="font-title text-title-lg text-on-surface">Gate: Validasi 3-Tier</h3>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Rekap kecil berjalan otomatis (Tier 1), draf menengah ditinjau Staf (Tier 2), dan transaksi besar dikunci khusus Owner melalui RBAC server.
-              </p>
-            </div>
-            <div className="pt-5 border-t border-outline-variant flex flex-col gap-2">
-              <span className="font-mono text-mono-sm text-outline">03.</span>
-              <h3 className="font-title text-title-lg text-on-surface">Atribusi Jujur &amp; Audit</h3>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Scope Ledger memisahkan draf agen, edit Staf, edit Owner, dan putusan gerbang dengan rantai SHA-256 bertanda tangan HMAC-SHA256.
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* Mengapa Lumina Gate: 3 Kartu Pilar Interaktif dengan Micro-UI */}
+        <WhyLuminaSection summary={summary} />
+
+        {/* Atmospheric Bridge: Terang (#FAFAFC) -> Gelap (#0F1115) */}
+        <div
+          className="relative h-24 sm:h-28 overflow-hidden"
+          style={{
+            background:
+              'linear-gradient(180deg, #FAFAFC 0%, #E2E8F0 28%, #334155 64%, #0F1115 100%)',
+          }}
+          aria-hidden="true"
+        >
+          <div
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[70%] max-w-3xl h-px"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(37,99,235,0.65) 35%, rgba(134,242,228,0.8) 50%, rgba(37,99,235,0.65) 65%, transparent 100%)',
+            }}
+          />
+        </div>
 
         {/* Cara Kerja: Redesign 2 Kolom (Vertical Stepper + Live Preview Stage) */}
         <HowItWorksSection summary={summary} isAuthenticated={Boolean(user)} />
+
+        {/* Atmospheric Bridge: Gelap (#0F1115) -> Terang (#FAFAFC) */}
+        <div
+          className="relative h-24 sm:h-28 overflow-hidden"
+          style={{
+            background:
+              'linear-gradient(180deg, #0F1115 0%, #1E293B 34%, #CBD5E1 72%, #FAFAFC 100%)',
+          }}
+          aria-hidden="true"
+        >
+          <div
+            className="absolute top-0 left-1/2 -translate-x-1/2 w-[70%] max-w-3xl h-px"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(134,242,228,0.55) 45%, rgba(37,99,235,0.6) 60%, transparent 100%)',
+            }}
+          />
+        </div>
 
         {/* Fitur Inti */}
         <section id="fitur-bento" className="max-w-6xl mx-auto px-4 sm:px-page-margin py-14 flex flex-col gap-10">
@@ -383,6 +395,24 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
+
+      {/* Atmospheric Bridge: Fitur Inti (#FAFAFC) -> Footer (#0F1115) */}
+      <div
+        className="relative h-20 sm:h-24 overflow-hidden"
+        style={{
+          background:
+            'linear-gradient(180deg, #FAFAFC 0%, #E2E8F0 30%, #334155 68%, #0F1115 100%)',
+        }}
+        aria-hidden="true"
+      >
+        <div
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[65%] max-w-2xl h-px"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(37,99,235,0.6) 40%, rgba(134,242,228,0.75) 55%, transparent 100%)',
+          }}
+        />
+      </div>
 
       <SiteFooter />
     </div>

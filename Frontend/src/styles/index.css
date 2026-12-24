@@ -82,58 +82,120 @@
   animation: grSkeletonPulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Animasi logo Lumina Aperture Portal (GPU-friendly, loop 3.6s) */
-@keyframes lgPortalSweep {
+/* Animasi Light-Slit Wordmark "Lumina | Gate" (GPU-friendly: transform & opacity) */
+@keyframes lgLightSlitFlow {
   0% {
-    stroke-dashoffset: 160;
-    opacity: 0.35;
+    transform: translateY(-120%);
+    opacity: 0;
   }
-  35% {
-    opacity: 1;
-  }
-  75% {
+  18% {
     opacity: 0.95;
   }
-  100% {
-    stroke-dashoffset: 0;
+  58% {
+    opacity: 1;
+  }
+  85% {
     opacity: 0.35;
   }
+  100% {
+    transform: translateY(220%);
+    opacity: 0;
+  }
 }
 
-@keyframes lgCorePulse {
-  0%, 100% {
-    opacity: 0.68;
-    transform: scale(0.9);
+/* Animasi lampu kelap-kelip organik pada titik huruf "i" (~3.2s ease-in-out) */
+@keyframes lgLampFlicker {
+  0% {
+    opacity: 0.35;
+    transform: translateX(-50%) scale(0.9);
   }
-  50% {
+  28% {
+    opacity: 0.98;
+    transform: translateX(-50%) scale(1.06);
+  }
+  42% {
+    opacity: 0.72;
+    transform: translateX(-50%) scale(0.98);
+  }
+  56% {
     opacity: 1;
-    transform: scale(1.12);
+    transform: translateX(-50%) scale(1.1);
+  }
+  78% {
+    opacity: 0.65;
+    transform: translateX(-50%) scale(0.96);
+  }
+  100% {
+    opacity: 0.35;
+    transform: translateX(-50%) scale(0.9);
   }
 }
 
-@keyframes lgGateShimmer {
+@keyframes lgLampHalo {
+  0%, 100% {
+    opacity: 0.16;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  30% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+  56% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(1.45);
+  }
+  78% {
+    opacity: 0.35;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+}
+
+@keyframes lgLoaderShimmer {
   0% {
     transform: translateX(-100%);
   }
   100% {
-    transform: translateX(100%);
+    transform: translateX(220%);
   }
 }
 
-.lg-aperture-sweep {
-  stroke-dasharray: 46 114;
-  animation: lgPortalSweep 3.6s linear infinite;
+@keyframes lgTrackGlow {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
 }
 
-.lg-aperture-sweep-delayed {
-  stroke-dasharray: 42 118;
-  animation: lgPortalSweep 3.6s linear infinite -1.8s;
+.lg-slit-beam {
+  will-change: transform, opacity;
+  animation: lgLightSlitFlow 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-.lg-aperture-core {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: lgCorePulse 3.6s ease-in-out infinite;
+.lg-lumen-lamp {
+  will-change: transform, opacity;
+  animation: lgLampFlicker 3.2s ease-in-out infinite;
+}
+
+.lg-lumen-halo {
+  will-change: transform, opacity;
+  animation: lgLampHalo 3.2s ease-in-out infinite;
+}
+
+.lg-loader-shimmer {
+  will-change: transform;
+  animation: lgLoaderShimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.lg-track-glow {
+  will-change: transform, opacity;
+  animation: lgTrackGlow 2.8s ease-in-out infinite;
 }
 
 /* Prevent iOS auto-zoom on mobile form inputs */
@@ -147,10 +209,24 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gr-skeleton,
-  .lg-aperture-sweep,
-  .lg-aperture-sweep-delayed,
-  .lg-aperture-core {
+  .lg-slit-beam,
+  .lg-lumen-lamp,
+  .lg-lumen-halo,
+  .lg-loader-shimmer,
+  .lg-track-glow {
     animation: none !important;
+  }
+  .lg-slit-beam {
+    transform: translateY(30%) !important;
+    opacity: 0.85 !important;
+  }
+  .lg-lumen-lamp {
+    opacity: 1 !important;
+    transform: translateX(-50%) scale(1) !important;
+  }
+  .lg-lumen-halo {
+    opacity: 0.45 !important;
+    transform: translate(-50%, -50%) scale(1.1) !important;
   }
   html {
     scroll-behavior: auto !important;

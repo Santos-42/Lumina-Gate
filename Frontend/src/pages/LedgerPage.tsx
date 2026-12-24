@@ -8,6 +8,7 @@ import {
 import type { LedgerEntry } from '@shared/policy-engine/types';
 import { formatIDR, shortHash } from '@shared/policy-engine/router';
 import { AppShell } from '@/components/layout/AppShell';
+import { LuminaGateLoader } from '@/components/ui/LuminaGateLoader';
 import { LedgerSkeleton } from '@/components/ui/Skeletons';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -424,6 +425,13 @@ export default function LedgerPage() {
           </div>
         </>
       )}
+      {verifying ? (
+        <LuminaGateLoader
+          overlay
+          variant="dark"
+          label="Memverifikasi rantai SHA-256 & HMAC-SHA256..."
+        />
+      ) : null}
     </AppShell>
   );
 }

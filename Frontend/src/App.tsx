@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { TopProgressBar } from '@/components/ui/TopProgressBar';
-import { PageFallbackSkeleton } from '@/components/ui/Skeletons';
+import { LuminaGateLoader } from '@/components/ui/LuminaGateLoader';
+import { QuickGoPalette } from '@/components/layout/QuickGoPalette';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { pulseNavigationProgress } from '@/lib/progress';
@@ -27,7 +28,7 @@ function RouteChangeListener() {
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
-    return <PageFallbackSkeleton />;
+    return <LuminaGateLoader fullscreen label="Memverifikasi sesi ruang kerja..." />;
   }
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -43,7 +44,8 @@ export function App() {
           <BrowserRouter>
             <TopProgressBar />
             <RouteChangeListener />
-            <Suspense fallback={<PageFallbackSkeleton />}>
+            <QuickGoPalette />
+            <Suspense fallback={<LuminaGateLoader fullscreen label="Memuat halaman..." />}>
               <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<AuthPage />} />

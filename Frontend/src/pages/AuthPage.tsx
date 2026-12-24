@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { shortHash } from '@shared/policy-engine/router';
 import type { UserRole } from '@shared/policy-engine/types';
-import { LuminaGateMark } from '@/components/brand/LuminaGateMark';
+import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { LuminaGateMotionCanvas } from '@/components/auth/LuminaGateMotionCanvas';
 import {
   GitHubLogoSvg,
@@ -339,7 +339,8 @@ export default function AuthPage() {
           </p>
         ) : null}
 
-        <button
+        <motion.button
+          whileTap={{ scale: 0.985 }}
           type="submit"
           disabled={loginBusy !== 'none'}
           className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary transition-colors font-label text-label-lg"
@@ -347,7 +348,7 @@ export default function AuthPage() {
           {loginBusy === 'form' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
           <span>Masuk ke Ruang Kerja</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </button>
+        </motion.button>
       </form>
 
       {renderOAuthButtons()}
@@ -485,7 +486,8 @@ export default function AuthPage() {
           </p>
         ) : null}
 
-        <button
+        <motion.button
+          whileTap={{ scale: 0.985 }}
           type="submit"
           disabled={regBusy}
           className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-obsidian text-on-obsidian hover:bg-primary transition-colors font-label text-label-md mt-0.5"
@@ -493,7 +495,7 @@ export default function AuthPage() {
           {regBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
           <span>Buat Akun &amp; Masuk</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </button>
+        </motion.button>
       </form>
 
       {renderOAuthButtons()}
@@ -505,9 +507,8 @@ export default function AuthPage() {
       {/* Header Auth dengan Sandbox Switcher Demo Cepat di Pojok Kanan Atas */}
       <header className="max-w-7xl w-full mx-auto px-4 sm:px-page-margin py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
-          <Link to="/" className="flex items-center gap-2.5 text-on-surface hover:text-primary transition-colors">
-            <LuminaGateMark size={30} />
-            <span className="font-title text-title-md font-semibold tracking-[-0.015em]">Lumina Gate</span>
+          <Link to="/" className="inline-flex items-center hover:opacity-85 transition-opacity">
+            <LuminaGateWordmark variant="light" size="md" />
           </Link>
           <Link
             to="/"
@@ -574,87 +575,103 @@ export default function AuthPage() {
             </div>
           </div>
 
-          {/* Overlay Geser Spring dengan z-index tegas: canvas (z-0) -> scrim (z-10) -> konten (z-20) */}
+          {/* Overlay Geser Spring Halus dengan Feathered Gradient Mask & Limpahan Cahaya */}
           <motion.div
             initial={false}
             animate={{ x: isRegister ? '0%' : '100%' }}
-            transition={{ type: 'spring', stiffness: 280, damping: 32, mass: 0.9 }}
-            className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden bg-obsidian text-white border-x border-obsidian-border shadow-2xl"
+            transition={{ type: 'spring', stiffness: 240, damping: 30, mass: 0.95 }}
+            className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-visible bg-obsidian text-white shadow-[0_24px_60px_-20px_rgba(15,17,21,0.55)]"
           >
-            <LuminaGateMotionCanvas className="absolute inset-0 z-0 w-full h-full" />
+            {/* Feathered gradient mask selebar ~96px agar tepi gelap & terang menyatu lembut */}
             <div
-              className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-b from-obsidian/75 via-obsidian/55 to-obsidian/88"
+              className={`pointer-events-none absolute inset-y-0 w-24 z-30 transition-opacity duration-300 ${
+                isRegister ? '-right-24' : '-left-24'
+              }`}
+              style={{
+                background: isRegister
+                  ? 'linear-gradient(90deg, rgba(15,17,21,0.92) 0%, rgba(29,78,216,0.14) 38%, rgba(134,242,228,0.06) 65%, rgba(255,255,255,0) 100%)'
+                  : 'linear-gradient(270deg, rgba(15,17,21,0.92) 0%, rgba(29,78,216,0.14) 38%, rgba(134,242,228,0.06) 65%, rgba(255,255,255,0) 100%)',
+              }}
               aria-hidden="true"
             />
-            <div className="relative z-20 h-full p-8 lg:p-10 flex flex-col items-center justify-between text-center">
-              <div className="w-full flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <LuminaGateMark size={32} />
-                  <span className="font-title text-title-md font-semibold text-white">
-                    Lumina Gate
+            <div className="relative h-full w-full overflow-hidden">
+              <LuminaGateMotionCanvas className="absolute inset-0 z-0 w-full h-full" />
+              <div
+                className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-b from-obsidian/72 via-obsidian/48 to-obsidian/88"
+                aria-hidden="true"
+              />
+              {/* Aksen horizon kobalt-teal lembut */}
+              <div
+                className={`pointer-events-none absolute inset-y-0 w-px z-20 bg-gradient-to-b from-transparent via-[#86F2E4]/45 to-transparent ${
+                  isRegister ? 'right-0' : 'left-0'
+                }`}
+                aria-hidden="true"
+              />
+              <div className="relative z-20 h-full p-8 lg:p-10 flex flex-col items-center justify-between text-center">
+                <div className="w-full flex items-center justify-between gap-2">
+                  <LuminaGateWordmark variant="dark" size="md" />
+                  <span className="font-mono text-[11px] px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-secondary-container">
+                    {runtimeMode === 'cloudflare-d1' ? 'D1 EDGE' : 'LOKAL EDGE'}
                   </span>
                 </div>
-                <span className="font-mono text-[11px] px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-secondary-container">
-                  {runtimeMode === 'cloudflare-d1' ? 'D1 EDGE' : 'LOKAL EDGE'}
-                </span>
-              </div>
 
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={mode}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
-                  className="flex flex-col items-center gap-4 max-w-sm"
-                >
-                  <span className="uppercase tracking-[0.14em] text-[11px] font-semibold text-secondary-container">
-                    {isRegister ? 'Sudah Terdaftar?' : 'Baru di Lumina Gate?'}
-                  </span>
-                  <h2 className="font-headline text-headline-lg text-white leading-tight text-balance">
-                    {isRegister
-                      ? 'Selamat datang kembali di gerbang keputusan Anda.'
-                      : 'Kejelasan penuh di setiap langkah agen AI Anda.'}
-                  </h2>
-                  <p className="font-body text-body-md text-slate-200 leading-relaxed">
-                    {isRegister
-                      ? 'Masuk untuk meninjau antrean Tier 2 & Tier 3, memverifikasi rantai Scope Ledger, atau mengendalikan Kill Switch.'
-                      : 'Daftarkan akun pengelola UMKM baru dengan kontrol aturan deterministik, 0 PII ke model, dan audit SHA-256.'}
-                  </p>
-
-                  {/* 2 Chip Telemetri Live */}
-                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                    <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-mono-sm text-secondary-container tabular-nums">
-                      {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
-                    </span>
-                    <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-mono-sm text-white">
-                      {summary ? shortHash(summary.chainHead) : 'SHA-256'}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => switchMode(isRegister ? 'login' : 'register')}
-                    className="mt-2 min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-obsidian backdrop-blur-sm text-white font-label text-label-md transition-colors"
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={mode}
+                    initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
+                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    exit={{ opacity: 0, y: -12, filter: 'blur(4px)' }}
+                    transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}
+                    className="flex flex-col items-center gap-4 max-w-sm"
                   >
-                    {isRegister ? (
-                      <>
-                        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                        <span>Masuk ke Ruang Kerja</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Daftar Akun Toko</span>
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </>
-                    )}
-                  </button>
-                </motion.div>
-              </AnimatePresence>
+                    <span className="uppercase tracking-[0.14em] text-[11px] font-semibold text-secondary-container">
+                      {isRegister ? 'Sudah Terdaftar?' : 'Baru di Lumina Gate?'}
+                    </span>
+                    <h2 className="font-headline text-headline-lg text-white leading-tight text-balance">
+                      {isRegister
+                        ? 'Selamat datang kembali di gerbang keputusan Anda.'
+                        : 'Kejelasan penuh di setiap langkah agen AI Anda.'}
+                    </h2>
+                    <p className="font-body text-body-md text-slate-200 leading-relaxed">
+                      {isRegister
+                        ? 'Masuk untuk meninjau antrean Tier 2 & Tier 3, memverifikasi rantai Scope Ledger, atau mengendalikan Kill Switch.'
+                        : 'Daftarkan akun pengelola UMKM baru dengan kontrol aturan deterministik, 0 PII ke model, dan audit SHA-256.'}
+                    </p>
 
-              <p className="font-body text-body-sm text-slate-300">
-                Gerbang deterministik 3-Tier · Selaras UU PDP No. 27/2022
-              </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-mono-sm text-secondary-container tabular-nums">
+                        {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
+                      </span>
+                      <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-mono-sm text-white">
+                        {summary ? shortHash(summary.chainHead) : 'SHA-256'}
+                      </span>
+                    </div>
+
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={() => switchMode(isRegister ? 'login' : 'register')}
+                      className="mt-2 min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-obsidian backdrop-blur-sm text-white font-label text-label-md transition-colors"
+                    >
+                      {isRegister ? (
+                        <>
+                          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                          <span>Masuk ke Ruang Kerja</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Daftar Akun Toko</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </>
+                      )}
+                    </motion.button>
+                  </motion.div>
+                </AnimatePresence>
+
+                <p className="font-body text-body-sm text-slate-300">
+                  Gerbang deterministik 3-Tier · Selaras UU PDP No. 27/2022
+                </p>
+              </div>
             </div>
           </motion.div>
         </div>
@@ -666,10 +683,7 @@ export default function AuthPage() {
             <div className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-obsidian/85 via-obsidian/45 to-obsidian/55" />
             <div className="relative z-20 h-full p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <LuminaGateMark size={26} />
-                  <span className="font-title text-title-md text-white">Lumina Gate</span>
-                </div>
+                <LuminaGateWordmark variant="dark" compact size="sm" />
                 <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-secondary-container tabular-nums">
                   {summary?.gateLatencyP50 ?? 14} ms · 0 PII
                 </span>
@@ -716,10 +730,10 @@ export default function AuthPage() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={mode}
-                initial={{ opacity: 0, x: isRegister ? 20 : -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: isRegister ? -20 : 20 }}
-                transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                initial={{ opacity: 0, x: isRegister ? 18 : -18, filter: 'blur(3px)' }}
+                animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, x: isRegister ? -18 : 18, filter: 'blur(3px)' }}
+                transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
               >
                 {isRegister ? registerFormContent : loginFormContent}
               </motion.div>
