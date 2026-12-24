@@ -103,50 +103,32 @@
   }
 }
 
-/* Animasi lampu kelap-kelip organik pada titik huruf "i" (~3.2s ease-in-out) */
+/* Animasi lampu kelap-kelip organik terisolasi pada titik huruf "i" (3.4s ease-in-out) */
 @keyframes lgLampFlicker {
-  0% {
-    opacity: 0.35;
-    transform: translateX(-50%) scale(0.9);
+  0%, 100% {
+    opacity: 0.42;
+    transform: translateX(-50%) scale(0.94);
+    box-shadow: 0 0 0px transparent;
   }
   28% {
-    opacity: 0.98;
-    transform: translateX(-50%) scale(1.06);
+    opacity: 0.92;
+    transform: translateX(-50%) scale(1.02);
+    box-shadow: 0 0 1.6px rgba(37, 99, 235, 0.54), 0 0 3.5px rgba(56, 189, 248, 0.22);
   }
-  42% {
-    opacity: 0.72;
+  44% {
+    opacity: 0.7;
     transform: translateX(-50%) scale(0.98);
+    box-shadow: 0 0 1px rgba(37, 99, 235, 0.3), 0 0 2px rgba(56, 189, 248, 0.12);
   }
-  56% {
+  60% {
     opacity: 1;
-    transform: translateX(-50%) scale(1.1);
+    transform: translateX(-50%) scale(1.04);
+    box-shadow: 0 0 2px rgba(37, 99, 235, 0.7), 0 0 4.5px rgba(56, 189, 248, 0.3);
   }
-  78% {
-    opacity: 0.65;
+  80% {
+    opacity: 0.56;
     transform: translateX(-50%) scale(0.96);
-  }
-  100% {
-    opacity: 0.35;
-    transform: translateX(-50%) scale(0.9);
-  }
-}
-
-@keyframes lgLampHalo {
-  0%, 100% {
-    opacity: 0.16;
-    transform: translate(-50%, -50%) scale(0.8);
-  }
-  30% {
-    opacity: 0.65;
-    transform: translate(-50%, -50%) scale(1.25);
-  }
-  56% {
-    opacity: 0.85;
-    transform: translate(-50%, -50%) scale(1.45);
-  }
-  78% {
-    opacity: 0.35;
-    transform: translate(-50%, -50%) scale(1.05);
+    box-shadow: 0 0 0.8px rgba(37, 99, 235, 0.2), 0 0 1.8px rgba(56, 189, 248, 0.08);
   }
 }
 
@@ -179,13 +161,13 @@
 }
 
 .lg-lumen-lamp {
-  will-change: transform, opacity;
-  animation: lgLampFlicker 3.2s ease-in-out infinite;
+  will-change: transform, opacity, box-shadow;
+  animation: lgLampFlicker 3.4s ease-in-out infinite;
 }
 
-.lg-lumen-halo {
-  will-change: transform, opacity;
-  animation: lgLampHalo 3.2s ease-in-out infinite;
+.lg-lumen-lamp-static {
+  opacity: 1;
+  box-shadow: 0 0 2px rgba(37, 99, 235, 0.7), 0 0 4.5px rgba(56, 189, 248, 0.3);
 }
 
 .lg-loader-shimmer {
@@ -211,7 +193,6 @@
   .gr-skeleton,
   .lg-slit-beam,
   .lg-lumen-lamp,
-  .lg-lumen-halo,
   .lg-loader-shimmer,
   .lg-track-glow {
     animation: none !important;
@@ -223,10 +204,7 @@
   .lg-lumen-lamp {
     opacity: 1 !important;
     transform: translateX(-50%) scale(1) !important;
-  }
-  .lg-lumen-halo {
-    opacity: 0.45 !important;
-    transform: translate(-50%, -50%) scale(1.1) !important;
+    box-shadow: 0 0 2px rgba(37, 99, 235, 0.7), 0 0 4.5px rgba(56, 189, 248, 0.3) !important;
   }
   html {
     scroll-behavior: auto !important;

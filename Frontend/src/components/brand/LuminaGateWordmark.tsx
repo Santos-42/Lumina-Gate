@@ -10,24 +10,21 @@ export interface LuminaGateWordmarkProps {
 
 const SIZE_CLASSES: Record<
   NonNullable<LuminaGateWordmarkProps['size']>,
-  { text: string; dot: string; halo: string; slitGap: string }
+  { text: string; dot: string; slitGap: string }
 > = {
   sm: {
     text: 'text-[17px]',
-    dot: 'w-[4.2px] h-[4.2px] top-[0.04em]',
-    halo: 'w-[14px] h-[14px] top-[0.15em]',
+    dot: 'w-[0.17em] h-[0.17em] top-[0.10em]',
     slitGap: 'gap-[0.42em]',
   },
   md: {
     text: 'text-[20px]',
-    dot: 'w-[4.8px] h-[4.8px] top-[0.03em]',
-    halo: 'w-[16px] h-[16px] top-[0.15em]',
+    dot: 'w-[0.17em] h-[0.17em] top-[0.10em]',
     slitGap: 'gap-[0.44em]',
   },
   lg: {
     text: 'text-[25px]',
-    dot: 'w-[5.5px] h-[5.5px] top-[0.03em]',
-    halo: 'w-[20px] h-[20px] top-[0.15em]',
+    dot: 'w-[0.17em] h-[0.17em] top-[0.10em]',
     slitGap: 'gap-[0.46em]',
   },
 };
@@ -35,7 +32,7 @@ const SIZE_CLASSES: Record<
 /**
  * Bespoke Typographic Wordmark "Lumina | Gate" (Space Grotesk, Light-Slit Wordmark).
  * 100% tipografi murni tanpa kotak, squircle, lingkaran, atau background box.
- * Titik huruf "i" memiliki lampu kelap-kelip organik dengan pendar halo biru-cyan (~3.2s).
+ * Titik huruf "i" memiliki jarak bersih dari batang dotless "ı" dan cahaya ketat terisolasi (3.4s).
  */
 export function LuminaGateWordmark({
   variant = 'light',
@@ -53,7 +50,7 @@ export function LuminaGateWordmark({
 
   const slitBar = (
     <span
-      className={`relative inline-block w-[1.5px] h-[1.15em] rounded-full overflow-hidden shrink-0 ${slitTrackColor}`}
+      className={`relative inline-block w-[1.5px] h-[1.12em] rounded-full overflow-hidden shrink-0 ${slitTrackColor}`}
       aria-hidden="true"
     >
       <span
@@ -96,22 +93,12 @@ export function LuminaGateWordmark({
           >
             <span className={`font-bold tracking-[-0.04em] ${primaryColor}`}>
               Lum
-              <span className="relative inline-block">
+              <span className="relative inline-block leading-none">
                 {'\u0131'}
-                {/* Halo biru-cyan lembut */}
-                <span
-                  className={`pointer-events-none absolute left-1/2 rounded-full ${sizeSpec.halo} ${
-                    animated ? 'lg-lumen-halo' : 'opacity-40 -translate-x-1/2 -translate-y-1/2'
-                  }`}
-                  style={{
-                    background:
-                      'radial-gradient(circle, rgba(134,242,228,0.85) 0%, rgba(56,189,248,0.5) 45%, rgba(37,99,235,0) 75%)',
-                  }}
-                />
-                {/* Inti lampu titik "i" */}
+                {/* Inti lampu titik "i" terisolasi dengan jarak vertikal bersih */}
                 <span
                   className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-br from-[#2563EB] via-[#38BDF8] to-[#86F2E4] ${sizeSpec.dot} ${
-                    animated ? 'lg-lumen-lamp' : ''
+                    animated ? 'lg-lumen-lamp' : 'lg-lumen-lamp-static'
                   }`}
                 />
               </span>
