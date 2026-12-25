@@ -1,6 +1,6 @@
 import { hashPassword } from '../../../../shared/policy-engine/crypto';
-import type { SessionUser } from '../../../../shared/policy-engine/types';
-import { createSessionForUser, isValidRole } from '../_lib/auth';
+import type { SessionUser, UserRole } from '../../../../shared/policy-engine/types';
+import { createSessionForUser } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { enforceAuthRateLimit } from '../_lib/rate-limit';
 import { getStore, type EdgeStore } from '../_lib/store';
@@ -31,7 +31,8 @@ export async function handleRegister(
   const name = String(parsed.data.name ?? '').trim();
   const storeName = String(parsed.data.storeName ?? '').trim();
   const email = String(parsed.data.email ?? '').trim().toLowerCase();
-  const role = parsed.data.role ?? 'Owner';
+  // P0 Hardening: abaikan role dari body; registrasi publik selalu menghasilkan peran Staf.
+  const role: UserRole = 'Staf';
   const password = String(parsed.data.password ?? '');
 
   if (name.length < 2) {
@@ -42,9 +43,6 @@ export async function handleRegister(
   }
   if (!EMAIL_REGEX.test(email)) {
     return errorResponse(400, 'INVALID_EMAIL', 'Format alamat email tidak valid.');
-  }
-  if (!isValidRole(role)) {
-    return errorResponse(400, 'INVALID_ROLE', 'Peran awal harus bernilai Owner atau Staf.');
   }
   if (password.length < 8) {
     return errorResponse(400, 'WEAK_PASSWORD', 'Kata sandi wajib minimal 8 karakter.');

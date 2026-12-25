@@ -23,8 +23,13 @@ app.get('/api/health', async (c) => {
 
 // Canonical API: /api/v1/* handled by the same dispatch the Vitest suite exercises.
 app.all('/api/v1/*', async (c) => {
-  const store = getStore(c.env);
-  return dispatchApiRequest(c.req.raw, store, c.env);
+  try {
+    const store = getStore(c.env);
+    return dispatchApiRequest(c.req.raw, store, c.env);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Konfigurasi server produksi belum lengkap.';
+    return c.json({ ok: false, error: { code: 'CONFIG_ERROR', message } }, 500);
+  }
 });
 
 app.all('/api/*', (c) => c.json({ ok: false, error: { code: 'ROUTE_NOT_FOUND', message: 'Endpoint tidak ditemukan.' } }, 404));

@@ -77,7 +77,8 @@ export function getEffectiveTier(
   const unitPrice = Number(item.unitPrice) || 0;
   const prior = Number(item.prior7DaySupplierIdr) || 0;
   const aggregated = qty * unitPrice + prior;
-  return aggregated > maxPoTier2Idr ? 3 : 2;
+  const computed: 2 | 3 = aggregated > maxPoTier2Idr ? 3 : 2;
+  return Math.max(item.baseTier, computed) as 2 | 3;
 }
 
 export interface QtyValidationResult {

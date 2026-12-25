@@ -48,7 +48,8 @@ describe('Alur End-to-End Owner & Staf Lumina Gate', () => {
     };
     expect(sessionData.authenticated).toBe(true);
     expect(sessionData.user?.storeName).toBe('Toko Sembako Dewi');
-    expect(sessionData.user?.role).toBe('Owner');
+    // P0 Hardening: registrasi publik selalu menghasilkan peran Staf meski mengirim role: 'Owner'.
+    expect(sessionData.user?.role).toBe('Staf');
   });
 
   it('menjalankan seluruh alur Owner dari Intent Studio hingga Reset Demo', async () => {

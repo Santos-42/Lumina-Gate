@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sanitizeCsvCell, serializeLedgerCsv } from '../shared/policy-engine/csv';
 import {
   GENESIS_HASH,
@@ -7,9 +7,16 @@ import {
   computeEntryHmac,
   verifyLedgerChain,
 } from '../shared/policy-engine/crypto';
+import { getEffectiveTier } from '../shared/policy-engine/router';
 import { dispatchApiRequest } from '../src/api/v1/_router';
-import { createIsolatedMemoryStore } from '../src/api/v1/_lib/store';
+import { resetInMemoryRateLimitsForTest } from '../src/api/v1/_lib/rate-limit';
+import { createIsolatedMemoryStore, getStore } from '../src/api/v1/_lib/store';
+import { resolveHmacSecret } from '../src/api/v1/_lib/types';
 import { onRequest as catchallHandler } from '../src/api/v1/[[catchall]]';
+
+beforeEach(() => {
+  resetInMemoryRateLimitsForTest();
+});
 
 function extractSessionCookie(res: Response): string {
   const raw = res.headers.get('set-cookie') ?? '';
@@ -230,7 +237,11 @@ describe('Integritas Kriptografis Ledger SHA-256 + HMAC (SEC-02 & BUG-09)', () =
       attribution: 'Owner',
       eventType: 'intent_activated',
       action: 'INTENT_ACTIVATED (v3)',
+      detailTitle: 'Aktivasi Aturan Bisnis v3',
       verdict: 'Aturan Aktif',
+      decision: null,
+      reason: null,
+      amountIdr: null,
       prevHash: GENESIS_HASH,
       diff: {
         removed: 'max_po_tier2_idr: 3000000 (v2)',
@@ -378,7 +389,7 @@ describe('Integritas Kriptografis Ledger SHA-256 + HMAC (SEC-02 & BUG-09)', () =
     expect(lastStatus).toBe(429);
   });
 
-  it('mendukung OAuth pihak ketiga (Google, Microsoft, GitHub) tanpa PII mentah di Ledger', async () => {
+  it('mendukung OAuth sandbox sebagai Staf, menolak konflik akun lokal (409), dan menolak saat nonaktif (403)', async () => {
     const store = createIsolatedMemoryStore();
     const providers = [
       { provider: 'google', email: 'mitra.google@example.id', name: 'Sari Wulandari', role: 'Owner', storeName: 'Toko Sari Jaya' },
@@ -396,12 +407,15 @@ describe('Integritas Kriptografis Ledger SHA-256 + HMAC (SEC-02 & BUG-09)', () =
         store
       );
       expect(res.status).toBe(201);
+      const body = (await res.json()) as { user: { role: string } };
+      // P0 Hardening: role dari body diabaikan; akun OAuth sandbox baru selalu Staf
+      expect(body.user.role).toBe('Staf');
       const setCookie = res.headers.get('set-cookie') ?? '';
       expect(setCookie.toLowerCase()).toContain('lg_session=');
       expect(setCookie.toLowerCase()).toContain('httponly');
 
-      // Login ulang dengan akun sama mengembalikan 200
-      const relogin = await dispatchApiRequest(
+      // Mengirim ulang email yang sudah ada ditolak 409 (cegah account takeover)
+      const conflictRes = await dispatchApiRequest(
         new Request('http://localhost/api/v1/auth/oauth', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -409,11 +423,68 @@ describe('Integritas Kriptografis Ledger SHA-256 + HMAC (SEC-02 & BUG-09)', () =
         }),
         store
       );
-      expect(relogin.status).toBe(200);
+      expect(conflictRes.status).toBe(409);
+      const conflictBody = (await conflictRes.json()) as { error?: { code?: string } };
+      expect(conflictBody.error?.code).toBe('OAUTH_ACCOUNT_CONFLICT');
     }
 
+    // Account takeover ke akun lokal Owner wajib ditolak 409
+    const ownerTakeover = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/oauth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: 'google',
+          email: 'owner@sumberpangan.id',
+          name: 'Attacker',
+          role: 'Owner',
+        }),
+      }),
+      store
+    );
+    expect(ownerTakeover.status).toBe(409);
+    const takeoverBody = (await ownerTakeover.json()) as { error?: { code?: string } };
+    expect(takeoverBody.error?.code).toBe('OAUTH_ACCOUNT_CONFLICT');
+
+    // Ditolak 403 saat ALLOW_DEMO_LOGIN="false" atau APP_ENV="production"
+    const disabledDemo = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/oauth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: 'google',
+          email: 'baru@example.id',
+          name: 'Baru',
+        }),
+      }),
+      store,
+      { ALLOW_DEMO_LOGIN: 'false' }
+    );
+    expect(disabledDemo.status).toBe(403);
+    expect(((await disabledDemo.json()) as { error?: { code?: string } }).error?.code).toBe(
+      'OAUTH_SIMULATION_DISABLED'
+    );
+
+    const disabledProd = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/oauth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: 'google',
+          email: 'baru2@example.id',
+          name: 'Baru 2',
+        }),
+      }),
+      store,
+      { APP_ENV: 'production' }
+    );
+    expect(disabledProd.status).toBe(403);
+    expect(((await disabledProd.json()) as { error?: { code?: string } }).error?.code).toBe(
+      'OAUTH_SIMULATION_DISABLED'
+    );
+
     const { entries } = await store.getLedgerEntries({ event: 'oauth_login' });
-    expect(entries.length).toBe(6);
+    expect(entries.length).toBe(3);
     for (const e of entries) {
       expect(e.diff.added).not.toContain('mitra.google@example.id');
       expect(e.diff.added).not.toContain('mitra.ms@example.id');
@@ -429,6 +500,342 @@ describe('Integritas Kriptografis Ledger SHA-256 + HMAC (SEC-02 & BUG-09)', () =
       store
     );
     expect(badRes.status).toBe(400);
+  });
+
+  it('memaksa registrasi publik menjadi Staf walau mengirim role Owner', async () => {
+    const store = createIsolatedMemoryStore();
+    const res = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Calon Pengelola',
+          storeName: 'Toko Uji Publik',
+          email: 'publik.owner@uji.id',
+          role: 'Owner',
+          password: 'PasswordAman#99',
+        }),
+      }),
+      store
+    );
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as { user: { role: string } };
+    expect(body.user.role).toBe('Staf');
+    const cookie = extractSessionCookie(res);
+    const ksRes = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/system/kill-switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({ activate: true, reason: 'Coba eskalasi' }),
+      }),
+      store
+    );
+    expect(ksRes.status).toBe(403);
+  });
+
+  it('mencegah bypass Tier 3 via edit qty, open kartu oleh Staf, dan penurunan baseTier', async () => {
+    const store = createIsolatedMemoryStore();
+    const loginStaf = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demoRole: 'Staf' }),
+      }),
+      store
+    );
+    const stafCookie = extractSessionCookie(loginStaf);
+
+    const qtyRes = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/inbox/t3-mgr-2l/qty', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Cookie: stafCookie },
+        body: JSON.stringify({ qty: 10 }),
+      }),
+      store
+    );
+    expect(qtyRes.status).toBe(403);
+    expect(((await qtyRes.json()) as { error?: { code?: string } }).error?.code).toBe(
+      'TIER3_OWNER_ONLY'
+    );
+
+    const openRes = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/inbox/t3-mgr-2l/open', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: stafCookie },
+        body: JSON.stringify({}),
+      }),
+      store
+    );
+    expect(openRes.status).toBe(403);
+    expect(((await openRes.json()) as { error?: { code?: string } }).error?.code).toBe('OWNER_ONLY');
+
+    // Fungsi router tidak boleh menurunkan effectiveTier di bawah baseTier
+    expect(
+      getEffectiveTier(
+        { kind: 'po', baseTier: 3, qty: 10, unitPrice: 1000, prior7DaySupplierIdr: 0 },
+        5000000
+      )
+    ).toBe(3);
+  });
+
+  it('mendeteksi tamper pada detailTitle, decision, reason, amountIdr dan menolak chain kosong', async () => {
+    const emptyRes = await verifyLedgerChain([], 'test-secret');
+    expect(emptyRes.valid).toBe(false);
+    expect(emptyRes.code).toBe('EMPTY_CHAIN');
+
+    const store = createIsolatedMemoryStore('test-hmac-secret');
+    await store.appendLedger({
+      attribution: 'Owner',
+      attrCode: 'owner',
+      eventType: 'pre_action_check',
+      action: 'PO Uji Canonical',
+      detailTitle: 'Detail Asli',
+      verdict: 'Tier 3 Disetujui',
+      verdictTone: 'primary',
+      diff: { removed: 'a', added: 'b' },
+      decision: 'APPROVED',
+      reason: 'Alasan Asli',
+      amountIdr: 7500000,
+    });
+    const { entries } = await store.getLedgerEntries();
+    const asc = [...entries].sort((a, b) => a.rowNo - b.rowNo);
+    const valid = await verifyLedgerChain(asc, 'test-hmac-secret');
+    expect(valid.valid).toBe(true);
+
+    const tamperCases = [
+      (e: (typeof asc)[number]) => ({ ...e, detailTitle: 'Detail Palsu' }),
+      (e: (typeof asc)[number]) => ({ ...e, decision: 'REJECTED' }),
+      (e: (typeof asc)[number]) => ({ ...e, reason: 'Alasan Palsu' }),
+      (e: (typeof asc)[number]) => ({ ...e, amountIdr: 100 }),
+    ];
+    for (const mutate of tamperCases) {
+      const copy = [...asc];
+      const last = copy[copy.length - 1];
+      if (!last) continue;
+      copy[copy.length - 1] = mutate(last);
+      const res = await verifyLedgerChain(copy, 'test-hmac-secret');
+      expect(res.valid).toBe(false);
+      expect(res.code).toBe('HASH_MISMATCH');
+    }
+  });
+
+  it('mengunci consents/renew khusus Owner dan mewajibkan reconsentEvidence untuk opt-out', async () => {
+    const store = createIsolatedMemoryStore();
+    const stafLogin = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demoRole: 'Staf' }),
+      }),
+      store
+    );
+    const stafCookie = extractSessionCookie(stafLogin);
+    const stafRenew = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/consents/renew', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: stafCookie },
+        body: JSON.stringify({ customerId: '#PLG-3109' }),
+      }),
+      store
+    );
+    expect(stafRenew.status).toBe(403);
+
+    const ownerLogin = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demoRole: 'Owner' }),
+      }),
+      store
+    );
+    const ownerCookie = extractSessionCookie(ownerLogin);
+
+    const missingEvidence = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/consents/renew', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+        body: JSON.stringify({ customerId: '#PLG-4410' }),
+      }),
+      store
+    );
+    expect(missingEvidence.status).toBe(400);
+    expect(((await missingEvidence.json()) as { error?: { code?: string } }).error?.code).toBe(
+      'RECONSENT_EVIDENCE_REQUIRED'
+    );
+
+    const withEvidence = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/consents/renew', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+        body: JSON.stringify({
+          customerId: '#PLG-4410',
+          reconsentEvidence: 'Form WhatsApp Opt-in 25 Des 2026',
+        }),
+      }),
+      store
+    );
+    expect(withEvidence.status).toBe(200);
+  });
+
+  it('menyaring PII mentah dari draft.reasoning pada /api/v1/agent/run', async () => {
+    const store = createIsolatedMemoryStore();
+    const ownerLogin = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demoRole: 'Owner' }),
+      }),
+      store
+    );
+    const ownerCookie = extractSessionCookie(ownerLogin);
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  drafts: [
+                    {
+                      type: 'po',
+                      title: 'Draf PO Beras Uji Masking',
+                      sku: 'BRS-PW-05',
+                      supplier_name: 'PT Beras Nusantara Sejahtera',
+                      qty: 20,
+                      unit_label: 'sak',
+                      unit_price_idr: 57500,
+                      draft_text: 'Pesan 20 sak beras.',
+                      reasoning: 'Hubungi budi@gmail.com atau 081234567890 untuk konfirmasi.',
+                    },
+                  ],
+                }),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 100, completion_tokens: 50 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+
+    try {
+      const res = await dispatchApiRequest(
+        new Request('http://localhost/api/v1/agent/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+          body: JSON.stringify({ instruction: 'Susun PO beras.' }),
+        }),
+        store,
+        {
+          LLM_API_KEY: 'sk-test-key-12345',
+          LLM_BASE_URL: 'https://openrouter.ai/api/v1',
+          LLM_MODEL: 'meta/muse-ember-1.1',
+        }
+      );
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        drafts: Array<{ reasoning: string; itemRef: { id: string } | null }>;
+      };
+      const reasoning = body.drafts[0]?.reasoning ?? '';
+      expect(reasoning).not.toContain('budi@gmail.com');
+      expect(reasoning).not.toContain('081234567890');
+
+      const createdId = body.drafts[0]?.itemRef?.id;
+      expect(createdId).toBeTruthy();
+      const persisted = createdId ? await store.getInboxItemById(createdId) : null;
+      expect(persisted?.kind).toBe('po');
+      if (persisted?.kind === 'po') {
+        expect(persisted.reason).not.toContain('budi@gmail.com');
+        expect(persisted.reason).not.toContain('081234567890');
+      }
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('menolak double approval paralel dengan HTTP 409 ALREADY_PROCESSED', async () => {
+    const store = createIsolatedMemoryStore();
+    const ownerLogin = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demoRole: 'Owner' }),
+      }),
+      store
+    );
+    const cookie = extractSessionCookie(ownerLogin);
+
+    // Simulasikan true race condition: kedua request membaca status 'pending' secara bersamaan
+    const origGet = store.getInboxItemById.bind(store);
+    let readCount = 0;
+    let releaseBarrier!: () => void;
+    const bothRead = new Promise<void>((resolve) => {
+      releaseBarrier = resolve;
+    });
+    const spy = vi.spyOn(store, 'getInboxItemById').mockImplementation(async (id: string) => {
+      const snap = await origGet(id);
+      readCount += 1;
+      if (readCount >= 2) releaseBarrier();
+      if (readCount <= 2) await bothRead;
+      return snap;
+    });
+
+    try {
+      const [r1, r2] = await Promise.all([
+        dispatchApiRequest(
+          new Request('http://localhost/api/v1/inbox/t2-brs-5kg/approve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Cookie: cookie },
+            body: JSON.stringify({}),
+          }),
+          store
+        ),
+        dispatchApiRequest(
+          new Request('http://localhost/api/v1/inbox/t2-brs-5kg/approve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Cookie: cookie },
+            body: JSON.stringify({}),
+          }),
+          store
+        ),
+      ]);
+
+      const statuses = [r1.status, r2.status].sort((a, b) => a - b);
+      expect(statuses).toEqual([200, 409]);
+      const conflictRes = r1.status === 409 ? r1 : r2;
+      const conflictBody = (await conflictRes.json()) as { error?: { code?: string } };
+      expect(conflictBody.error?.code).toBe('ALREADY_PROCESSED');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('menerapkan fail-fast produksi, blokir reset-demo produksi, dan menyaring public/summary', async () => {
+    expect(() => resolveHmacSecret({ APP_ENV: 'production' })).toThrow();
+    expect(() => getStore({ APP_ENV: 'production', LEDGER_HMAC_SECRET: 'prod-secret' })).toThrow();
+
+    const store = createIsolatedMemoryStore();
+    const resetRes = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/system/reset-demo', { method: 'POST' }),
+      store,
+      { APP_ENV: 'production', ALLOW_DEMO_LOGIN: 'false' }
+    );
+    expect(resetRes.status).toBe(403);
+    expect(((await resetRes.json()) as { error?: { code?: string } }).error?.code).toBe(
+      'RESET_DEMO_DISABLED'
+    );
+
+    const summaryRes = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/public/summary'),
+      store
+    );
+    expect(summaryRes.status).toBe(200);
+    const summaryText = await summaryRes.text();
+    expect(summaryText).not.toContain('#PLG-4410');
+    expect(summaryText).not.toContain('#PLG-8842');
+    expect(summaryText).not.toContain('#ORD-2091');
+    expect(summaryText).not.toContain('Minyak Goreng');
   });
 
   it('mendeteksi ketidaksesuaian kunci HMAC meskipun SHA-256 tetap cocok', async () => {

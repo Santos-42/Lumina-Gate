@@ -270,6 +270,13 @@ export async function handleInboxApprove(
   const updated = await store.updateInboxResolution(itemId, 'approved', {
     messageText: item.kind === 'message' ? editedText : undefined,
   });
+  if (!updated) {
+    return errorResponse(
+      409,
+      'ALREADY_PROCESSED',
+      'Item ini sudah diproses oleh permintaan paralel lain.'
+    );
+  }
 
   await store.updateSystemState({
     consecutiveBlocks: 0,

@@ -18,6 +18,19 @@ export async function handleOpenInboxItem(
     return jsonResponse({ ok: false, error: { code: 'ITEM_NOT_FOUND', message: 'Item tidak ditemukan.' } }, 404);
   }
 
+  if ((item.baseTier === 3 || item.effectiveTier === 3) && auth.session.user.role !== 'Owner') {
+    return jsonResponse(
+      {
+        ok: false,
+        error: {
+          code: 'OWNER_ONLY',
+          message: 'Akses ditolak: hanya Owner yang dapat menandai kartu alasan Tier 3 sebagai telah dibuka.',
+        },
+      },
+      403
+    );
+  }
+
   const nowIso = new Date().toISOString();
   if (auth.session.user.role === 'Owner') {
     await store.markReviewOpened(itemId, nowIso);

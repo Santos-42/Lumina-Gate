@@ -59,7 +59,11 @@ export function canonicalizeLedgerPayload(entry: {
   attribution: string;
   eventType: string;
   action: string;
+  detailTitle?: string | null;
   verdict: string;
+  decision?: string | null;
+  reason?: string | null;
+  amountIdr?: number | null;
   prevHash: string;
   diff: LedgerDiff;
   meta: Record<string, string | number | boolean>;
@@ -78,7 +82,11 @@ export function canonicalizeLedgerPayload(entry: {
     entry.attribution,
     entry.eventType,
     entry.action,
+    entry.detailTitle ?? '',
     entry.verdict,
+    entry.decision ?? '',
+    entry.reason ?? '',
+    entry.amountIdr !== undefined && entry.amountIdr !== null ? String(entry.amountIdr) : '',
     entry.prevHash,
     JSON.stringify({ removed: entry.diff.removed, added: entry.diff.added }),
     JSON.stringify(canonicalMeta),
@@ -91,7 +99,11 @@ export async function computeEntryHash(entry: {
   attribution: string;
   eventType: string;
   action: string;
+  detailTitle?: string | null;
   verdict: string;
+  decision?: string | null;
+  reason?: string | null;
+  amountIdr?: number | null;
   prevHash: string;
   diff: LedgerDiff;
   meta: Record<string, string | number | boolean>;
@@ -108,6 +120,18 @@ export async function verifyLedgerChain(
   hmacSecret?: string
 ): Promise<LedgerVerifyResult> {
   const ordered = [...entries].sort((a, b) => a.rowNo - b.rowNo);
+  if (ordered.length === 0) {
+    return {
+      valid: false,
+      code: 'EMPTY_CHAIN',
+      count: 0,
+      chainHead: GENESIS_HASH,
+      hmacVerified: false,
+      brokenAt: null,
+      reason: 'EMPTY_CHAIN: Scope Ledger kosong dan tidak memiliki entri rantai untuk diverifikasi.',
+      verifiedAtLabel: formatJakartaDateTime(),
+    };
+  }
   let hmacVerified = Boolean(hmacSecret);
 
   for (let i = 0; i < ordered.length; i++) {
@@ -117,6 +141,7 @@ export async function verifyLedgerChain(
     if (!timingSafeEqualHex(entry.prevHash, expectedPrev)) {
       return {
         valid: false,
+        code: 'BROKEN_PREV_HASH',
         count: ordered.length,
         chainHead: ordered[ordered.length - 1]?.entryHash ?? GENESIS_HASH,
         hmacVerified: false,
@@ -130,6 +155,7 @@ export async function verifyLedgerChain(
     if (!timingSafeEqualHex(entry.entryHash, recomputedHash)) {
       return {
         valid: false,
+        code: 'HASH_MISMATCH',
         count: ordered.length,
         chainHead: ordered[ordered.length - 1]?.entryHash ?? GENESIS_HASH,
         hmacVerified: false,
@@ -145,6 +171,7 @@ export async function verifyLedgerChain(
         hmacVerified = false;
         return {
           valid: false,
+          code: 'HMAC_INVALID',
           count: ordered.length,
           chainHead: ordered[ordered.length - 1]?.entryHash ?? GENESIS_HASH,
           hmacVerified: false,
@@ -158,6 +185,7 @@ export async function verifyLedgerChain(
 
   return {
     valid: true,
+    code: null,
     count: ordered.length,
     chainHead: ordered[ordered.length - 1]?.entryHash ?? GENESIS_HASH,
     hmacVerified,

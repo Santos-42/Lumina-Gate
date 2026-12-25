@@ -29,6 +29,15 @@ export async function handleInboxQty(
     return errorResponse(404, 'ITEM_NOT_FOUND', 'Item Inbox tidak ditemukan.');
   }
 
+  // P0 Hardening: larang non-Owner mengubah qty item Tier 3
+  if ((item.baseTier === 3 || item.effectiveTier === 3) && auth.session.user.role !== 'Owner') {
+    return errorResponse(
+      403,
+      'TIER3_OWNER_ONLY',
+      'Akses ditolak: perubahan jumlah unit pada draf Tier 3 hanya boleh dilakukan oleh Owner.'
+    );
+  }
+
   const previousTier = item.effectiveTier;
   // G-12: item kedaluwarsa tidak boleh diedit/dinaikkan tier-nya.
   if (item.expiresAtIso && new Date(item.expiresAtIso).getTime() <= Date.now()) {
@@ -117,7 +126,8 @@ export async function handleInboxQty(
     return errorResponse(status, blockCode, outcome.reason);
   }
 
-  const nextTier = outcome.tier === 3 ? 3 : 2;
+  const computedTier: 2 | 3 = outcome.tier === 3 ? 3 : 2;
+  const nextTier: 2 | 3 = Math.max(item.baseTier, computedTier) as 2 | 3;
   const expiresAtIso =
     nextTier === 3
       ? new Date(Date.now() + active.tier3TtlHours * 60 * 60 * 1000).toISOString()
@@ -133,7 +143,7 @@ export async function handleInboxQty(
     attribution: auth.session.user.role,
     attrCode: auth.session.user.role === 'Owner' ? 'owner' : 'staff',
     eventType: 'pre_action_check',
-    action: `EDIT_QTY (${item.id}) — ${item.title}`,
+    action: `EDIT_QTY (${item.id}) - ${item.title}`,
     detailTitle: `Edit Jumlah Unit ${item.sku ?? item.id}`,
     verdict: escalatedToTier3 ? 'Tier 3 (Eskalasi)' : `Tier ${nextTier} Diperbarui`,
     verdictTone: escalatedToTier3 ? 'tier3' : 'tier2',

@@ -440,8 +440,11 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
         ? `Skor GAIE ${totalScore} mencapai pita Tier 3 (${scoring.version}, ambang ${scoring.tier3MinScore}).`
         : `Konfigurasi ${scoring.version} menetapkan PO minimal Tier 3.`;
     } else {
-      tier = 2;
-      hardRule = 'Aksi eksternal minimal Tier 2 (tidak boleh otomatis Tier 1).';
+      tier = Math.max(2, input.baseTier ?? 2) as 2 | 3;
+      hardRule =
+        tier === 3
+          ? 'Tier tidak dapat diturunkan di bawah baseTier item (Tier 3 khusus Owner).'
+          : 'Aksi eksternal minimal Tier 2 (tidak boleh otomatis Tier 1).';
     }
   } else {
     if (isPromoMessage) {

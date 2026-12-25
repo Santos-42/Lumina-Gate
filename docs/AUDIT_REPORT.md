@@ -12,6 +12,7 @@ Dokumen ini merangkum seluruh peningkatan visual, **Bespoke Typographic Wordmark
 | **AUTH-REG** | `POST /api/v1/auth/register` dengan validasi ketat, duplikasi email `409 EMAIL_ALREADY_EXISTS`, PBKDF2-SHA256 100.000 iterasi, cookie `HttpOnly`, dan pencatatan `USER_REGISTERED` tanpa PII mentah. | Lulus (`tests/security.test.ts`, `tests/workflows.test.ts`) |
 | **AUTH-OAUTH** | `POST /api/v1/auth/oauth` untuk penyedia **Google**, **Microsoft**, dan **GitHub** (dilengkapi hook env `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `GITHUB_CLIENT_ID`), rate-limit KV, pembuatan/masuk akun otomatis, cookie `HttpOnly`, dan pencatatan `OAUTH_SIGNED_IN` tanpa PII mentah. | Lulus (`tests/security.test.ts`) |
 | **NEW-01..06** | Sinkronisasi error `409`/`423` di Inbox, sakelar `ALLOW_DEMO_LOGIN`, reset batch D1 atomik, rate-limit KV (maks 20 req/IP/menit, `429`), retry loop `appendLedger`, serta `[[catchall]].ts` JSON `404 ROUTE_NOT_FOUND`. | Lulus (`tests/security.test.ts`) |
+| **SPRINT-1 P0** | Penutupan temuan audit P0 (#1 s/d #17): OAuth conflict `409` & disable `403`, register publik dipaksa `Staf`, blokir edit qty/open Tier 3 non-Owner + floor `baseTier`, canonical ledger hash diperluas + `EMPTY_CHAIN`, `consents/renew` khusus Owner + `reconsentEvidence`, atomic `WHERE status = 'pending'` (`409 ALREADY_PROCESSED`), `updateSystemState` lengkap (`llm_errors`, latensi), rolling aggregate `datetime(...)`, fail-fast produksi (`LEDGER_HMAC_SECRET` & `DB`), `reset-demo` guard produksi, `maskFreeText` pada `draft.reasoning`, rate-limit `/agent/run` & `/intents/compile` dengan fallback in-memory, D1 authoritative session, dan sanitasi `public/summary`. | Lulus (`tests/security.test.ts`, `tests/workflows.test.ts`) |
 | **COMPLIANCE** | Validasi TTL Tier 3, penandaan `review_opened`, redaksi PII pelanggan UU PDP (`/api/v1/customers/:id/redact`), retry LLM 3x dengan validasi skema, dan 30 skenario emas. | Lulus (`tests/md-gaps.test.ts`, `tests/advanced-compliance.test.ts`, `tests/golden-scenarios.test.ts`) |
 
 ## 2. Perbaikan Bug Fungsional (BUG-01 s/d BUG-09)
@@ -43,15 +44,15 @@ Dokumen ini merangkum seluruh peningkatan visual, **Bespoke Typographic Wordmark
 ## 4. Hasil Pengujian & Verifikasi Otomatis
 
 - **`npm run typecheck`**: **Lulus (exit code 0)** pada `tsconfig.json` (Worker Hono, strict) dan `Frontend/tsconfig.app.json` (UI, strict).
-- **`npm run test` (`vitest run`)**: **Lulus (6 test files passed, 79/79 tests passed, 0 failed, 4.29s)**:
+- **`npm run test` (`vitest run`)**: **Lulus (6 test files passed, 86/86 tests passed, 0 failed, 3.97s)**:
   - `tests/policy-engine.test.ts`: 9/9 passed (`BUG-01` s/d `BUG-06`).
   - `tests/golden-scenarios.test.ts`: 30/30 passed.
-  - `tests/workflows.test.ts`: 3/3 passed (registrasi `storeName` dinamis, alur penuh **Owner**, dan RBAC penuh **Staf**).
-  - `tests/security.test.ts`: 14/14 passed (`SEC-01`..`03`, `AUTH-REG`, `AUTH-OAUTH`, `NEW-02`, `NEW-04`, `NEW-06`).
+  - `tests/workflows.test.ts`: 3/3 passed (registrasi `storeName` dinamis dengan peran `Staf`, alur penuh **Owner**, dan RBAC penuh **Staf**).
+  - `tests/security.test.ts`: 21/21 passed (`SEC-01`..`03`, `AUTH-REG`, `AUTH-OAUTH`, `NEW-02`, `NEW-04`, `NEW-06`, serta seluruh regression test Sprint 1 P0).
   - `tests/md-gaps.test.ts`: 12/12 passed (TTL Tier 3, review-open, redaksi UU PDP, compile tanpa LLM key).
   - `tests/advanced-compliance.test.ts`: 11/11 passed (retry LLM 3x & skema JSON).
-- **`npm run build` (`npm --prefix Frontend run build` / `vite build`)**: **Lulus (exit code 0, 5.58s total)**:
-  - Bundle Worker SSR (`dist/lumina_gate/index.js`): `252.27 kB` (`2.28s`, `74 modules`).
-  - Bundle Client SPA (`dist/client/`): `2045 modules` (`3.30s`), code-splitting per halaman (`LandingPage` `46.51 kB`, `AuthPage` `37.50 kB`, `InboxPage` `26.97 kB`, `SiteFooter` `20.64 kB`, `Skeletons` `18.18 kB`, `IntentStudioPage` `14.59 kB`, `LedgerPage` `13.72 kB`, `ConsentPage` `11.46 kB`, `ObservabilitasPage` `10.76 kB`, `motion` `156.04 kB`, `vendor` `51.69 kB`, `icons` `23.13 kB`, `index` `233.48 kB`), serta aset font `.woff2` lokal (`@fontsource/space-grotesk`, `plus-jakarta-sans`, `inter`, `jetbrains-mono`).
+- **`npm run build` (`npm --prefix Frontend run build` / `vite build`)**: **Lulus (exit code 0, 5.76s total)**:
+  - Bundle Worker SSR (`dist/lumina_gate/index.js`): `258.49 kB` (`2.60s`, `74 modules`).
+  - Bundle Client SPA (`dist/client/`): `2046 modules` (`3.16s`), code-splitting per halaman (`LandingPage` `45.13 kB`, `AuthPage` `37.40 kB`, `InboxPage` `26.97 kB`, `SiteFooter` `21.48 kB`, `Skeletons` `18.18 kB`, `IntentStudioPage` `14.59 kB`, `LedgerPage` `13.72 kB`, `ConsentPage` `11.46 kB`, `ObservabilitasPage` `10.76 kB`, `motion` `156.04 kB`, `vendor` `51.69 kB`, `icons` `23.13 kB`, `index` `233.16 kB`), serta aset font `.woff2` lokal (`@fontsource/space-grotesk`, `plus-jakarta-sans`, `inter`, `jetbrains-mono`).
 - **Audit Kebersihan (`Frontend/` & `docs/AUDIT_REPORT.md`)**: `36` file aktif `Frontend/` teraudit dengan `0` kata terlarang, `0` CDN eksternal, dan `0` em-dash pada seluruh file baru/yang diperbarui.
 - **Catatan Runtime**: Mode `npm run dev` menjalankan satu server Vite + `@cloudflare/vite-plugin` dengan Worker Hono (`workerd`), D1 lokal, dan HMR UI di `http://127.0.0.1:5173`. Pengujian D1/KV jarak jauh membutuhkan deployment ke akun Cloudflare dengan ID binding valid (lihat `docs/DEPLOY_CLOUDFLARE.md`).

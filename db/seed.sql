@@ -81,7 +81,7 @@ VALUES
     NULL, NULL, NULL, NULL, NULL, NULL,
     datetime('now', '+24 hours'),
     'inbox:t3-mgr-2l',
-    datetime('now')
+    strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
   ),
   (
     't2-brs-5kg',
@@ -104,7 +104,7 @@ VALUES
     NULL, NULL, NULL, NULL, NULL, NULL,
     NULL,
     'inbox:t2-brs-5kg',
-    datetime('now')
+    strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
   ),
   (
     't2-msg-ord2091',
@@ -122,7 +122,7 @@ VALUES
     NULL,
     NULL,
     'inbox:t2-msg-ord2091',
-    datetime('now')
+    strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
   );
 
 INSERT OR IGNORE INTO customer_consents (
@@ -212,8 +212,8 @@ VALUES
     '{"removed":"max_po_tier2_idr: 3000000 (v2)","added":"max_po_tier2_idr: 5000000 (v3)"}',
     '{"model":"muse-ember-1.1","prompt_version":"p-2.4","rule_version":"v3"}',
     '0000000000000000000000000000000000000000000000000000000000000000',
-    '70f3ed30db1f43510a5130c2ff988a413dc37bc896e19223b0e9203739210f2f',
-    'ef6dce1483cf054f1aa4c5f618a5a80b192fe39f0d67fceca3adf28df4014356'
+    'eb175f1a015209155deb79a2619a5e487858d095c49006c2066f89dc40b320f0',
+    '6817e3402e9953ef5645941b0690f9d46ce836b8d002f2bca470149d2e49fc3b'
   ),
   (
     140,
@@ -228,9 +228,9 @@ VALUES
     'tier1',
     '{"removed":"snapshot_sebelumnya: 18 SKU","added":"rekap_otomatis: 2 SKU di bawah ambang (<10 unit)"}',
     '{"model":"muse-ember-1.1","prompt_version":"p-2.4","rule_version":"v3"}',
-    '70f3ed30db1f43510a5130c2ff988a413dc37bc896e19223b0e9203739210f2f',
-    '78633e6b521db210dcd13fc8eb92d0bc94609339661dfaa32b20ab55ee09c34f',
-    '16d62525d2a058e47300bd81b9b2f7d2863661dab784123e2b8d1398ee2a7c91'
+    'eb175f1a015209155deb79a2619a5e487858d095c49006c2066f89dc40b320f0',
+    '66a9087ca5c50a0388bd5681c3bf3eb2fcc6f9078ceb3c71ad794865a2890f20',
+    'df75803581f55f6f5602a22704013618b87e626656f554e887d3102707d592f6'
   ),
   (
     141,
@@ -245,9 +245,9 @@ VALUES
     'tier3',
     '{"removed":"draft_promo: Kirim kupon akhir pekan ke #PLG-4410","added":"gate_decision: BLOCKED (status Opt-out · balasan STOP)"}',
     '{"gate_ms":14,"model":"muse-ember-1.1","prompt_version":"p-2.4","rule_version":"v3"}',
-    '78633e6b521db210dcd13fc8eb92d0bc94609339661dfaa32b20ab55ee09c34f',
-    'a989343749e00c2867ed44b821200a98c44a4b12ec599899ddacad68f044a22f',
-    '12f10b68516784d1eb20bba35916e0c554a6f7b5330d68ddd4071416ce79bf7f'
+    '66a9087ca5c50a0388bd5681c3bf3eb2fcc6f9078ceb3c71ad794865a2890f20',
+    '8edca9665b4397c66fedc7a1005dbc1a31181d475e1979bd447ebff6b300701f',
+    'e8766d6dea72a78515f017593ca62324cc9dcc05ba45b64a4cde04fe6652a8ab'
   ),
   (
     142,
@@ -262,9 +262,9 @@ VALUES
     'tier2',
     '{"removed":"qty_sak: 50 (Rp2.875.000)","added":"qty_sak: 60 (Rp3.450.000)"}',
     '{"gate_ms":16,"model":"muse-ember-1.1","prompt_version":"p-2.4","rule_version":"v3"}',
-    'a989343749e00c2867ed44b821200a98c44a4b12ec599899ddacad68f044a22f',
-    '3badc8f303c0f0b81084a324a6bc8cf8bf5ca8561f82646b1ed9b21452999b25',
-    '73ccd136501f7c5c467019c6550e811ba8537680d60bf79c3cb63043802d9b8f'
+    '8edca9665b4397c66fedc7a1005dbc1a31181d475e1979bd447ebff6b300701f',
+    '1d1ba567559937a41eb008a356a441a0a79a8b762e292c131a3b3b7987c77c03',
+    '9058ca1327567a09df1252fd0bf8c52f355fe86d1f42193e8e96a0343c258695'
   );
 
 -- Pelengkap MD: suppliers/products/tickets untuk pipeline Hono lama (opsional, idempoten)

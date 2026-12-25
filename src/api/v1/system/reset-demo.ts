@@ -1,12 +1,21 @@
 import { requireOwner } from '../_lib/auth';
-import { jsonResponse } from '../_lib/http';
+import { errorResponse, jsonResponse } from '../_lib/http';
 import { getStore, type EdgeStore } from '../_lib/store';
-import type { PagesContext } from '../_lib/types';
+import type { Env, PagesContext } from '../_lib/types';
 
 export async function handleResetDemo(
   request: Request,
-  store: EdgeStore
+  store: EdgeStore,
+  env?: Env
 ): Promise<Response> {
+  if (env?.APP_ENV === 'production' && env?.ALLOW_DEMO_LOGIN === 'false') {
+    return errorResponse(
+      403,
+      'RESET_DEMO_DISABLED',
+      'Reset Demo dinonaktifkan pada lingkungan produksi.'
+    );
+  }
+
   const auth = await requireOwner(request, store);
   if (!auth.ok) return auth.response;
 
@@ -18,5 +27,5 @@ export async function handleResetDemo(
 }
 
 export async function onRequestPost(context: PagesContext): Promise<Response> {
-  return handleResetDemo(context.request, getStore(context.env));
+  return handleResetDemo(context.request, getStore(context.env), context.env);
 }
