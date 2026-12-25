@@ -1,257 +1,223 @@
-# Audit Menyeluruh — Lumina Gate
-
-Tanggal audit: 24 Desember 2026  
-Mode: read-only; tidak ada perubahan kode aplikasi.  
-Asumsi beban: satu presenter atau tim kecil yang menjalankan demo lokal, bukan deployment multi-tenant dengan trafik tinggi.
-
-## Ringkasan
-
-Lumina Gate adalah aplikasi tata kelola UMKM dengan React UI, Hono Worker, D1 storage, pemeriksaan tier/consent deterministik, drafting LLM opsional, dan Scope Ledger SHA-256/HMAC.
-
-Build dan pengujian berjalan:
-
-- `npm run typecheck`: lolos.
-- `npm run test`: **113/113** lolos (setelah Sprint 3 lokal + perbaikan review keamanan + kesiapan Cloudflare).
-- `npm run build`: lolos.
-- `wrangler deploy --dry-run --config Frontend/dist/lumina_gate/wrangler.json`: lolos sebelum upload.
-- Laporan audit produksi tanpa dev dependency: 0 advisory.
-- Laporan audit root dan Frontend dengan `--include=dev`: masing-masing 2 critical + 1 moderate melalui Vitest/tinypool.
-
-**Verdict awal (24 Des 2026):** belum aman untuk deploy. Perbaiki temuan **Must fix 1–11** terlebih dahulu, terutama OAuth, registrasi Owner, bypass Tier 3, dan integritas ledger.
+# Audit Lumina Gate
 
-**Pembaruan Sprint 1 P0 Hardening (25 Des 2026, branch `fix/sprint1-security-hardening`):** seluruh temuan **Must fix #1 s/d #11** serta sebagian **Should fix (#12 s/d #17)** telah ditutup di kode dan diverifikasi oleh suite regresi otomatis (`npm run typecheck` EXIT 0, `npm run test` **86/86 lulus**, `npm run build` EXIT 0):
-- **#1 OAuth bypass**: ditolak `403 OAUTH_SIMULATION_DISABLED` saat `ALLOW_DEMO_LOGIN="false"` atau `APP_ENV="production"`; akun lokal eksisting ditolak `409 OAUTH_ACCOUNT_CONFLICT`; role dari body diabaikan dan akun sandbox baru dipaksa `Staf`.
-- **#2 Registrasi publik Owner**: `role` dari body diabaikan; seluruh registrasi publik selalu menghasilkan peran `Staf`.
-- **#3 Bypass Tier 3 via qty/open**: `qty.ts` menolak non-Owner pada `baseTier === 3` / `effectiveTier === 3` (`403 TIER3_OWNER_ONLY`); `getEffectiveTier` & `preaction.ts` menegakkan `effectiveTier >= baseTier`; `open.ts` mengembalikan `403 OWNER_ONLY` untuk non-Owner.
-- **#4 & #9 Integritas Ledger**: canonical hash mencakup `detailTitle`, `decision`, `reason`, `amountIdr`; chain kosong mengembalikan `valid: false` dengan `code: 'EMPTY_CHAIN'`; hash & HMAC `db/seed.sql` baris #139-#142 dihitung ulang.
-- **#5, #7 & #8 Fail-fast produksi & Reset Demo**: `LEDGER_HMAC_SECRET` dan binding D1 `DB` wajib ada saat `APP_ENV="production"` (tanpa fallback publik/`MemoryEdgeStore`); `reset-demo` ditolak `403 RESET_DEMO_DISABLED` saat `APP_ENV="production"` dan `ALLOW_DEMO_LOGIN="false"`.
-- **#6 Consent renew**: dikunci khusus Owner (`403`); status `opt-out` wajib menyertakan `reconsentEvidence` minimal 8 karakter (`400 RECONSENT_EVIDENCE_REQUIRED`).
-- **#10 Atomicity approval/reject**: `updateInboxResolution` memakai conditional update `WHERE id = ? AND status = 'pending'` + cek `meta.changes === 1`; race paralel mengembalikan `409 ALREADY_PROCESSED`.
-- **#11 & #12 D1 store**: `updateSystemState` menyimpan `llm_errors`, `gate_latency_p50`, `gate_latency_p95`, `model_status`, `updated_at`; rolling aggregate memakai `datetime(updated_at) >= datetime(?)` dengan cutoff ISO.
-- **#13-#17 Rate-limit, Public Summary, Session KV & PII masking**: `enforceRateLimit` memprioritaskan `CF-Connecting-IP` / `userId` dengan fallback in-memory serta dipasang pada `/api/v1/agent/run` & `/api/v1/intents/compile`; `public/summary` disanitasi dari nama pelanggan/produk/order; `getSession` menjadikan D1 sumber kebenaran & `deleteSession` membersihkan KV; `draft.reasoning` & `draft_text` disaring `maskFreeText`.
-**Pembaruan Sprint 3 lokal (25 Des 2026, tanpa deploy Cloudflare/API key):**
-- **#4 Canonical ledger v3:** payload JSON-encoded mencakup seluruh field tersimpan + marker `ledger-v3`, tanpa delimiter ambigu (`|`) dan membedakan `null` vs string kosong; seed SQL #139–#142 dihitung ulang dengan `created_at` tetap `2026-12-25T00:00:00.000Z`; test tamper per-field + anti-kolisi ditambahkan.
-- **#10 Atomicity:** approve/reject/qty/catalog/consent/redact/kill-switch/ack, item agen (`commitInboxItem`), pembukaan kartu Owner (`commitReviewOpened`), dan expiry Tier 3 (`expireStaleTier3`) memakai commit store (Memory rollback, D1 `db.batch()`); guard update D1 memakai `INSERT ... SELECT ... WHERE changes() = 1` dan update `system_state` dikunci pada baris ledger yang baru masuk, sehingga guard gagal tidak menyisakan ledger/counter; test D1 asli via `node:sqlite` ditambahkan; append Memory diserialisasi; D1 append retry+backoff; `updateSystemState` D1 parsial per-kolom; `createInboxItem` menangani UNIQUE idempotency.
-- **Hardening lanjutan:** rate-limit hanya mempercayai `CF-Connecting-IP` saat `APP_ENV=production` (non-produksi memakai bucket lokal tetap; spoof header tidak menambah bucket); `agent/run` menolak instruction injeksi + masking PII; `public/summary` hanya mengirim status operasional/`passedChecks`/`lastBlockedLabel` ke sesi terautentikasi (client anonim tidak menerima status kill switch/auto-pause); kill-switch deaktivasi tidak mereset auto-pause; `expire-check` Owner-only; `open` Staf non-Tier-3 mengembalikan state aktual; `consents/revoke` ID tak dikenal → 404; `ledger` menambah `filteredCount`; `readJsonBody` byte-accurate; helper mati `maskObjectStrings`/`detectRawPii` dihapus.
-- **Dependency dev (residual):** advisory Vitest/tinypool tetap ada karena upgrade ke Vitest 4.1.12 terblokir bug npm lokal `Cannot read properties of null (reading 'edgesOut')` + timeout registry; `npm audit --omit=dev` tetap 0. Target upgrade tetap Vitest `^4.1.12` (kompatibel Vite 6) saat npm/registry pulih. Produksi tanpa dev dependency tidak terdampak.
-- **Kesiapan Cloudflare (lokal, belum deploy):** ditambahkan `scripts/prepare-production-seed.mjs` (`npm run cf:seed:prod`) yang membuat Owner/policy/katalog/ledger genesis production tanpa akun/ledger demo, ditandatangani `LEDGER_HMAC_SECRET` production; `scripts/cloudflare-configure.mjs` (`npm run cf:configure -- --d1-id ... --kv-id ...`) mengganti ID placeholder dan memaksa `APP_ENV=production`/`ALLOW_DEMO_LOGIN=false`; `scripts/cloudflare-preflight.mjs` (`npm run cf:preflight`) memeriksa prasyarat lokal sebelum deploy. Panduan lengkap di `docs/DEPLOY_CLOUDFLARE.md`.
-- **Sisa prasyarat deploy produksi (hanya user/Cloudflare):** login/akun Cloudflare, create D1/KV dan berikan ID-nya, sediakan `LEDGER_HMAC_SECRET` production (sama dengan saat generate seed), kredensial Owner production, dan persetujuan eksplisit untuk migrasi remote + deploy. **LLM ditunda: `LLM_API_KEY` tidak diperlukan** pada tahap ini (Gate A deterministik, Gate B 503).
+Tanggal pembaruan: 25 Desember 2026
+Mode: read-only untuk kode aplikasi dan resource production. Tidak ada perubahan deployment, database remote, Worker Secret, atau akun Owner saat audit ini.
 
-## Must fix
+## Cara membaca dokumen ini
 
-### 1. OAuth login bypass verifikasi identitas
+- **Audit baru — terbukti:** temuan yang saya reproduksi secara lokal pada audit terbaru. File test sementara sudah dihapus sesudah pengujian.
+- **Audit lama — masih valid:** masalah pada audit 24 Desember 2026 yang masih terlihat pada kode/test saat ini dan belum diperbaiki sepenuhnya. Belum tentu sudah saya reproduksi ulang.
+- **Partial / belum diverifikasi penuh:** perbaikan lama sudah ada, tetapi cakupan fix atau testnya belum lengkap.
+- **Selesai terverifikasi:** temuan lama yang sudah diperbaiki dan memiliki regression test atau pemeriksaan langsung yang memadai.
 
-- **File:** `src/api/v1/auth/oauth.ts:51-131`
-- **Masalah:** Endpoint menerima email dan role langsung dari request tanpa verifikasi ID token, authorization code, atau password.
-- **Bukti:** Saya reproduksi login sebagai Owner `owner@sumberpangan.id` hanya dengan email tersebut; server mengembalikan sesi Owner valid.
-- **Perbaikan:** Hapus endpoint sampai alur OAuth dengan verifikasi ID token tersedia. Jangan terima `role` dari client.
-- **Risiko jika dibiarkan:** Siapa pun yang mengetahui email dapat mengambil alih akun tersebut.
+Verifikasi lokal saat pembaruan ini: `npm run typecheck` lolos, `npm run test` **113/113** lolos di 7 file, `npm run build` lolos, dan `wrangler deploy --dry-run` lolos tanpa publish. Smoke remote read-only: health/UI/public summary 200, demo login 403, OAuth sandbox 403, ledger tanpa sesi 401, reset demo 403.
 
-### 2. Registrasi publik dapat membuat Owner
+Asumsi beban: satu Owner, beberapa Staf, dan demo UMKM—bukan multi-tenant tinggi. Concurrency dibuktikan dengan reproduksi lokal yang dikontrol, bukan load test D1 multi-isolate.
 
-- **File:** `src/api/v1/auth/register.ts:34`
-- **Masalah:** Registrasi publik menerima `role: "Owner"` dan default role adalah Owner.
-- **Bukti:** Saya reproduksi akun baru unauthenticated menerima sesi Owner valid.
-- **Perbaikan:** Default baru ke Staf. Penugasan Owner hanya melalui alur Owner yang sudah terautentikasi.
-- **Risiko jika dibiarkan:** Siapa pun dapat memperoleh hak Owner penuh.
+## A. Audit baru — terbukti
 
-### 3. Staf dapat menurunkan dan menyetujui tugas Tier 3
+### A1. Registrasi publik masih menghasilkan sesi Staf di production
 
-- **File:** `src/api/v1/inbox/[id]/qty.ts:31-120`, `shared/policy-engine/router.ts:65-81`
-- **Masalah:** Edit qty tidak memiliki pemeriksaan peran Tier 3, dan perhitungan tier mengabaikan `baseTier`.
-- **Bukti:** Saya reproduksi Staf mengubah `t3-mgr-2l` dari qty 180 menjadi 10; item menjadi Tier 2 dan approve berhasil.
-- **Perbaikan:** Larang edit non-Owner saat `baseTier === 3`; jangan pernah mengembalikan effective tier di bawah `baseTier`.
-- **Risiko jika dibiarkan:** Kontrol Owner untuk PO bernilai tinggi dapat dilewati.
+- **File:** `src/api/v1/auth/register.ts:19-126`; akses baca terkait di `src/api/v1/consents/index.ts`, `src/api/v1/inbox/index.ts`, dan `src/api/v1/ledger/index.ts`.
+- **Masalah:** Endpoint tidak memeriksa `APP_ENV`. Role dari body memang diabaikan dan akun baru menjadi `Staf`, tetapi sesi tetap dibuat. Staf dapat membaca inbox, consent, dan ledger.
+- **Bukti lokal:** Dengan env `{ APP_ENV: 'production', ALLOW_DEMO_LOGIN: 'false' }`, registrasi anonim menghasilkan `201`; sesi tersebut kemudian membaca `/api/v1/inbox`, `/api/v1/consents`, dan `/api/v1/ledger` masing-masing `200`.
+- **Perbaiki:** Untuk deployment single-Owner, nonaktifkan registrasi publik production (`403 PUBLIC_REGISTRATION_DISABLED`). Jika registrasi memang dibutuhkan, buat alur invite Owner dan batasi endpoint yang boleh diakses Staf.
+- **Risiko:** Akun dan sesi operasional dapat dibuat anonim; data bisnis dan audit terbuka lebih luas dari kebutuhan Staf.
 
-### 4. Hash ledger tidak mencakup seluruh field audit
+### A2. Bukti re-consent dapat menyimpan dan mengembalikan PII mentah
 
-- **File:** `shared/policy-engine/crypto.ts:56-96`
-- **Masalah:** Canonical payload hanya mencakup sebagian field yang disimpan.
-- **Bukti:** Saya mengubah `detailTitle`, `decision`, `reason`, dan `amountIdr`; `verifyLedgerChain` tetap mengembalikan `valid: true`.
-- **Perbaikan:** Sertakan seluruh field audit yang disimpan dalam canonical payload dan tambahkan test tamper untuk tiap field.
-- **Risiko jika dibiarkan:** Ledger dapat diubah tanpa terdeteksi.
+- **File:** `src/api/v1/consents/renew.ts:31,50-51`; response consent di `src/api/v1/consents/index.ts` dan `src/api/v1/inbox/index.ts`.
+- **Masalah:** `reconsentEvidence` hanya divalidasi minimal 8 karakter lalu disimpan mentah dalam `sourceAndValidity` (maksimal 60 karakter). Response consent mengembalikan field tersebut ke semua pengguna terautentikasi, termasuk Staf.
+- **Bukti lokal:** Owner melakukan renew dengan bukti `email pelanggan@example.id`; response Staf pada `/api/v1/consents` mengembalikan teks tersebut.
+- **Perbaiki:** Simpan hanya metadata bukti yang perlu, misalnya waktu, kanal, dan referensi/hash. Jangan simpan isi bukti mentah; batasi field yang dikembalikan berdasarkan peran.
+- **Risiko:** Email, telepon, NIK, atau alamat dapat tersimpan dan terbuka ke pengguna lain yang memiliki sesi.
 
-### 5. HMAC secret memiliki fallback publik
+### A3. Registrasi dapat membuat akun tanpa entri ledger
 
-- **File:** `src/api/v1/_lib/types.ts:33-35`
-- **Masalah:** Tanpa `LEDGER_HMAC_SECRET`, aplikasi diam-diam memakai `lumina-gate-demo-hmac-key`.
-- **Bukti:** Secret tersebut tertulis di source dan digunakan untuk menandatangani seed ledger.
-- **Perbaikan:** Wajibkan secret eksplisit di produksi dan gagalkan startup bila kosong; pisahkan secret demo dan produksi.
-- **Risiko jika dibiarkan:** Tanda tangan HMAC dapat dipalsukan oleh pihak yang mengetahui source.
+- **File:** `src/api/v1/auth/register.ts:89-115`.
+- **Masalah:** `createUser`, `createSessionForUser`, dan `appendLedger` adalah operasi terpisah. Kegagalan ledger tidak mengembalikan akun yang sudah dibuat.
+- **Bukti lokal:** Saat `appendLedger` dipaksakan gagal, exception `forced ledger failure` terjadi tetapi akun `atomic@example.id` sudah terbuat; ledger tetap 4 baris tanpa entri registrasi.
+- **Perbaiki:** Buat transaksi store khusus registrasi agar pembuatan akun dan ledger atomik. Sesi sebaiknya dibuat setelah transaksi sukses.
+- **Risiko:** Akun dapat digunakan tanpa jejak audit yang sesuai saat ledger atau D1 gagal.
 
-### 6. Staf dapat mengaktifkan kembali consent opt-out
+### A4. Guard demo/reset produksi fail-open
 
-- **File:** `src/api/v1/consents/renew.ts:18`
-- **Masalah:** Renew memakai autentikasi umum dan langsung mengatur `promoStatus: 'aktif'` tanpa bukti re-consent.
-- **Bukti:** Saya reproduksi Staf mengubah `#PLG-4410` dari `opt-out` menjadi `aktif` melalui endpoint renew.
-- **Perbaikan:** Wajibkan Owner dan verifikasi re-consent pelanggan; jangan otomatis me-renew opt-out.
-- **Risiko jika dibiarkan:** Consent Gate dapat dilewati.
+- **File:** `src/api/v1/auth/login.ts:31-33`; `src/api/v1/system/reset-demo.ts:11-17`.
+- **Masalah:** Demo login dan reset demo hanya ditolak bila `ALLOW_DEMO_LOGIN` eksplisit bernilai `"false"`. `APP_ENV=production` saja tidak cukup.
+- **Bukti lokal:** Dengan env hanya `{ APP_ENV: 'production' }`, demo login Owner menghasilkan `200`; Owner yang sudah login juga dapat menjalankan reset demo dengan `200`.
+- **Perbaiki:** Pada production, tolak demo login dan reset demo secara default/fail-closed. Gunakan satu helper konfigurasi produksi agar aturan tidak berbeda antar endpoint.
+- **Risiko:** Konfigurasi produksi yang kehilangan flag dapat membuka login demo dan penghapusan/reseed data.
 
-### 7. Konfigurasi produksi membuka demo dan fallback in-memory
+### A5. Rate limit KV non-atomik
 
-- **File:** `wrangler.jsonc:24-27`, `src/api/v1/_lib/store.ts:2271-2287`
-- **Masalah:** `APP_ENV=production` tetapi `ALLOW_DEMO_LOGIN=true`. Tanpa binding D1, aplikasi jatuh ke `mock-edge`; state tersimpan hanya di isolate dan hilang saat restart.
-- **Perbaikan:** Nonaktifkan demo login di produksi, wajibkan binding D1, dan gagal cepat bila binding produksi tidak tersedia.
-- **Risiko jika dibiarkan:** Sesi tanpa kredensial dan kehilangan data dapat terjadi.
+- **File:** `src/api/v1/_lib/rate-limit.ts:56-66`.
+- **Masalah:** Counter dibaca dengan `get`, lalu ditulis ulang dengan `put(count + 1)`. Request paralel dapat membaca nilai yang sama dan sama-sama lolos.
+- **Bukti lokal:** Dua request paralel dengan KV stub yang menunda `get` dan mengembalikan `null`, limit 1, keduanya menghasilkan `200` (tidak ada `429`).
+- **Perbaiki:** Gunakan counter atomik di D1 atau Durable Object. Jika hanya untuk demo, dokumentasikan batasannya sebelum production dengan beban nyata.
+- **Risiko:** Batas brute-force/rate limit dapat dilewati pada request paralel.
 
-### 8. Reset Demo adalah jalur penghapusan ledger
+### A6. Counter approval dapat hilang saat request paralel
 
-- **File:** `src/api/v1/system/reset-demo.ts:13-20`, `src/api/v1/_lib/store.ts:2049-2268`
-- **Masalah:** Endpoint menghapus ledger lalu mengisi ulang seed. Pada D1, trigger delete di-bypass saat `reset_in_progress=1`; jika proses terputus, flag dapat tertinggal.
-- **Perbaikan:** Nonaktifkan endpoint ini di produksi atau pisahkan ke environment admin/demo terisolasi. Tambahkan proteksi agar flag reset tidak berlaku selamanya.
-- **Risiko jika dibiarkan:** Riwayat audit dapat dihapus.
+- **File:** `src/api/v1/inbox/[id]/approve.ts:280-288`; update absolut di `src/api/v1/_lib/store.ts` (`systemStateAssignments`).
+- **Masalah:** Patch `tier2Count`/`tier3Count` dihitung dari snapshot `system` sebelum commit lalu ditulis sebagai nilai absolut.
+- **Bukti lokal:** Dua approval item berbeda dengan snapshot system yang sama-sama dibaca menghasilkan dua respons `200`; dari 30 menjadi 31, bukan 32. Counter yang seharusnya naik dua kali hanya naik satu kali.
+- **Perbaiki:** Lakukan increment atomik di SQL (`tier2_count = tier2_count + 1`, dst.) atau baca nilai di dalam transaksi commit; jangan kirim nilai absolut dari snapshot handler.
+- **Risiko:** Telemetri jumlah tier dan auto-pause menjadi tidak akurat.
 
-### 9. Ledger kosong dianggap “utuh”
+### A7. Membuka kartu Tier 3 berulang menambah ledger berulang
 
-- **File:** `shared/policy-engine/crypto.ts:106-168`
-- **Masalah:** Untuk array kosong, loop verifikasi tidak berjalan dan fungsi tetap kembali `valid: true`.
-- **Perbaikan:** Kembalikan hasil khusus `empty` atau tidak valid untuk chain kosong.
-- **Risiko jika dibiarkan:** Monitor integritas memberikan false positive.
+- **File:** handler di `src/api/v1/inbox/[id]/open.ts:46-61`; implementasi di `src/api/v1/_lib/store.ts:1022-1043` dan D1 `2332-2358`.
+- **Masalah:** Guard hanya memeriksa item ada, bukan apakah `reviewOpenedAtIso` masih kosong.
+- **Bukti lokal:** Dua `commitReviewOpened` untuk item yang sama menghasilkan dua entri ledger baru.
+- **Perbaiki:** Gunakan guard `review_opened_at IS NULL` untuk D1 dan pemeriksaan yang setara di Memory. Request berikutnya dapat menjadi idempoten tanpa menambah ledger.
+- **Risiko:** Rantai audit tetap valid secara hash tetapi berisi event review ganda yang menyesatkan.
 
-### 10. Approval dan penulisan ledger tidak atomik
+### A8. Operasi state dan ledger masih terpisah di beberapa endpoint
 
-- **File:** `src/api/v1/inbox/[id]/approve.ts:44-62,271`, `src/api/v1/_lib/store.ts:1850-1971`
-- **Masalah:** Pada D1, dua request dapat sama-sama membaca status `pending`; UPDATE tidak memiliki `AND status='pending'`. Retry penulisan ledger dapat gagal setelah beberapa percobaan.
-- **Perbaikan:** Gunakan UPDATE bersyarat, tangani UNIQUE dengan mengembalikan item lama, dan pastikan kegagalan penulisan ledger menggagalkan operasi terkait.
-- **Risiko jika dibiarkan:** Approval ganda dan celah audit.
+- **File:** contoh `src/api/v1/inbox/simulate.ts`, `src/api/v1/intents/activate.ts`, dan `src/api/v1/auth/register.ts`.
+- **Masalah:** Beberapa endpoint mengubah state lalu memanggil `appendLedger` secara terpisah. Kegagalan ledger dapat meninggalkan state berubah tanpa audit.
+- **Bukti:** Reproduksi pada registrasi pada A3. Pola yang sama terlihat pada `simulate.ts`; belum diuji semua caller satu per satu.
+- **Perbaiki:** Terapkan pola `commit*` yang sudah ada pada approve/qty/catalog/consent/open/expiry ke endpoint yang mengubah state operasional.
+- **Risiko:** State dan jejak audit bisa tidak konsisten saat terjadi kegagalan.
 
-### 11. D1 `updateSystemState` kehilangan beberapa patch
+### A9. Error internal dapat diteruskan ke client
 
-- **File:** `src/api/v1/_lib/store.ts:1383-1427`
-- **Masalah:** `llmErrors` di-patch oleh telemetri, tetapi kolom `llm_errors` dan bind-nya tidak ada di UPDATE. Field latensi dan beberapa field lain juga tidak tercakup.
-- **Perbaikan:** Perbarui hanya field yang dipatch atau tambahkan seluruh kolom yang dipakai caller.
-- **Risiko jika dibiarkan:** Telemetri error dan latensi salah secara diam-diam.
+- **File:** `src/api/v1/_router.ts:144-146`; `src/app.ts:27-32`.
+- **Masalah:** `err.message` dikirim dalam response `500`. Pada production, ini dapat membocorkan detail SQL, binding, atau internal lainnya.
+- **Bukti:** Pemeriksaan kode menunjukkan pesan exception dikirim langsung. Reproduksi dengan store palsu tidak digunakan sebagai klaim karena jalur Hono menangkap error tersebut menjadi response generic.
+- **Perbaiki:** Log detail di server dan kirim pesan generik di production. Simpan kode error yang aman untuk client.
+- **Risiko:** Informasi internal dapat terbuka saat terjadi exception yang lolos ke handler.
 
-## Should fix
+### A10. Batas panjang input belum konsisten
 
-### 12. Rolling aggregate D1 mencampur format timestamp
+- **File:** `src/api/v1/_lib/http.ts` (`readJsonBody`, batas 64 KB) dan handler registrasi/consent/agent yang membaca string tanpa batas field spesifik.
+- **Masalah:** Batas body ada, tetapi nama, email, store name, bukti consent, source revoke, dan instruction belum memiliki batas field yang ketat.
+- **Perbaiki:** Tambahkan batas panjang dan validasi tipe pada setiap field yang masuk dari client sebelum disimpan/dikirim ke LLM.
+- **Risiko:** Payload besar per-field dapat memenuhi storage/ledger dan mempermudah penyalahgunaan input.
 
-- **File:** `src/api/v1/_lib/store.ts:1501-1517`
-- **Masalah:** Cutoff ISO memakai `T...Z`, sedangkan seed memakai SQLite `datetime('now')`. Perbandingan string dapat mengeluarkan baris yang sebenarnya masih dalam jendela 7 hari.
-- **Perbaikan:** Gunakan `datetime(updated_at) >= datetime(?)` atau satu format timestamp.
-- **Risiko jika dibiarkan:** Agregat supplier dan routing tier menjadi salah.
+### A11. Dependency development masih memiliki advisori
 
-### 13. Rate limiting dapat di-bypass
+- **File:** `package.json`, `Frontend/package.json`, lockfile masing-masing.
+- **Masalah:** `npm audit --include=dev` saat audit ini masih melaporkan 2 critical + 1 moderate melalui Vitest/tinypool.
+- **Perbaiki:** Upgrade ke Vitest patched yang kompatibel dengan Vite 6; jangan gunakan `npm audit fix --force`.
+- **Risiko:** Tooling development tetap terpapar advisory. Ini bukan advisory produksi (`--omit=dev`).
 
-- **File:** `src/api/v1/_lib/rate-limit.ts:4-44`
-- **Masalah:** IP diambil dari header yang dikontrol client; tanpa KV, limiter tidak berjalan sama sekali. Counter KV juga non-atomik.
-- **Perbaikan:** Gunakan identitas IP tepercaya dan fallback server-side yang atomik.
-- **Risiko jika dibiarkan:** Brute-force login tidak terbatas.
+## B. Audit lama — masih valid / belum selesai
 
-### 14. Public summary mengekspos data operasional
+Item berikut berasal dari `Audit.md` commit `da606d8` (24 Desember 2026). Status menunjukkan apa yang masih terlihat saat audit terbaru, bukan klaim bahwa seluruh masalah sudah direproduksi ulang.
 
-- **File:** `src/api/v1/public/summary.ts:5-8`, `src/api/v1/_lib/store.ts:290-354`
-- **Masalah:** Tanpa sesi, endpoint mengembalikan jumlah antrean, chain head, ledger count, consent alert, dan detail tugas.
-- **Perbaikan:** Wajibkan autentikasi atau batasi hanya field landing page yang benar-benar publik.
-- **Risiko jika dibiarkan:** Informasi operasional terbuka.
+### B1. Registrasi publik dapat membuat akun baru dan sesi (bagian dari temuan lama #2)
 
-### 15. Sesi KV dapat menyimpan role lama atau bertahan setelah logout
+- **Status:** **Masih valid, tetapi sudah partial.** Role dari body diabaikan dan akun baru selalu `Staf`; kemampuan membuat Owner melalui body sudah tertutup oleh test. Namun registrasi publik production sendiri tetap terbuka dan menjadi temuan aktif A1.
+- **Bukti:** `src/api/v1/auth/register.ts` masih menerima registrasi tanpa pemeriksaan environment dan membuat sesi. Test RBAC Staf memang ada.
+- **Tindak lanjut:** Lihat A1. Jangan menandai temuan lama #2 sebagai selesai hanya karena role Owner sudah tertutup.
 
-- **File:** `src/api/v1/_lib/store.ts:1316-1371`
-- **Masalah:** `getSession` membaca KV lebih dulu; perubahan role tidak meng-invalidate sesi, dan kegagalan delete KV dapat meninggalkan sesi lama.
-- **Perbaikan:** Jadikan D1 sumber kebenaran role/expiry atau invalidate sesi pada perubahan role/logout.
-- **Risiko jika dibiarkan:** Hak akses lama tetap aktif.
+### B2. Reset demo masih merupakan jalur penghapusan/reseed ledger (temuan lama #8)
 
-### 16. Endpoint LLM tanpa rate limit dan menerima instruksi mentah
+- **Status:** **Masih valid pada environment non-production atau konfigurasi flag yang tidak lengkap.** Pada production dengan `ALLOW_DEMO_LOGIN=false`, endpoint ditolak `403`; endpoint juga telah memiliki batch D1 dan flag `reset_in_progress` yang direset pada akhir batch.
+- **Bukti:** `src/api/v1/system/reset-demo.ts` dan `src/api/v1/_lib/store.ts` (reset batch). Test lama hanya menguji production dengan flag eksplisit `false`.
+- **Tindak lanjut:** Lihat A4 untuk guard fail-open. Jika reset memang tidak dibutuhkan production, lebih aman menghapus endpoint tersebut daripada mengandalkan flag.
 
-- **File:** `src/api/v1/agent/run.ts:44`, `src/api/v1/intents/compile.ts:24`, `src/core/llm-agent.ts:130-132`
-- **Masalah:** Request berulang dapat memicu panggilan berbayar tanpa batas; `instruction` dimasukkan langsung ke prompt.
-- **Perbaikan:** Tambahkan rate/cost limit per pengguna dan perlakukan instruksi sebagai input tidak tepercaya.
-- **Risiko jika dibiarkan:** Biaya membengkak dan perilaku agen tidak terduga.
+### B3. Rate limiting dapat di-bypass (temuan lama #13)
 
-### 17. Reasoning PO dapat menyimpan PII mentah
+- **Status:** **Masih valid sebagian.** Header IP client telah dibatasi dan fallback non-produksi memakai bucket lokal, tetapi KV masih non-atomik dan tanpa KV limiter memakai in-memory per-isolate.
+- **Bukti:** `src/api/v1/_lib/rate-limit.ts`; reproduksi KV pada A5. Test KV lama hanya menguji sequence, bukan race.
+- **Tindak lanjut:** Gunakan counter atomik; tambahkan test paralel.
 
-- **File:** `src/api/v1/agent/run.ts:388-390`
-- **Masalah:** Jika LLM mengembalikan email, telepon, NIK, atau alamat pada `draft.reasoning`, field itu disimpan sebagai `reason` tanpa masking.
-- **Perbaikan:** Terapkan masking sebelum menyimpan dan mengembalikan reasoning.
-- **Risiko jika dibiarkan:** PII masuk database meski Privacy Proxy aktif.
+### B4. Public summary dapat mengekspos data operasional (temuan lama #14)
 
-### 18. Frontend tidak konsisten dengan kontrak API
+- **Status:** **Partial / belum diverifikasi penuh.** Field `chainHead`, `ledgerCount`, `operationalStatus`, `passedChecks`, dan `lastBlockedLabel` sudah dibatasi untuk client anonim, tetapi `pendingTotal`, `pendingTier2`, `pendingTier3`, `heroTasks`, `chainHeadShort`, dan `chainValid` masih dikirim ke publik.
+- **Bukti:** `src/api/v1/public/summary.ts` hanya menghapus beberapa field; `buildPublicSummarySnapshot` masih menyiapkan field antrean/chain. Test lama hanya memastikan nama pelanggan/produk/order tidak muncul.
+- **Tindak lanjut:** Putuskan field publik minimum berdasarkan kebutuhan landing page; jangan menganggap exposure sudah selesai hanya karena head penuh dan counter sudah disembunyikan.
 
-- **File:** `Frontend/src/lib/api.ts:46-47`, `Frontend/src/context/AuthContext.tsx:57-69`, `src/api/v1/inbox/[id]/open.ts:20-33`
-- **Masalah:** Body non-JSON menyebabkan `SyntaxError`; error jaringan mengubah user menjadi `null`; Staf menerima `200` dari `/open` tanpa timestamp yang disimpan.
-- **Perbaikan:** Tambahkan fallback parse, hanya logout pada 401 definitif, dan buat response `/open` sesuai status sebenarnya.
-- **Risiko jika dibiarkan:** Logout palsu dan alur approval yang menyesatkan.
+### B5. Sesi KV dapat menyimpan role lama atau bertahan setelah logout (temuan lama #15)
 
-### 19. Ekspor/filter ledger tidak lengkap dan tidak konsisten
+- **Status:** **Masih valid sebagai risiko desain, belum diverifikasi penuh.** `getSession` D1 sudah menjadi sumber kebenaran role/expiry dan KV hanya cache, tetapi `saveSession` menulis D1 lalu KV tanpa rollback, dan tidak ada test perubahan role/stale session pada codebase.
+- **Bukti:** `src/api/v1/_lib/store.ts` (`saveSession`, `getSession`, `deleteSession`). Test yang ada hanya menguji rate-limit KV, bukan sesi KV.
+- **Tindak lanjut:** Tambah regression test untuk role berubah, sesi kedaluwarsa, dan kegagalan KV; pertimbangkan tidak memakai KV sebagai cache sesi jika tidak diperlukan.
 
-- **File:** `shared/policy-engine/csv.ts:14-46`, `src/api/v1/ledger/export.ts:25-36`, `Frontend/src/pages/LedgerPage.tsx:94-99`
-- **Masalah:** CSV hanya memuat 9 field; ekspor mengabaikan filter UI; filter tanggal memakai UTC sedangkan tampilan memakai WIB.
-- **Perbaikan:** Tambahkan field audit penting, terapkan filter yang sama di server, dan gunakan zona `Asia/Jakarta`.
-- **Risiko jika dibiarkan:** Bukti audit tidak lengkap atau tidak sesuai filter.
+### B6. Endpoint LLM tanpa rate/cost limit yang memadai (temuan lama #16)
 
-### 20. Dependency test memiliki known vulnerabilities
+- **Status:** **Partial.** Rate limit per user sudah ada pada `/agent/run` dan `/intents/compile`, serta instruction diperiksa untuk injeksi/PII. Namun tidak ada batas biaya/tokens per pengguna atau durasi; rate limit KV juga non-atomik (A5).
+- **Bukti:** `src/api/v1/agent/run.ts`, `src/api/v1/intents/compile.ts`, `src/core/llm-*.ts`.
+- **Tindak lanjut:** Tambah cost/token quota bila LLM diaktifkan; jangan menganggap rate limit request saja sudah cukup untuk biaya.
 
-- **File:** `package.json`, `Frontend/package.json`
-- **Masalah:** Audit dengan `--include=dev` pada root dan Frontend masing-masing melaporkan 2 critical + 1 moderate melalui Vitest/tinypool. Audit produksi tanpa dev menunjukkan 0.
-- **Perbaikan:** Upgrade Vitest dan transitive dependency ke versi yang memuat perbaikan; hindari `audit fix --force`.
-- **Risiko jika dibiarkan:** Tooling pengembangan tetap terpapar advisori.
+### B7. Reasoning PO dapat menyimpan PII mentah (temuan lama #17)
 
-## Nice to have
+- **Status:** **Partial / belum diverifikasi penuh.** `maskFreeText` sudah diterapkan pada `draft.reasoning` sebelum item dibuat, tetapi pola regex masking bukan jaminan untuk seluruh bentuk PII dan test khusus reasoning PII tidak ditemukan.
+- **Bukti:** `src/api/v1/agent/run.ts` (`safeReasoning`) dan response masking; grep test tidak menemukan kasus khusus reasoning PII.
+- **Tindak lanjut:** Tambah test dengan email/telepon/NIK/alamat pada `draft.reasoning` dan verifikasi nilai yang tersimpan di inbox/ledger.
 
-### 21. Intent TTL parsing diblokir oleh payload UI
+### B8. Rolling aggregate D1 mencampur format timestamp (temuan lama #12)
 
-- **File:** `Frontend/src/pages/IntentStudioPage.tsx:75-85`, `shared/policy-engine/parser.ts:55`
-- **Masalah:** Compile selalu mengirim draft TTL sebagai nilai manual; teks seperti “TTL 48 jam” tidak dapat di-parse.
-- **Perbaikan:** Kirim `manualTtlHours` hanya ketika pengguna secara eksplisit mengedit TTL.
-- **Risiko jika dibiarkan:** Aturan natural-language TTL tetap memakai nilai lama.
+- **Status:** **Mitigasi sudah ada, belum diverifikasi penuh.** Query D1 kini memakai `datetime(updated_at) >= datetime(?)`, tetapi test yang ada hanya untuk Memory rolling window, bukan format timestamp D1.
+- **Bukti:** `src/api/v1/_lib/store.ts` (`getSupplierRollingAggregate`) dan `tests/advanced-compliance.test.ts` hanya menguji Memory.
+- **Tindak lanjut:** Tambah test D1 dengan timestamp ISO dan SQLite `datetime('now')` pada batas 7 hari.
 
-### 22. Komponen dan helper yang tidak dipakai
+### B9. Dependency test memiliki known vulnerabilities (temuan lama #20)
 
-- **File:** `Frontend/src/components/brand/GuardRailMark.tsx`, `Frontend/src/components/illustrations/GuardRailAnatomyDiagram.tsx`, `shared/policy-engine/privacy.ts:52-85`
-- **Masalah:** Dua komponen tidak memiliki consumer dan dua helper privacy tidak memiliki caller.
-- **Perbaikan:** Hapus setelah memastikan tidak ada import eksternal yang dibutuhkan.
-- **Estimasi:** sekitar **253 baris** komponen tidak terpakai plus helper yang tidak dipanggil.
+- **Status:** **Masih valid.** `npm audit --include=dev` saat audit ini masih menunjukkan 2 critical + 1 moderate melalui Vitest/tinypool.
+- **Tindak lanjut:** Lihat A11.
 
-### 23. Status riwayat Inbox menyesatkan
+## C. Perbaikan lama yang belum diverifikasi penuh
 
-- **File:** `Frontend/src/pages/InboxPage.tsx:841-862`
-- **Masalah:** Semua status selain `approved` ditampilkan sebagai “Ditolak”, termasuk `expired_safe` dan `rolled_back`.
-- **Perbaikan:** Petakan label per status: disetujui, ditolak, kedaluwarsa/gugur aman, dan dibatalkan.
+Item berikut sudah diubah pada kode, tetapi saya tidak menemukan bukti verifikasi yang cukup untuk menyatakan seluruh masalah lama selesai:
 
-### 24. Ekspor ledger tidak mengikuti filter dan detail `/open` mengembalikan data semu
+- **C1. Frontend/API dan `/open` (temuan lama #18 dan #24):** fallback JSON non-JSON, logout hanya pada 401, dan response Staf `/open` sudah diubah. Regression test untuk parsing non-JSON dan perilaku jaringan belum ditemukan; open berulang juga masih menjadi A7.
+- **C2. Reasoning/draft masking (temuan lama #17):** masking sudah ada pada jalur tertentu, tetapi cakupan penyimpanan dan test khusus belum lengkap (B7).
+- **C3. Public summary (temuan lama #14):** sanitasi nama pelanggan/produk/order dan beberapa field operasional sudah diuji, tetapi field publik lainnya masih perlu diputuskan (B4).
+- **C4. Reset demo/trigger append-only (temuan lama #8):** reset D1 memakai batch dan flag `reset_in_progress=0` di akhir, tetapi belum ada test kegagalan batch di tengah reset. Guard fail-open masih A4.
+- **C5. Sesi D1/KV (temuan lama #15):** D1 menjadi sumber kebenaran, tetapi stale session dan kegagalan KV belum diuji (B5).
+- **C6. Semua caller state + ledger:** commit store sudah diperluas, tetapi belum semua endpoint diverifikasi (A8).
 
-- **File:** `src/api/v1/ledger/export.ts:25-36`, `src/api/v1/inbox/[id]/open.ts:20-33`
-- **Masalah:** Ekspor tidak memakai filter aktif; response `/open` untuk Staf mengembalikan timestamp yang tidak disimpan.
-- **Perbaikan:** Terapkan filter yang sama di server dan kembalikan `reviewOpened: false` atau 403 untuk non-Owner.
+## D. Perbaikan lama yang sudah terverifikasi
 
-## Catatan tambahan dari audit store/ledger
+Item berikut memiliki regression test atau pemeriksaan langsung yang memadai pada codebase saat ini:
 
-- `D1EdgeStore.createInboxItem` dan `createUser` memiliki pola check-then-insert. UNIQUE pada D1 membantu, tetapi error harus dikonversi menjadi rujukan item lama; pada Memory mode tidak ada constraint untuk idempotency key.
-- `saveSession` menulis D1 lalu KV; `getSession` membaca KV lebih dulu. D1 sebaiknya tetap menjadi sumber kebenaran untuk role dan expiry.
-- `handleOpenInboxItem` mengembalikan `ok: true` untuk Staf meskipun `markReviewOpened` tidak dipanggil.
-- `handleListLedger` menggabungkan entries terfilter dengan `totalCount` dan `chainHead` global; dokumentasikan atau pisahkan metrik tersebut.
-- Seed ledger dan password hash yang diuji ternyata konsisten dengan fungsi crypto; trigger append-only bekerja sesuai tulisan, dan `db.batch()` bersifat atomik saat terjadi error biasa.
+- **D1. OAuth sandbox production ditolak (temuan lama #1, sebagian):** `src/api/v1/auth/oauth.ts` menolak saat production atau demo login false; test `security.test.ts` memeriksa `403 OAUTH_SIMULATION_DISABLED`. Ini tidak berarti OAuth provider nyata sudah diimplementasikan.
+- **D2. Role Owner dari body registrasi (temuan lama #2, sebagian):** body `role` diabaikan dan akun baru selalu `Staf`; test RBAC Staf ada. Registrasi publik sendiri masih A1.
+- **D3. Bypass Tier 3 via qty/open/baseTier (temuan lama #3):** RBAC dan `baseTier` diterapkan; test `mencegah bypass Tier 3 via edit qty, open kartu oleh Staf, dan penurunan baseTier` ada.
+- **D4. Canonical ledger tidak lengkap dan chain kosong (temuan lama #4 dan #9):** canonical sudah `ledger-v3`, test tamper per-field dan `EMPTY_CHAIN` ada.
+- **D5. HMAC fallback produksi dan binding D1 (temuan lama #5, sebagian):** `resolveHmacSecret` dan `getStore` menolak konfigurasi produksi tanpa secret/D1; test fail-fast ada.
+- **D6. Staf dapat renew consent opt-out (temuan lama #6, sebagian):** renew dikunci Owner dan wajib `reconsentEvidence`; test ada. Penyimpanan evidence mentah masih A2.
+- **D7. Approval ganda/race status pending (temuan lama #10, sebagian):** guard `WHERE status='pending'` dan test `ALREADY_PROCESSED` ada. Masalah counter absolut dan atomicity endpoint lain tetap A6/A8.
+- **D8. `updateSystemState` kehilangan patch (temuan lama #11):** UPDATE D1 sekarang per kolom dan mencakup field yang digunakan. Race nilai absolut dari handler masih A6.
+- **D9. Frontend/API dasar (temuan lama #18, sebagian):** non-JSON response menjadi `ApiError`, logout hanya pada 401, dan `/open` Staf tidak lagi mengembalikan timestamp palsu. Test khusus belum lengkap (C1).
+- **D10. Ekspor/filter CSV (temuan lama #19 dan #24, sebagian):** CSV 15 kolom, sanitasi formula, filter query, dan WIB sudah diuji. `/open` idempoten masih A7.
+- **D11. TTL parser UI (temuan lama #21):** `manualTtlHours` hanya dikirim bila TTL diedit manual; kode sesuai perbaikan tersebut.
+- **D12. Komponen/helper mati (temuan lama #22):** dua komponen lama dan helper `maskObjectStrings`/`detectRawPii` sudah dihapus.
+- **D13. Status riwayat Inbox (temuan lama #23):** `resolvedBadgeMeta` membedakan `approved`, `rejected`, `expired_safe`, dan `rolled_back`.
+- **D14. Rolling aggregate Memory (bagian dari temuan lama #12):** test rolling window Memory 7 hari ada; D1 masih B8.
 
-## Temuan yang tidak terbukti
+## E. Operasional production yang perlu dibereskan
 
-Saya tidak menemukan kasus konkret untuk:
+1. **Owner/toko masih placeholder.** Query read-only D1 remote memakai binding `DB` menunjukkan Owner `email-owner-baru@domain.id`, nama `Nama Owner`, dan toko `Nama Toko`. Ganti melalui alur seed/reset yang terkontrol; jangan mengedit ledger secara langsung.
+2. **Nama D1 pada dokumentasi tidak sama.** Dokumentasi memakai `lumina-gate-db`, tetapi binding yang berhasil dipakai remote adalah `DB`; nama database remote `lumina_gate_db`. Gunakan `npx wrangler d1 execute DB --remote ...` atau nama database remote yang benar.
+3. **Registrasi publik production.** Jika belum menjadi kebutuhan bisnis, nonaktifkan sementara sambil menunggu A1 diperbaiki. Ini mitigasi sementara, bukan pengganti fix kode.
 
-- SQL injection pada D1: query memakai parameter `.bind()`; interpolasi hanya untuk clause boolean tetap.
-- Prototype pollution melalui `JSON.parse()` body.
-- Path traversal pada backend router: parameter tidak dipakai untuk filesystem.
-- XSS melalui error backend: response berupa JSON, bukan HTML.
-- Consent revoke oleh Staf sebagai vulnerability: revoke justru memperketat izin; masalahnya ada pada renew.
-- `editedText` approve yang melewati masking: Step 5 pre-action memang memeriksa PII dan prompt injection untuk message.
+## F. Temuan yang tidak terbukti pada audit ini
 
-## Batasan audit
+- SQL injection melalui parameter body: query D1 memakai `.bind()`; interpolasi SQL hanya untuk clause yang dibangun dari nama field internal.
+- XSS melalui `dangerouslySetInnerHTML`/`innerHTML`: tidak ditemukan pada kode frontend yang diperiksa.
+- Secret HMAC/LLM yang ter-commit: grep tidak menemukan nilai secret aktual; file lokal `.dev.vars`, `.env`, dan `db/seed.production.sql` tetap gitignored.
+- Consent revoke oleh Staf sebagai privilege escalation: endpoint memperketat izin; masalah yang terbukti ada pada penyimpanan evidence dan batas akses, bukan pada escalation role.
+
+## G. Batasan audit
 
 Saya tidak menguji:
 
-- Real D1 concurrency under load.
-- Alur browser end-to-end dengan browser sungguhan.
-- Panggilan ke LLM provider nyata.
-- Deploy Cloudflare nyata.
+- beban D1 multi-isolate Cloudflare secara nyata;
+- alur browser end-to-end dengan browser sungguhan;
+- panggilan LLM provider nyata;
+- semua caller yang mengubah state satu per satu;
+- apakah secret runtime remote masih cocok dengan seed setelah audit ini;
+- setiap perbaikan lama yang hanya ditandai “Selesai terverifikasi” jika tidak memiliki test khusus—status tersebut merujuk pada regression test yang disebutkan, bukan audit ulang menyeluruh.
 
-Temuan concurrency tertentu berasal dari analisis kode, bukan load test. Audit store/ledger akhirnya selesai dan sudah digabung ke laporan ini.
+Reproduksi keamanan dilakukan secara lokal dengan store/test sementara; file test sementara sudah dihapus setelah pengujian. Smoke remote hanya bersifat read-only dan tidak mengubah akun, consent, ledger, atau sistem remote.
 
-## Prioritas perbaikan
+## H. Prioritas perbaikan
 
-1. Nonaktifkan atau ganti OAuth tanpa verifikasi.
-2. Nonaktifkan registrasi Owner publik dan demo login produksi.
-3. Tutup bypass Tier 3 pada qty/baseTier.
-4. Lengkapi canonical ledger dan perbaiki verifikasi chain kosong.
-5. Wajibkan HMAC secret dan binding D1 produksi.
-6. Perbaiki renew consent, atomic approval/ledger, dan `updateSystemState`.
-7. Perbaiki rate limiting, sesi KV, masking reasoning, dan inkonsistensi frontend/API.
-8. Lengkapi ekspor audit dan upgrade dependency test.
+1. Selesaikan A1–A4 terlebih dahulu: registrasi publik, PII evidence, atomicity registrasi, dan guard demo/reset produksi.
+2. Perbaiki A5–A7: rate limit atomik, counter approval, dan open kartu idempoten.
+3. Selesaikan A8–A10 dan item lama B/C yang masih partial sesuai kebutuhan production.
+4. Perbaiki dependency dev serta data Owner/nama D1 pada dokumentasi.
