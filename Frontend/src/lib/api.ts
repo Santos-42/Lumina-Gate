@@ -290,7 +290,7 @@ export const api = {
       body: JSON.stringify({ customerId, source }),
     }),
 
-  renewConsent: (customerId: string) =>
+  renewConsent: (customerId: string, reconsentEvidence?: string) =>
     requestJson<{
       ok: true;
       consent: CustomerConsent;
@@ -298,7 +298,10 @@ export const api = {
       message: string;
     }>('/api/v1/consents/renew', {
       method: 'POST',
-      body: JSON.stringify({ customerId }),
+      body: JSON.stringify({
+        customerId,
+        ...(reconsentEvidence ? { reconsentEvidence } : {}),
+      }),
     }),
 
   getLedger: (attr = 'all', event = 'all') =>

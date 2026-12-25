@@ -17,7 +17,19 @@ Build dan pengujian berjalan:
 - Laporan audit produksi tanpa dev dependency: 0 advisory.
 - Laporan audit root dan Frontend dengan `--include=dev`: masing-masing 2 critical + 1 moderate melalui Vitest/tinypool.
 
-**Verdict:** belum aman untuk deploy. Perbaiki temuan **Must fix 1–11** terlebih dahulu, terutama OAuth, registrasi Owner, bypass Tier 3, dan integritas ledger.
+**Verdict awal (24 Des 2026):** belum aman untuk deploy. Perbaiki temuan **Must fix 1–11** terlebih dahulu, terutama OAuth, registrasi Owner, bypass Tier 3, dan integritas ledger.
+
+**Pembaruan Sprint 1 P0 Hardening (25 Des 2026, branch `fix/sprint1-security-hardening`):** seluruh temuan **Must fix #1 s/d #11** serta sebagian **Should fix (#12 s/d #17)** telah ditutup di kode dan diverifikasi oleh suite regresi otomatis (`npm run typecheck` EXIT 0, `npm run test` **86/86 lulus**, `npm run build` EXIT 0):
+- **#1 OAuth bypass**: ditolak `403 OAUTH_SIMULATION_DISABLED` saat `ALLOW_DEMO_LOGIN="false"` atau `APP_ENV="production"`; akun lokal eksisting ditolak `409 OAUTH_ACCOUNT_CONFLICT`; role dari body diabaikan dan akun sandbox baru dipaksa `Staf`.
+- **#2 Registrasi publik Owner**: `role` dari body diabaikan; seluruh registrasi publik selalu menghasilkan peran `Staf`.
+- **#3 Bypass Tier 3 via qty/open**: `qty.ts` menolak non-Owner pada `baseTier === 3` / `effectiveTier === 3` (`403 TIER3_OWNER_ONLY`); `getEffectiveTier` & `preaction.ts` menegakkan `effectiveTier >= baseTier`; `open.ts` mengembalikan `403 OWNER_ONLY` untuk non-Owner.
+- **#4 & #9 Integritas Ledger**: canonical hash mencakup `detailTitle`, `decision`, `reason`, `amountIdr`; chain kosong mengembalikan `valid: false` dengan `code: 'EMPTY_CHAIN'`; hash & HMAC `db/seed.sql` baris #139-#142 dihitung ulang.
+- **#5, #7 & #8 Fail-fast produksi & Reset Demo**: `LEDGER_HMAC_SECRET` dan binding D1 `DB` wajib ada saat `APP_ENV="production"` (tanpa fallback publik/`MemoryEdgeStore`); `reset-demo` ditolak `403 RESET_DEMO_DISABLED` saat `APP_ENV="production"` dan `ALLOW_DEMO_LOGIN="false"`.
+- **#6 Consent renew**: dikunci khusus Owner (`403`); status `opt-out` wajib menyertakan `reconsentEvidence` minimal 8 karakter (`400 RECONSENT_EVIDENCE_REQUIRED`).
+- **#10 Atomicity approval/reject**: `updateInboxResolution` memakai conditional update `WHERE id = ? AND status = 'pending'` + cek `meta.changes === 1`; race paralel mengembalikan `409 ALREADY_PROCESSED`.
+- **#11 & #12 D1 store**: `updateSystemState` menyimpan `llm_errors`, `gate_latency_p50`, `gate_latency_p95`, `model_status`, `updated_at`; rolling aggregate memakai `datetime(updated_at) >= datetime(?)` dengan cutoff ISO.
+- **#13-#17 Rate-limit, Public Summary, Session KV & PII masking**: `enforceRateLimit` memprioritaskan `CF-Connecting-IP` / `userId` dengan fallback in-memory serta dipasang pada `/api/v1/agent/run` & `/api/v1/intents/compile`; `public/summary` disanitasi dari nama pelanggan/produk/order; `getSession` menjadikan D1 sumber kebenaran & `deleteSession` membersihkan KV; `draft.reasoning` & `draft_text` disaring `maskFreeText`.
+- **Sisa prasyarat deploy produksi (Sprint 3):** ganti placeholder ID D1/KV di `wrangler.jsonc`, jalankan migrasi/seed remote, set secret `LEDGER_HMAC_SECRET` & `LLM_API_KEY`, dan ubah `ALLOW_DEMO_LOGIN` menjadi `"false"`.
 
 ## Must fix
 

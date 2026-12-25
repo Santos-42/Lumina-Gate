@@ -201,6 +201,7 @@ export interface LedgerEntry {
 
 export interface LedgerVerifyResult {
   valid: boolean;
+  code?: 'EMPTY_CHAIN' | 'BROKEN_PREV_HASH' | 'HASH_MISMATCH' | 'HMAC_INVALID' | null;
   count: number;
   chainHead: string;
   hmacVerified: boolean;

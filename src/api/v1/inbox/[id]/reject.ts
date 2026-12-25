@@ -47,6 +47,13 @@ export async function handleInboxReject(
   }
 
   const updated = await store.updateInboxResolution(itemId, 'rejected', { rejectReason: reason });
+  if (!updated) {
+    return errorResponse(
+      409,
+      'ALREADY_PROCESSED',
+      'Item ini sudah diproses oleh permintaan paralel lain.'
+    );
+  }
   const role = auth.session.user.role;
   const entry = await store.appendLedger({
     attribution: role,

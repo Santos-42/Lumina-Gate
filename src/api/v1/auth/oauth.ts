@@ -2,8 +2,8 @@ import {
   generateRandomTokenHex,
   hashPassword,
 } from '../../../../shared/policy-engine/crypto';
-import type { SessionUser } from '../../../../shared/policy-engine/types';
-import { createSessionForUser, isValidRole } from '../_lib/auth';
+import type { SessionUser, UserRole } from '../../../../shared/policy-engine/types';
+import { createSessionForUser } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { enforceAuthRateLimit } from '../_lib/rate-limit';
 import { getStore, type EdgeStore } from '../_lib/store';
@@ -33,6 +33,14 @@ export async function handleOAuthLogin(
   store: EdgeStore,
   env?: Env
 ): Promise<Response> {
+  if (env?.ALLOW_DEMO_LOGIN === 'false' || env?.APP_ENV === 'production') {
+    return errorResponse(
+      403,
+      'OAUTH_SIMULATION_DISABLED',
+      'Simulasi OAuth dinonaktifkan pada lingkungan ini. Gunakan email dan kata sandi terdaftar.'
+    );
+  }
+
   const rateLimited = await enforceAuthRateLimit(request, env, 'oauth');
   if (rateLimited) return rateLimited;
 
@@ -52,7 +60,8 @@ export async function handleOAuthLogin(
   const name = String(parsed.data.name ?? '').trim();
   const storeName =
     String(parsed.data.storeName ?? '').trim() || 'Toko Sumber Pangan Jaya';
-  const roleCandidate = parsed.data.role ?? 'Owner';
+  // P0 Hardening: abaikan role dari body request; akun OAuth sandbox baru selalu berstatus Staf.
+  const assignedRole: UserRole = 'Staf';
 
   if (!EMAIL_REGEX.test(email)) {
     return errorResponse(400, 'INVALID_EMAIL', 'Format alamat email penyedia tidak valid.');
@@ -60,26 +69,27 @@ export async function handleOAuthLogin(
   if (name.length < 2) {
     return errorResponse(400, 'INVALID_NAME', 'Nama akun minimal 2 karakter.');
   }
-  if (!isValidRole(roleCandidate)) {
-    return errorResponse(400, 'INVALID_ROLE', 'Peran harus bernilai Owner atau Staf.');
+
+  const existing = await store.findUserByEmail(email);
+  if (existing) {
+    return errorResponse(
+      409,
+      'OAUTH_ACCOUNT_CONFLICT',
+      'Email ini sudah terdaftar sebagai akun lokal. Silakan masuk menggunakan kata sandi terdaftar.'
+    );
   }
 
-  let account = await store.findUserByEmail(email);
-  let isNewAccount = false;
-
-  if (!account) {
-    const randomPassword = generateRandomTokenHex(24);
-    const { saltHex, hashHex } = await hashPassword(randomPassword);
-    account = await store.createUser({
-      email,
-      name,
-      storeName,
-      role: roleCandidate,
-      passwordSalt: saltHex,
-      passwordHash: hashHex,
-    });
-    isNewAccount = true;
-  }
+  const randomPassword = generateRandomTokenHex(24);
+  const { saltHex, hashHex } = await hashPassword(randomPassword);
+  const account = await store.createUser({
+    email,
+    name,
+    storeName,
+    role: assignedRole,
+    passwordSalt: saltHex,
+    passwordHash: hashHex,
+  });
+  const isNewAccount = true;
 
   const sessionUser: SessionUser = {
     id: account.id,

@@ -31,6 +31,10 @@ export function resolveRuntimeMode(env: Env): RuntimeMode {
 }
 
 export function resolveHmacSecret(env: Env): string {
-  // Di produksi Cloudflare, selalu set LEDGER_HMAC_SECRET melalui `wrangler pages secret put`.
-  return env.LEDGER_HMAC_SECRET?.trim() || 'lumina-gate-demo-hmac-key';
+  const configured = env.LEDGER_HMAC_SECRET?.trim();
+  if (configured) return configured;
+  if (env.APP_ENV === 'production') {
+    throw new Error('LEDGER_HMAC_SECRET wajib dikonfigurasi pada lingkungan produksi.');
+  }
+  return 'lumina-gate-demo-hmac-key';
 }

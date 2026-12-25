@@ -18,6 +18,7 @@ import { recordLlmTelemetry, resolveLlmContext } from '../../../core/llm-telemet
 import { effectiveConsentState, evaluatePreAction, type PreActionOutcome } from '../../../core/preaction';
 import { requireAuth } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
+import { enforceRateLimit } from '../_lib/rate-limit';
 import { getStore, type EdgeStore } from '../_lib/store';
 import type { Env, PagesContext } from '../_lib/types';
 
@@ -48,6 +49,13 @@ export async function handleAgentRun(
 ): Promise<Response> {
   const auth = await requireAuth(request, store);
   if (!auth.ok) return auth.response;
+
+  const rateLimited = await enforceRateLimit(request, env, 'agent-run', {
+    limit: 15,
+    windowSeconds: 60,
+    subjectKey: `user:${auth.session.user.id}`,
+  });
+  if (rateLimited) return rateLimited;
 
   const parsed = await readJsonBody<AgentRunBody>(request);
   if (!parsed.ok) return parsed.response;
@@ -238,8 +246,8 @@ export async function handleAgentRun(
     drafts: evaluated.map((e) => ({
       type: e.draft.type,
       title: e.draft.title,
-      draft_text: e.draft.draft_text,
-      reasoning: e.draft.reasoning,
+      draft_text: maskFreeText(e.draft.draft_text ?? '').masked,
+      reasoning: maskFreeText(e.draft.reasoning ?? '').masked,
       decision: e.decision,
       tier: e.tier,
       blockCode: e.blockCode,
@@ -364,6 +372,7 @@ async function evaluateAndRouteDraft(params: {
       },
     };
     const subtotal = Number.isFinite(qty) && Number.isFinite(unitPrice) ? qty * unitPrice : 0;
+    const safeReasoning = maskFreeText(draft.reasoning ?? '').masked;
     const itemDraft: InboxItem | null =
       decision === 'BLOCK'
         ? null
@@ -386,7 +395,7 @@ async function evaluateAndRouteDraft(params: {
             subtotalIdr: subtotal,
             aggregatedIdr: subtotal + rolling,
             reason:
-              draft.reasoning ||
+              safeReasoning ||
               `Stok ${product?.stockQty ?? '?'} di bawah ambang ${active.minStockTrigger}; harga supplier ${formatIDR(product?.supplierCostIdr ?? 0)}.`,
             reversibility: decision === 'TIER3' ? 'Rendah (Eksternal)' : 'Sedang (Draf Internal)',
             reversibilityNote:

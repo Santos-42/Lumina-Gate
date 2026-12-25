@@ -12,6 +12,7 @@ import {
 } from '../../../core/intent-mapper';
 import { requireAuth } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
+import { enforceRateLimit } from '../_lib/rate-limit';
 import { getStore, type EdgeStore } from '../_lib/store';
 import type { Env, PagesContext } from '../_lib/types';
 
@@ -28,6 +29,13 @@ export async function handleCompileIntent(
 ): Promise<Response> {
   const auth = await requireAuth(request, store);
   if (!auth.ok) return auth.response;
+
+  const rateLimited = await enforceRateLimit(request, env, 'intent-compile', {
+    limit: 30,
+    windowSeconds: 60,
+    subjectKey: `user:${auth.session.user.id}`,
+  });
+  if (rateLimited) return rateLimited;
 
   const parsed = await readJsonBody<CompileBody>(request);
   if (!parsed.ok) return parsed.response;

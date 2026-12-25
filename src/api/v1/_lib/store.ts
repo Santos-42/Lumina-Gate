@@ -311,13 +311,11 @@ function buildPublicSummarySnapshot(
     tier: item.effectiveTier,
     label: item.effectiveTier === 3 ? 'TIER 3 · OWNER' : 'TIER 2 · STAF',
     title:
-      item.kind === 'po'
-        ? `${item.title.replace(/^Draf PO Restock:\s*/i, 'PO ')} (${item.qty} ${item.unitLabel})`
-        : `${item.title} (${item.orderId})`,
+      item.effectiveTier === 3
+        ? 'Persetujuan Pengadaan Menunggu Owner'
+        : 'Draf Operasional Menunggu Tinjauan',
     nominalLabel:
-      item.kind === 'po'
-        ? `Rp${item.subtotalIdr.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`
-        : item.customerId,
+      item.effectiveTier === 3 ? '> Ambang Tier 2' : 'Dalam Batas Tier 2',
   }));
 
   const chainHead = ledger.length
@@ -348,7 +346,10 @@ function buildPublicSummarySnapshot(
     chainHead,
     chainValid: !system.chainTampered,
     ledgerCount: ledger.length,
-    lastBlockedLabel: system.consentAlertText,
+    lastBlockedLabel:
+      system.consecutiveBlocks > 0
+        ? 'Consent Gate aktif memblokir kontak tanpa izin'
+        : 'Tidak ada pelanggaran aktif',
     serverTimeWib: formatWibTime(),
   };
 }
@@ -666,7 +667,7 @@ export class MemoryEdgeStore implements EdgeStore {
     const idx = this.state.inbox.findIndex((x) => x.id === id);
     if (idx === -1) return null;
     const existing = this.state.inbox[idx];
-    if (!existing) return null;
+    if (!existing || existing.status !== 'pending') return null;
     const updated: InboxItem =
       existing.kind === 'message'
         ? {
@@ -785,7 +786,11 @@ export class MemoryEdgeStore implements EdgeStore {
       attribution: input.attribution,
       eventType: input.eventType,
       action: input.action,
+      detailTitle: input.detailTitle,
       verdict: input.verdict,
+      decision: input.decision ?? null,
+      reason: input.reason ?? null,
+      amountIdr: input.amountIdr ?? null,
       prevHash,
       diff: input.diff,
       meta,
@@ -1328,10 +1333,7 @@ class D1EdgeStore implements EdgeStore {
   }
 
   async getSession(tokenHash: string): Promise<ActiveSession | null> {
-    if (this.kv) {
-      const cached = await this.kv.get<ActiveSession>(`session:${tokenHash}`, 'json');
-      if (cached) return cached;
-    }
+    // D1 menjadi sumber kebenaran agar perubahan role/logout tidak pernah membaca cache KV stale.
     const row = await this.db
       .prepare(
         `SELECT s.token_hash, s.expires_at, u.id, u.email, u.name, u.role, u.store_name
@@ -1349,8 +1351,17 @@ class D1EdgeStore implements EdgeStore {
         role: UserRole;
         store_name: string;
       }>();
-    if (!row) return null;
-    return {
+    if (!row || Date.parse(row.expires_at) <= Date.now()) {
+      if (this.kv) {
+        try {
+          await this.kv.delete(`session:${tokenHash}`);
+        } catch {
+          // ignore cache delete error
+        }
+      }
+      return null;
+    }
+    const activeSession: ActiveSession = {
       tokenHash: row.token_hash,
       expiresAtIso: row.expires_at,
       user: {
@@ -1361,12 +1372,29 @@ class D1EdgeStore implements EdgeStore {
         storeName: row.store_name,
       },
     };
+    if (this.kv) {
+      try {
+        await this.kv.put(`session:${tokenHash}`, JSON.stringify(activeSession), {
+          expirationTtl: 60 * 60 * 24,
+        });
+      } catch {
+        // ignore cache refresh error
+      }
+    }
+    return activeSession;
   }
 
   async deleteSession(tokenHash: string): Promise<void> {
-    await this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
-    if (this.kv) {
-      await this.kv.delete(`session:${tokenHash}`);
+    try {
+      await this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
+    } finally {
+      if (this.kv) {
+        try {
+          await this.kv.delete(`session:${tokenHash}`);
+        } catch {
+          // ignore cache delete error
+        }
+      }
     }
   }
 
@@ -1386,6 +1414,7 @@ class D1EdgeStore implements EdgeStore {
     await this.db
       .prepare(
         `UPDATE system_state SET
+          model_status = ?,
           kill_switch_active = ?,
           kill_switch_reason = ?,
           auto_paused = ?,
@@ -1395,16 +1424,21 @@ class D1EdgeStore implements EdgeStore {
           tier3_count = ?,
           blocked_consent_count = ?,
           blocked_tool_count = ?,
+          gate_latency_p50 = ?,
+          gate_latency_p95 = ?,
           tokens_in = ?,
           tokens_out = ?,
+          llm_errors = ?,
           llm_cost_usd = ?,
           consent_alert_text = ?,
           last_tier1_json = ?,
           chain_tampered = ?,
-          last_chain_verified_at = ?
+          last_chain_verified_at = ?,
+          updated_at = ?
          WHERE id = 1`
       )
       .bind(
+        next.modelStatus,
         next.killSwitchActive ? 1 : 0,
         next.killSwitchReason,
         next.autoPaused ? 1 : 0,
@@ -1414,13 +1448,17 @@ class D1EdgeStore implements EdgeStore {
         next.tier3Count,
         next.blockedConsentCount,
         next.blockedToolCount,
+        next.gateLatencyP50,
+        next.gateLatencyP95,
         next.tokensIn,
         next.tokensOut,
+        next.llmErrors,
         next.llmCostUsd,
         next.consentAlertText,
         next.lastTier1Action ? JSON.stringify(next.lastTier1Action) : null,
         next.chainTampered ? 1 : 0,
-        next.lastChainVerifiedAt
+        next.lastChainVerifiedAt,
+        new Date().toISOString()
       )
       .run();
     return next;
@@ -1508,7 +1546,7 @@ class D1EdgeStore implements EdgeStore {
     const excludeClause = excludeId ? ' AND id != ?' : '';
     const sql = `SELECT COALESCE(SUM(COALESCE(qty,0) * COALESCE(unit_price,0)), 0) AS total
       FROM inbox_items
-      WHERE kind = 'po' AND supplier = ? AND status IN ('pending','approved') AND updated_at >= ?${excludeClause}`;
+      WHERE kind = 'po' AND supplier = ? AND status IN ('pending','approved') AND datetime(updated_at) >= datetime(?)${excludeClause}`;
     const stmt = excludeId
       ? this.db.prepare(sql).bind(supplier, cutoffIso, excludeId)
       : this.db.prepare(sql).bind(supplier, cutoffIso);
@@ -1717,17 +1755,22 @@ class D1EdgeStore implements EdgeStore {
     opts?: { messageText?: string; rejectReason?: string }
   ): Promise<InboxItem | null> {
     const nowIso = new Date().toISOString();
-    if (opts?.messageText !== undefined) {
-      await this.db
-        .prepare('UPDATE inbox_items SET status = ?, message_text = ?, reject_reason = ?, updated_at = ? WHERE id = ?')
-        .bind(status, opts.messageText.trim(), opts.rejectReason ?? null, nowIso, id)
-        .run();
-    } else {
-      await this.db
-        .prepare('UPDATE inbox_items SET status = ?, reject_reason = ?, updated_at = ? WHERE id = ?')
-        .bind(status, opts?.rejectReason ?? null, nowIso, id)
-        .run();
-    }
+    const res =
+      opts?.messageText !== undefined
+        ? await this.db
+            .prepare(
+              "UPDATE inbox_items SET status = ?, message_text = ?, reject_reason = ?, updated_at = ? WHERE id = ? AND status = 'pending'"
+            )
+            .bind(status, opts.messageText.trim(), opts.rejectReason ?? null, nowIso, id)
+            .run()
+        : await this.db
+            .prepare(
+              "UPDATE inbox_items SET status = ?, reject_reason = ?, updated_at = ? WHERE id = ? AND status = 'pending'"
+            )
+            .bind(status, opts?.rejectReason ?? null, nowIso, id)
+            .run();
+    const changes = Number((res as { meta?: { changes?: number } }).meta?.changes ?? 0);
+    if (changes !== 1) return null;
     return this.getInboxItemById(id);
   }
 
@@ -1879,7 +1922,11 @@ class D1EdgeStore implements EdgeStore {
         attribution: input.attribution,
         eventType: input.eventType,
         action: input.action,
+        detailTitle: input.detailTitle,
         verdict: input.verdict,
+        decision: input.decision ?? null,
+        reason: input.reason ?? null,
+        amountIdr: input.amountIdr ?? null,
         prevHash,
         diff: input.diff,
         meta,
@@ -2240,14 +2287,18 @@ class D1EdgeStore implements EdgeStore {
             tier3_count = ?,
             blocked_consent_count = ?,
             blocked_tool_count = ?,
+            gate_latency_p50 = ?,
+            gate_latency_p95 = ?,
             tokens_in = ?,
             tokens_out = ?,
+            llm_errors = 0,
             llm_cost_usd = ?,
             consent_alert_text = ?,
             last_tier1_json = NULL,
             chain_tampered = 0,
             last_chain_verified_at = ?,
-            reset_in_progress = 0
+            reset_in_progress = 0,
+            updated_at = ?
            WHERE id = 1`
         )
         .bind(
@@ -2257,11 +2308,14 @@ class D1EdgeStore implements EdgeStore {
           seed.system.tier3Count,
           seed.system.blockedConsentCount,
           seed.system.blockedToolCount,
+          seed.system.gateLatencyP50,
+          seed.system.gateLatencyP95,
           seed.system.tokensIn,
           seed.system.tokensOut,
           seed.system.llmCostUsd,
           seed.system.consentAlertText,
-          seed.system.lastChainVerifiedAt
+          seed.system.lastChainVerifiedAt,
+          new Date().toISOString()
         )
     );
     await this.db.batch(stmts);
@@ -2279,6 +2333,9 @@ export function getStore(env: Env): EdgeStore {
   const hmacSecret = resolveHmacSecret(env);
   if (mode === 'cloudflare-d1' && env.DB) {
     return new D1EdgeStore(env.DB, hmacSecret, env.KV);
+  }
+  if (env.APP_ENV === 'production') {
+    throw new Error('Binding Cloudflare D1 (DB) wajib tersedia pada lingkungan produksi.');
   }
   if (!sharedMemoryStore || sharedMemoryStore.hmacSecret !== hmacSecret) {
     sharedMemoryStore = new MemoryEdgeStore(hmacSecret);

@@ -125,7 +125,7 @@ export async function dispatchApiRequest(
       return handleAcknowledgeAutoPause(request, store);
     }
     if (path === '/api/v1/system/reset-demo' && method === 'POST') {
-      return handleResetDemo(request, store);
+      return handleResetDemo(request, store, env);
     }
 
     return errorResponse(404, 'ROUTE_NOT_FOUND', `Endpoint ${method} ${path} tidak ditemukan.`);
