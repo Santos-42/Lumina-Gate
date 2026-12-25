@@ -79,7 +79,6 @@ export default function AuthPage() {
   const [regName, setRegName] = useState('');
   const [regStore, setRegStore] = useState('');
   const [regEmail, setRegEmail] = useState('');
-  const [regRole, setRegRole] = useState<UserRole>('Owner');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
   const [showRegPwd, setShowRegPwd] = useState(false);
@@ -184,7 +183,7 @@ export default function AuthPage() {
         name,
         storeName,
         email,
-        role: regRole,
+        role: 'Staf',
         password: regPassword,
       });
       showToast(`Akun ${user.role} untuk ${user.storeName} berhasil dibuat.`, 'ok');
@@ -210,7 +209,9 @@ export default function AuthPage() {
       showToast(res.message, 'ok');
       navigate(res.user.role === 'Staf' ? '/inbox' : '/intent-studio');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Autentikasi OAuth gagal.', 'error');
+      const msg = err instanceof Error ? err.message : 'Autentikasi OAuth gagal.';
+      setLoginError(msg);
+      showToast(msg, 'error');
     } finally {
       setOauthBusy(false);
     }
@@ -365,7 +366,7 @@ export default function AuthPage() {
           Buat Akun Toko
         </h2>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Nama toko langsung terpasang pada dashboard workspace Anda.
+          Mode Sandbox Toko Sumber Pangan Jaya: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan <strong>Demo Cepat</strong> di kanan atas.
         </p>
       </div>
 
@@ -419,17 +420,15 @@ export default function AuthPage() {
             </div>
           </label>
 
-          <label className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1">
             <span className="font-label text-label-sm text-on-surface">Peran Awal</span>
-            <select
-              value={regRole}
-              onChange={(e) => setRegRole(e.target.value as UserRole)}
-              className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-body text-body-sm focus:border-primary focus:ring-1 focus:ring-primary"
+            <span
+              className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface-variant inline-flex items-center justify-center min-h-[38px]"
+              title="Registrasi publik dikunci ke peran Staf"
             >
-              <option value="Owner">Owner</option>
-              <option value="Staf">Staf</option>
-            </select>
-          </label>
+              Staf
+            </span>
+          </div>
         </div>
 
         <label className="flex flex-col gap-1">

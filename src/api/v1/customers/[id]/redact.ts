@@ -23,6 +23,7 @@ export async function handleRedactCustomer(
     return errorResponse(404, 'CUSTOMER_NOT_FOUND', 'Profil pelanggan tidak ditemukan.');
   }
 
+  const redactedAtIso = new Date().toISOString();
   const token = `[REDACTED-${id}]`;
   await store.upsertConsent({
     ...existing,
@@ -31,6 +32,7 @@ export async function handleRedactCustomer(
     sourceAndValidity: token,
     expiresAtIso: null,
     updatedAtLabel: token,
+    redactedAt: redactedAtIso,
   });
 
   const entry = await store.appendLedger({
@@ -48,7 +50,7 @@ export async function handleRedactCustomer(
     meta: { redacted: true, customer_ref: id },
   });
 
-  return jsonResponse({ ok: true, customerId: id, redactedAtIso: new Date().toISOString(), ledgerRowNo: entry.rowNo });
+  return jsonResponse({ ok: true, customerId: id, redactedAtIso, ledgerRowNo: entry.rowNo });
 }
 
 export async function onRequestPost(context: PagesContext<{ id: string }>): Promise<Response> {

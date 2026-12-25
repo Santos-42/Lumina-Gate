@@ -125,7 +125,7 @@ export async function compileIntentNoDb(
   };
   if (baseUrl.includes('openrouter.ai')) {
     headers['HTTP-Referer'] = 'https://lumina-gate.local';
-    headers['X-Title'] = 'Lumina Gate (GuardRail SME)';
+    headers['X-Title'] = 'Lumina Gate';
   }
 
   const payload: Record<string, unknown> = {

@@ -6,6 +6,7 @@ import { handleLogout } from './auth/logout';
 import { handleOAuthLogin } from './auth/oauth';
 import { handleRegister } from './auth/register';
 import { handleSession } from './auth/session';
+import { handleListCatalogProducts, handleUpdateCatalogProductStock } from './catalog/products';
 import { handleListConsents } from './consents/index';
 import { handleRenewConsent } from './consents/renew';
 import { handleRevokeConsent } from './consents/revoke';
@@ -94,6 +95,15 @@ export async function dispatchApiRequest(
     const rejectMatch = path.match(/^\/api\/v1\/inbox\/([^/]+)\/reject$/);
     if (rejectMatch?.[1] && method === 'POST') {
       return handleInboxReject(request, store, decodeURIComponent(rejectMatch[1]));
+    }
+
+    // Catalog (simulasi stok live)
+    if (path === '/api/v1/catalog/products' && method === 'GET') {
+      return handleListCatalogProducts(request, store);
+    }
+    const stockMatch = path.match(/^\/api\/v1\/catalog\/products\/([^/]+)\/stock$/);
+    if (stockMatch?.[1] && method === 'PATCH') {
+      return handleUpdateCatalogProductStock(request, store, decodeURIComponent(stockMatch[1]));
     }
 
     // Consents

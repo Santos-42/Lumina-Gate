@@ -28,18 +28,18 @@ const PROVIDER_META: Record<
     accentClass: 'bg-white border-slate-200 text-slate-900',
     presets: [
       {
-        label: 'Owner · Toko Sumber Pangan Jaya',
-        email: 'owner@sumberpangan.id',
-        name: 'Hendra Wijaya (Owner)',
-        role: 'Owner',
+        label: 'Sandbox Staf · Mitra Toko A',
+        email: 'staf.google.sandbox@lumina-gate.dev',
+        name: 'Hendra Wijaya',
+        role: 'Staf',
         storeName: 'Toko Sumber Pangan Jaya',
       },
       {
-        label: 'Akun Baru · Mitra UMKM',
-        email: 'hendra.wijaya@gmail.com',
-        name: 'Hendra Wijaya',
-        role: 'Owner',
-        storeName: 'Toko Sumber Pangan Cabang 2',
+        label: 'Sandbox Staf · Mitra UMKM',
+        email: 'mitra.google.sandbox@lumina-gate.dev',
+        name: 'Dewi Lestari',
+        role: 'Staf',
+        storeName: 'Toko Sumber Pangan Jaya',
       },
     ],
   },
@@ -49,18 +49,18 @@ const PROVIDER_META: Record<
     accentClass: 'bg-white border-slate-200 text-slate-900',
     presets: [
       {
-        label: 'Staf · Operasional Harian',
-        email: 'staf@sumberpangan.id',
-        name: 'Rina Kusuma (Staf)',
+        label: 'Sandbox Staf · Operasional Harian',
+        email: 'staf.ms.sandbox@lumina-gate.dev',
+        name: 'Rina Kusuma',
         role: 'Staf',
         storeName: 'Toko Sumber Pangan Jaya',
       },
       {
-        label: 'Akun Baru · Outlook Bisnis',
-        email: 'operasional@sumberpangan.outlook.id',
+        label: 'Sandbox Staf · Outlook Bisnis',
+        email: 'operasional.ms.sandbox@lumina-gate.dev',
         name: 'Dimas Pratama',
-        role: 'Owner',
-        storeName: 'Sumber Pangan Distribusi',
+        role: 'Staf',
+        storeName: 'Toko Sumber Pangan Jaya',
       },
     ],
   },
@@ -70,15 +70,15 @@ const PROVIDER_META: Record<
     accentClass: 'bg-obsidian border-obsidian-border text-on-obsidian',
     presets: [
       {
-        label: 'Maintainer · Owner',
-        email: 'maintainer@lumina-gate.dev',
+        label: 'Sandbox Staf · Penguji Alur',
+        email: 'penguji.gh.sandbox@lumina-gate.dev',
         name: 'Nadia Putri',
-        role: 'Owner',
+        role: 'Staf',
         storeName: 'Toko Sumber Pangan Jaya',
       },
       {
-        label: 'Reviewer · Staf',
-        email: 'reviewer@lumina-gate.dev',
+        label: 'Sandbox Staf · Reviewer',
+        email: 'reviewer.gh.sandbox@lumina-gate.dev',
         name: 'Arif Nugroho',
         role: 'Staf',
         storeName: 'Toko Sumber Pangan Jaya',
@@ -147,7 +147,6 @@ export function OAuthModal({ provider, busy, onClose, onSelect }: OAuthModalProp
   const [customEmail, setCustomEmail] = useState('');
   const [customName, setCustomName] = useState('');
   const [customStore, setCustomStore] = useState('Toko Sumber Pangan Jaya');
-  const [customRole, setCustomRole] = useState<UserRole>('Owner');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -156,7 +155,6 @@ export function OAuthModal({ provider, busy, onClose, onSelect }: OAuthModalProp
       setCustomEmail('');
       setCustomName('');
       setCustomStore('Toko Sumber Pangan Jaya');
-      setCustomRole('Owner');
       setError('');
     }
   }, [provider]);
@@ -189,7 +187,7 @@ export function OAuthModal({ provider, busy, onClose, onSelect }: OAuthModalProp
         return;
       }
       setError('');
-      await onSelect({ provider, email, name, storeName, role: customRole });
+      await onSelect({ provider, email, name, storeName, role: 'Staf' });
       return;
     }
 
@@ -252,7 +250,7 @@ export function OAuthModal({ provider, busy, onClose, onSelect }: OAuthModalProp
 
             <form onSubmit={(e) => void handleSubmit(e)} className="p-6 flex flex-col gap-3">
               <p className="font-body text-body-sm text-on-surface-variant">
-                Pilih akun {meta.name} untuk masuk atau membuat ruang kerja baru. Sesi diamankan dengan cookie HttpOnly dan dicatat tanpa data pribadi mentah di Scope Ledger.
+                Mode Sandbox Toko Sumber Pangan Jaya: akun OAuth baru otomatis berstatus <strong>Staf</strong> (sesuai kebijakan keamanan server). Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Demo Cepat</strong> di pojok kanan atas halaman Login.
               </p>
 
               <div className="flex flex-col gap-2">
@@ -346,14 +344,9 @@ export function OAuthModal({ provider, busy, onClose, onSelect }: OAuthModalProp
                         className="w-full pl-8 pr-2.5 py-2 rounded-lg border border-outline-variant bg-white font-body text-body-sm"
                       />
                     </div>
-                    <select
-                      value={customRole}
-                      onChange={(e) => setCustomRole(e.target.value as UserRole)}
-                      className="w-full px-2.5 py-2 rounded-lg border border-outline-variant bg-white font-body text-body-sm"
-                    >
-                      <option value="Owner">Owner</option>
-                      <option value="Staf">Staf</option>
-                    </select>
+                    <span className="inline-flex items-center justify-center px-2.5 py-2 rounded-lg border border-outline-variant bg-surface-container text-on-surface-variant font-label text-label-sm">
+                      Staf
+                    </span>
                   </div>
                 </div>
               ) : null}

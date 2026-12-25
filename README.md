@@ -1,4 +1,4 @@
-# Lumina Gate — GuardRail SME
+# Lumina Gate
 
 Platform tata kelola agen AI untuk UMKM ritel: Intent Studio, pengawasan 3-tier,
 Privacy Proxy & Consent Gate, Scope Ledger + HMAC, dan ekspor bukti audit.

@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { PublicSummary, RuntimeMode, SessionUser, UserRole } from '@shared/policy-engine/types';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 
 interface AuthContextValue {
   user: SessionUser | null;
@@ -62,8 +62,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ]);
       setUser(sess.authenticated ? sess.user : null);
       setRuntimeMode(sess.runtimeMode);
-    } catch {
-      setUser(null);
+    } catch (err) {
+      // Hanya bersihkan sesi bila server tegas mengembalikan 401 (hindari logout palsu saat error jaringan)
+      if (err instanceof ApiError && err.status === 401) {
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }

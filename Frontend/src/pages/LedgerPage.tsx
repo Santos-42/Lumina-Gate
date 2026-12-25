@@ -6,7 +6,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { LedgerEntry } from '@shared/policy-engine/types';
-import { formatIDR, shortHash } from '@shared/policy-engine/router';
+import { formatIDR, formatJakartaIsoDate, shortHash } from '@shared/policy-engine/router';
 import { AppShell } from '@/components/layout/AppShell';
 import { LuminaGateLoader } from '@/components/ui/LuminaGateLoader';
 import { LedgerSkeleton } from '@/components/ui/Skeletons';
@@ -39,6 +39,7 @@ export default function LedgerPage() {
   const [eventFilter, setEventFilter] = useState('all');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedRowNo, setSelectedRowNo] = useState<number | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [exporting, setExporting] = useState<'none' | 'json' | 'csv'>('none');
@@ -46,7 +47,13 @@ export default function LedgerPage() {
   const loadData = useCallback(async () => {
     setLoadError('');
     try {
-      const res = await api.getLedger(attrFilter, eventFilter);
+      const res = await api.getLedger({
+        attr: attrFilter,
+        event: eventFilter,
+        fromDate,
+        toDate,
+        q: searchQuery,
+      });
       setData(res);
       setSelectedRowNo((prev) => {
         if (prev && res.entries.some((e) => e.rowNo === prev)) return prev;
@@ -57,7 +64,7 @@ export default function LedgerPage() {
     } finally {
       setLoading(false);
     }
-  }, [attrFilter, eventFilter]);
+  }, [attrFilter, eventFilter, fromDate, toDate, searchQuery]);
 
   useEffect(() => {
     void loadData();
@@ -83,7 +90,13 @@ export default function LedgerPage() {
     }
     setExporting(format);
     try {
-      const filename = await api.downloadLedgerExport(format);
+      const filename = await api.downloadLedgerExport(format, {
+        attr: attrFilter,
+        event: eventFilter,
+        fromDate,
+        toDate,
+        q: searchQuery,
+      });
       showToast(`Berhasil mengunduh ${filename} (sanitasi CSV aktif).`, 'ok');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Ekspor gagal.', 'error');
@@ -93,7 +106,7 @@ export default function LedgerPage() {
   }
 
   const visibleEntries = (data?.entries ?? []).filter((row) => {
-    const day = row.createdAtIso.slice(0, 10);
+    const day = formatJakartaIsoDate(row.createdAtIso);
     if (fromDate && day < fromDate) return false;
     if (toDate && day > toDate) return false;
     return true;
@@ -247,9 +260,21 @@ export default function LedgerPage() {
                   className="px-2.5 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-mono text-mono-sm"
                 />
               </label>
+
+              <label className="inline-flex items-center gap-2 text-body-sm">
+                <span className="sr-only">Cari peristiwa ledger</span>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari aksi / alasan / hash..."
+                  aria-label="Cari aksi, alasan, atau hash"
+                  className="w-48 sm:w-56 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-sm"
+                />
+              </label>
             </div>
             <span className="font-mono text-mono-sm text-secondary">
-              CHAIN HEAD: {shortHash(data.chainHead)} ({data.totalCount} ENTRI / {data.totalAuditedDecisions} TOTAL)
+              WIB · HEAD: {shortHash(data.chainHead)} ({visibleEntries.length}/{data.totalCount} ENTRI)
             </span>
           </div>
 

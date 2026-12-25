@@ -55,6 +55,11 @@ export interface ProductRecord {
   avgDailySales: number;
 }
 
+export interface CatalogProduct extends ProductRecord {
+  supplierName: string;
+  supplierCode: string;
+}
+
 export interface SupplierRecord {
   id: string;
   code: string;
@@ -155,6 +160,7 @@ export interface CustomerConsent {
   sourceAndValidity: string;
   expiresAtIso: string | null;
   updatedAtLabel: string;
+  redactedAt?: string | null;
 }
 
 export interface ConsentCounts {

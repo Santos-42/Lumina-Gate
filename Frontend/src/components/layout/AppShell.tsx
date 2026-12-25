@@ -23,7 +23,7 @@ import { LuminaGateLoader } from '@/components/ui/LuminaGateLoader';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { api } from '@/lib/api';
+import { api, type HealthResponse } from '@/lib/api';
 
 interface AppShellProps {
   children: ReactNode;
@@ -47,6 +47,22 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'none' | 'reset' | 'kill-on' | 'kill-off'>('none');
   const [actionBusy, setActionBusy] = useState(false);
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getHealth()
+      .then((res) => {
+        if (active) setHealth(res);
+      })
+      .catch(() => {
+        if (active) setHealth(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const isOwner = user?.role === 'Owner';
   const storeName = user?.storeName ?? summary?.storeName ?? 'Toko Sumber Pangan Jaya';
@@ -203,13 +219,32 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
       </div>
 
       <div className="flex flex-col gap-2.5 pt-4 border-t border-outline-variant">
-        <div className="flex items-center justify-between px-1 gap-2">
-          <span className="font-mono text-[11px] text-secondary truncate">
-            {summary?.modelName ?? 'Muse Ember'} · {summary?.modelStatus ?? 'OK'}
-          </span>
-          <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant shrink-0">
-            {runtimeMode === 'cloudflare-d1' ? 'D1 EDGE' : 'LOKAL'}
-          </span>
+        <div className="flex flex-col gap-1.5 px-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[11px] text-secondary truncate">
+              {health
+                ? health.llm_key_configured
+                  ? `LLM Aktif · ${health.llm_model.split('/').pop() ?? 'LLM'}`
+                  : 'Parser Deterministik'
+                : 'Memeriksa status...'}
+            </span>
+            <span
+              className={`font-mono text-[10px] px-2 py-0.5 rounded shrink-0 ${
+                health
+                  ? health.db_ok
+                    ? 'bg-tier-1-container text-on-tier-1-container'
+                    : 'bg-tier-3-container text-on-tier-3-container'
+                  : 'bg-surface-container-low text-on-surface-variant'
+              }`}
+            >
+              {health ? (health.db_ok ? 'DB OK' : 'DB OFF') : runtimeMode === 'cloudflare-d1' ? 'D1 EDGE' : 'LOKAL'}
+            </span>
+          </div>
+          {health?.simulation !== false ? (
+            <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-tier-2-container/70 text-on-tier-2-container w-fit">
+              Mode Simulasi
+            </span>
+          ) : null}
         </div>
 
         <button
@@ -340,6 +375,9 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
             <span className="font-label text-label-md text-on-surface truncate">{activeNavLabel}</span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
+            <span className="font-mono text-[10px] px-2.5 py-1 rounded-full bg-tier-2-container/75 text-on-tier-2-container border border-tier-2/20">
+              Mode Simulasi
+            </span>
             <span className="font-mono text-[11px] px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant tabular-nums">
               {summary?.activeVersion ?? 'v3'} · {summary?.gateLatencyP50 ?? 14} ms p50
             </span>

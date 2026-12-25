@@ -39,6 +39,12 @@ export default function IntentStudioPage() {
   const [draft, setDraft] = useState<DraftIntentState | null>(null);
   const [parsing, setParsing] = useState(false);
   const [activating, setActivating] = useState(false);
+  const [ttlManuallyEdited, setTtlManuallyEdited] = useState(false);
+  const [compileSource, setCompileSource] = useState<{
+    llmUsed: boolean;
+    modelId?: string;
+    latencyMs?: number;
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     setLoadError('');
@@ -56,6 +62,8 @@ export default function IntentStudioPage() {
         conflicts: [],
         warnings: [],
       });
+      setTtlManuallyEdited(false);
+      setCompileSource(null);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Gagal memuat aturan Intent Studio.');
     } finally {
@@ -77,9 +85,17 @@ export default function IntentStudioPage() {
       const res = await api.compileIntent({
         ruleText: draft.ruleText,
         manualThresholdIdr: manualThreshold,
-        manualTtlHours: overrideTtl ?? draft.ttlHours,
+        ...(ttlManuallyEdited || overrideTtl !== undefined
+          ? { manualTtlHours: overrideTtl ?? draft.ttlHours }
+          : {}),
       });
       const c = res.compiled;
+      const usedLlm = Boolean(res.llmUsed);
+      setCompileSource({
+        llmUsed: usedLlm,
+        modelId: res.llmMeta?.modelId,
+        latencyMs: res.llmMeta?.latencyMs,
+      });
       setDraft((prev) =>
         prev
           ? {
@@ -94,8 +110,9 @@ export default function IntentStudioPage() {
           : prev
       );
       if (!useManualThreshold) {
+        const sourceLabel = usedLlm ? 'LLM Gerbang A' : 'Parser deterministik';
         showToast(
-          `Parser deterministik mengekstrak: ambang ${formatIDR(c.maxPoTier2Idr)}, stok < ${c.minStockTrigger} unit.`,
+          `${sourceLabel} mengekstrak: ambang ${formatIDR(c.maxPoTier2Idr)}, stok < ${c.minStockTrigger} unit, TTL ${c.tier3TtlHours} jam.`,
           c.conflicts.length > 0 ? 'warn' : 'ok'
         );
       }
@@ -194,7 +211,23 @@ export default function IntentStudioPage() {
                   <h2 className="font-title text-title-md text-on-surface">
                     01 · Aturan Bahasa Alami
                   </h2>
-                  <span className="font-mono text-mono-sm text-secondary">Muse Ember 1.1</span>
+                  {compileSource ? (
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] ${
+                        compileSource.llmUsed
+                          ? 'bg-primary/10 text-primary'
+                          : 'bg-surface-container-low text-on-surface-variant border border-outline-variant'
+                      }`}
+                    >
+                      {compileSource.llmUsed
+                        ? `LLM Gerbang A${compileSource.latencyMs !== undefined ? ` · ${compileSource.latencyMs} ms` : ''}`
+                        : 'Parser Deterministik'}
+                    </span>
+                  ) : (
+                    <span className="font-mono text-mono-sm text-secondary">
+                      Belum Dikompilasi
+                    </span>
+                  )}
                 </div>
                 <label className="sr-only" htmlFor="gr-intent-rule-text">
                   Teks aturan bisnis
@@ -203,7 +236,10 @@ export default function IntentStudioPage() {
                   id="gr-intent-rule-text"
                   rows={4}
                   value={draft.ruleText}
-                  onChange={(e) => setDraft({ ...draft, ruleText: e.target.value })}
+                  onChange={(e) => {
+                    setDraft({ ...draft, ruleText: e.target.value });
+                    setTtlManuallyEdited(false);
+                  }}
                   className="w-full p-3.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -329,6 +365,7 @@ export default function IntentStudioPage() {
                       value={draft.ttlHours}
                       onChange={(e) => {
                         const val = Math.max(1, Math.min(168, parseInt(e.target.value, 10) || 24));
+                        setTtlManuallyEdited(true);
                         setDraft({ ...draft, ttlHours: val });
                       }}
                       className="px-3 py-2 rounded border border-outline-variant bg-surface-container-lowest font-mono text-mono-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary"

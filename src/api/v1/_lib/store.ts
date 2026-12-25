@@ -146,6 +146,7 @@ export interface EdgeStore {
   getTelemetry(): Promise<TelemetrySnapshot>;
   logLlmCall(entry: LlmCallLog): Promise<void>;
   getProducts(): Promise<ProductRecord[]>;
+  updateProductStock(productId: string, stockQty: number): Promise<ProductRecord | null>;
   getSuppliers(): Promise<SupplierRecord[]>;
   getOpenTickets(): Promise<CustomerTicketRecord[]>;
   getPublicSummary(): Promise<PublicSummary>;
@@ -582,6 +583,17 @@ export class MemoryEdgeStore implements EdgeStore {
     return this.state.products.map((p) => ({ ...p }));
   }
 
+  async updateProductStock(productId: string, stockQty: number): Promise<ProductRecord | null> {
+    await this.ensureInit();
+    const idx = this.state.products.findIndex((p) => p.id === productId);
+    if (idx === -1) return null;
+    const existing = this.state.products[idx];
+    if (!existing) return null;
+    const updated: ProductRecord = { ...existing, stockQty };
+    this.state.products[idx] = updated;
+    return { ...updated };
+  }
+
   async getSuppliers(): Promise<SupplierRecord[]> {
     await this.ensureInit();
     return this.state.suppliers.map((s) => ({ ...s }));
@@ -983,6 +995,7 @@ interface D1ConsentRow {
   source_and_validity: string;
   expires_at: string | null;
   updated_at_label: string;
+  redacted_at?: string | null;
 }
 
 interface D1LedgerRow {
@@ -1700,6 +1713,31 @@ class D1EdgeStore implements EdgeStore {
     }));
   }
 
+  async updateProductStock(productId: string, stockQty: number): Promise<ProductRecord | null> {
+    const res = await this.db
+      .prepare('UPDATE products SET stock_qty = ? WHERE id = ?')
+      .bind(stockQty, productId)
+      .run();
+    const changes = Number((res as { meta?: { changes?: number } }).meta?.changes ?? 0);
+    if (changes !== 1) return null;
+    const row = await this.db
+      .prepare('SELECT * FROM products WHERE id = ? LIMIT 1')
+      .bind(productId)
+      .first<D1ProductRow>();
+    if (!row) return null;
+    return {
+      id: row.id,
+      sku: row.sku,
+      name: row.name,
+      stockQty: row.stock_qty,
+      minStock: row.min_stock,
+      supplierCostIdr: row.supplier_cost_idr,
+      sellingPriceIdr: row.selling_price_idr,
+      supplierId: row.supplier_id,
+      avgDailySales: row.avg_daily_sales,
+    };
+  }
+
   async getSuppliers(): Promise<SupplierRecord[]> {
     const { results } = await this.db
       .prepare('SELECT * FROM suppliers ORDER BY id ASC')
@@ -1811,6 +1849,7 @@ class D1EdgeStore implements EdgeStore {
       sourceAndValidity: r.source_and_validity,
       expiresAtIso: r.expires_at,
       updatedAtLabel: r.updated_at_label,
+      redactedAt: r.redacted_at ?? null,
     }));
     return { items, counts: computeConsentCounts(items) };
   }
@@ -1828,6 +1867,7 @@ class D1EdgeStore implements EdgeStore {
       sourceAndValidity: r.source_and_validity,
       expiresAtIso: r.expires_at,
       updatedAtLabel: r.updated_at_label,
+      redactedAt: r.redacted_at ?? null,
     };
   }
 
@@ -1835,14 +1875,15 @@ class D1EdgeStore implements EdgeStore {
     const normalizedId = consent.id.trim().toUpperCase();
     await this.db
       .prepare(
-        `INSERT INTO customer_consents (id, promo_status, transactional_status, source_and_validity, expires_at, updated_at_label)
-         VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO customer_consents (id, promo_status, transactional_status, source_and_validity, expires_at, updated_at_label, redacted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            promo_status = excluded.promo_status,
            transactional_status = excluded.transactional_status,
            source_and_validity = excluded.source_and_validity,
            expires_at = excluded.expires_at,
-           updated_at_label = excluded.updated_at_label`
+           updated_at_label = excluded.updated_at_label,
+           redacted_at = excluded.redacted_at`
       )
       .bind(
         normalizedId,
@@ -1850,7 +1891,8 @@ class D1EdgeStore implements EdgeStore {
         consent.transactionalStatus,
         consent.sourceAndValidity,
         consent.expiresAtIso,
-        consent.updatedAtLabel
+        consent.updatedAtLabel,
+        consent.redactedAt ?? null
       )
       .run();
     return { ...consent, id: normalizedId };
