@@ -1,4 +1,5 @@
 import type {
+  CatalogProduct,
   ConsentCounts,
   CustomerConsent,
   InboxItem,
@@ -7,6 +8,7 @@ import type {
   LedgerVerifyResult,
   ParsedRuleResult,
   PolicyVersion,
+  ProductRecord,
   PublicSummary,
   RuntimeMode,
   SessionUser,
@@ -44,7 +46,20 @@ async function requestJson<T>(
       credentials: 'include',
     });
     const text = await res.text();
-    const data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    let data: Record<string, unknown> = {};
+    if (text) {
+      try {
+        data = JSON.parse(text) as Record<string, unknown>;
+      } catch {
+        throw new ApiError(
+          res.status,
+          'NON_JSON_RESPONSE',
+          res.ok
+            ? 'Respons server bukan format JSON yang valid.'
+            : `Permintaan gagal dengan status ${res.status}.`
+        );
+      }
+    }
     if (!res.ok) {
       const errObj = data.error as { code?: string; message?: string } | undefined;
       throw new ApiError(
@@ -104,6 +119,23 @@ export interface InboxListResponse {
   };
 }
 
+export interface HealthResponse {
+  ok: true;
+  service: string;
+  simulation: boolean;
+  db_ok: boolean;
+  llm_model: string;
+  llm_key_configured: boolean;
+}
+
+export interface LedgerFilterParams {
+  attr?: string;
+  event?: string;
+  fromDate?: string;
+  toDate?: string;
+  q?: string;
+}
+
 export interface LedgerListResponse {
   ok: true;
   entries: LedgerEntry[];
@@ -114,7 +146,19 @@ export interface LedgerListResponse {
   lastChainVerifiedAt: string;
 }
 
+function buildLedgerQuery(filters: LedgerFilterParams = {}): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.attr && filters.attr !== 'all') params.set('attr', filters.attr);
+  if (filters.event && filters.event !== 'all') params.set('event', filters.event);
+  if (filters.fromDate) params.set('fromDate', filters.fromDate);
+  if (filters.toDate) params.set('toDate', filters.toDate);
+  if (filters.q?.trim()) params.set('q', filters.q.trim());
+  return params;
+}
+
 export const api = {
+  getHealth: () => requestJson<HealthResponse>('/api/health'),
+
   getSession: () => requestJson<SessionResponse>('/api/v1/auth/session'),
 
   login: (payload: { email: string; password: string } | { demoRole: UserRole }) =>
@@ -168,7 +212,19 @@ export const api = {
     manualThresholdIdr?: number | null;
     manualTtlHours?: number | null;
   }) =>
-    requestJson<{ ok: true; compiled: ParsedRuleResult }>('/api/v1/intents/compile', {
+    requestJson<{
+      ok: true;
+      compiled: ParsedRuleResult;
+      llmUsed?: boolean;
+      llmMeta?: {
+        modelId: string;
+        promptVersion: string;
+        latencyMs: number;
+        retryCount: number;
+        tokensIn: number;
+        tokensOut: number;
+      };
+    }>('/api/v1/intents/compile', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -304,10 +360,28 @@ export const api = {
       }),
     }),
 
-  getLedger: (attr = 'all', event = 'all') =>
-    requestJson<LedgerListResponse>(
-      `/api/v1/ledger?attr=${encodeURIComponent(attr)}&event=${encodeURIComponent(event)}`
-    ),
+  getCatalogProducts: () =>
+    requestJson<{ ok: true; products: CatalogProduct[] }>('/api/v1/catalog/products'),
+
+  updateProductStock: (productId: string, stockQty: number) =>
+    requestJson<{
+      ok: true;
+      product: ProductRecord;
+      ledgerRowNo: number;
+      message: string;
+    }>(`/api/v1/catalog/products/${encodeURIComponent(productId)}/stock`, {
+      method: 'PATCH',
+      body: JSON.stringify({ stockQty }),
+    }),
+
+  getLedger: (filtersOrAttr: LedgerFilterParams | string = 'all', event = 'all') => {
+    const filters: LedgerFilterParams =
+      typeof filtersOrAttr === 'string'
+        ? { attr: filtersOrAttr, event }
+        : filtersOrAttr;
+    const qs = buildLedgerQuery(filters).toString();
+    return requestJson<LedgerListResponse>(`/api/v1/ledger${qs ? `?${qs}` : ''}`);
+  },
 
   verifyLedger: () =>
     requestJson<{
@@ -316,10 +390,15 @@ export const api = {
       message: string;
     }>('/api/v1/ledger/verify', { method: 'POST' }),
 
-  downloadLedgerExport: async (format: 'json' | 'csv'): Promise<string> => {
+  downloadLedgerExport: async (
+    format: 'json' | 'csv',
+    filters: LedgerFilterParams = {}
+  ): Promise<string> => {
     beginProgress();
     try {
-      const res = await fetch(`/api/v1/ledger/export?format=${format}`, {
+      const params = buildLedgerQuery(filters);
+      params.set('format', format);
+      const res = await fetch(`/api/v1/ledger/export?${params.toString()}`, {
         credentials: 'include',
       });
       if (!res.ok) {

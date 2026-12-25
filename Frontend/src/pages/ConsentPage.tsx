@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Ban, Loader2, RotateCcw } from 'lucide-react';
 import type { ConsentCounts, ConsentStatus, CustomerConsent } from '@shared/policy-engine/types';
 import { AppShell } from '@/components/layout/AppShell';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { ConsentSkeleton } from '@/components/ui/Skeletons';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -41,6 +42,8 @@ export default function ConsentPage() {
   const [optOutId, setOptOutId] = useState('#PLG-8842');
   const [optOutSource, setOptOutSource] = useState('Balasan Pesan (STOP)');
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [redactTarget, setRedactTarget] = useState<string | null>(null);
+  const [renewTarget, setRenewTarget] = useState<CustomerConsent | null>(null);
 
   const loadData = useCallback(async () => {
     setLoadError('');
@@ -72,11 +75,13 @@ export default function ConsentPage() {
     }
   }
 
-  async function handleRedact(customerId: string) {
-    if (!window.confirm(`Jalankan redaksi-poros UU PDP untuk ${customerId}? PII akan diganti token mati.`)) return;
+  async function handleConfirmRedact() {
+    if (!redactTarget) return;
+    const customerId = redactTarget;
     setBusyKey(`redact:${customerId}`);
     try {
       const res = await api.redactCustomer(customerId);
+      setRedactTarget(null);
       showToast(`Redaksi UU PDP untuk ${customerId} tercatat di Ledger #${res.ledgerRowNo}.`, 'ok');
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
@@ -86,10 +91,11 @@ export default function ConsentPage() {
     }
   }
 
-  async function handleRenew(customerId: string) {
+  async function handleRenew(customerId: string, reconsentEvidence?: string) {
     setBusyKey(`renew:${customerId}`);
     try {
-      const res = await api.renewConsent(customerId);
+      const res = await api.renewConsent(customerId, reconsentEvidence);
+      setRenewTarget(null);
       showToast(res.message, 'ok');
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
@@ -215,68 +221,103 @@ export default function ConsentPage() {
                           </td>
                         </tr>
                       ) : (
-                        filtered.map((row) => (
-                          <tr key={row.id}>
-                            <td className="px-4 py-3 font-mono font-medium text-on-surface whitespace-nowrap">
-                              {row.id}
-                            </td>
-                            <td className="px-4 py-3">{promoPill(row.promoStatus)}</td>
-                            <td className="px-4 py-3">
-                              <span className="px-2.5 py-0.5 rounded-full bg-tier-1-container text-on-tier-1-container font-label text-label-sm">
-                                {row.transactionalStatus === 'aktif' ? 'Aktif' : 'Nonaktif'}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-on-surface-variant whitespace-nowrap">
-                              {row.sourceAndValidity}
-                            </td>
-                            <td className="px-4 py-3 text-right whitespace-nowrap">
-                              {row.promoStatus === 'aktif' ? (
-                                <button
-                                  type="button"
-                                  disabled={busyKey !== null}
-                                  onClick={() =>
-                                    void handleRevoke(row.id, 'Tindakan Manual Admin', `revoke:${row.id}`)
-                                  }
-                                  className="min-h-[34px] px-3 py-1 rounded-full border border-tier-3/40 text-tier-3 hover:bg-tier-3 hover:text-on-tier-3 font-label text-label-sm transition-colors"
+                        filtered.map((row) => {
+                          const isRedacted = Boolean(
+                            row.redactedAt || row.sourceAndValidity.startsWith('[REDACTED-')
+                          );
+                          return (
+                            <tr key={row.id} className={isRedacted ? 'bg-surface-container-low/60' : ''}>
+                              <td className="px-4 py-3 font-mono font-medium text-on-surface whitespace-nowrap">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span>{row.id}</span>
+                                  {isRedacted ? (
+                                    <span className="px-2 py-0.5 rounded-full bg-obsidian text-on-obsidian font-label text-[10px]">
+                                      Direduksi UU PDP
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3">{promoPill(row.promoStatus)}</td>
+                              <td className="px-4 py-3">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${
+                                    row.transactionalStatus === 'aktif'
+                                      ? 'bg-tier-1-container text-on-tier-1-container'
+                                      : 'bg-surface-container text-on-surface-variant'
+                                  }`}
                                 >
-                                  Cabut Izin
-                                </button>
-                              ) : row.promoStatus === 'opt-out' ? (
-                                <span className="font-mono text-mono-sm text-outline">Tercabut</span>
-                              ) : row.promoStatus === 'kedaluwarsa' ? (
-                                <button
-                                  type="button"
-                                  disabled={busyKey !== null}
-                                  onClick={() => void handleRenew(row.id)}
-                                  className="min-h-[34px] px-3 py-1 rounded-full border border-primary/40 text-primary hover:bg-primary hover:text-on-primary font-label text-label-sm transition-colors"
-                                >
-                                  Minta Ulang
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={busyKey !== null}
-                                  onClick={() =>
-                                    void handleRevoke(row.id, 'Catat Opt-out Awal', `revoke:${row.id}`)
-                                  }
-                                  className="min-h-[34px] px-3 py-1 rounded-full border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container font-label text-label-sm transition-colors"
-                                >
-                                  Catat Opt-out
-                                </button>
-                              )}
-                              {isOwner ? (
-                                <button
-                                  type="button"
-                                  disabled={busyKey !== null}
-                                  onClick={() => void handleRedact(row.id)}
-                                  className="ml-2 min-h-[34px] px-3 py-1 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container font-label text-label-sm transition-colors"
-                                >
-                                  Redaksi UU PDP
-                                </button>
-                              ) : null}
-                            </td>
-                          </tr>
-                        ))
+                                  {row.transactionalStatus === 'aktif' ? 'Aktif' : 'Nonaktif'}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-on-surface-variant whitespace-nowrap">
+                                {row.sourceAndValidity}
+                              </td>
+                              <td className="px-4 py-3 text-right whitespace-nowrap">
+                                {row.promoStatus === 'aktif' ? (
+                                  <button
+                                    type="button"
+                                    disabled={busyKey !== null}
+                                    onClick={() =>
+                                      void handleRevoke(row.id, 'Tindakan Manual Admin', `revoke:${row.id}`)
+                                    }
+                                    className="min-h-[34px] px-3 py-1 rounded-full border border-tier-3/40 text-tier-3 hover:bg-tier-3 hover:text-on-tier-3 font-label text-label-sm transition-colors"
+                                  >
+                                    Cabut Izin
+                                  </button>
+                                ) : row.promoStatus === 'opt-out' ? (
+                                  <button
+                                    type="button"
+                                    disabled={!isOwner || busyKey !== null}
+                                    title={isOwner ? 'Aktifkan ulang dengan bukti re-consent tertulis' : 'Khusus Owner'}
+                                    onClick={() => setRenewTarget(row)}
+                                    className={`min-h-[34px] px-3 py-1 rounded-full border font-label text-label-sm transition-colors ${
+                                      isOwner
+                                        ? 'border-primary/40 text-primary hover:bg-primary hover:text-on-primary'
+                                        : 'border-outline-variant text-outline'
+                                    }`}
+                                  >
+                                    {isOwner ? 'Aktifkan Ulang' : 'Tercabut (Owner)'}
+                                  </button>
+                                ) : row.promoStatus === 'kedaluwarsa' ? (
+                                  <button
+                                    type="button"
+                                    disabled={!isOwner || busyKey !== null}
+                                    title={isOwner ? 'Perbarui masa berlaku izin promosi' : 'Khusus Owner'}
+                                    onClick={() => void handleRenew(row.id)}
+                                    className={`min-h-[34px] px-3 py-1 rounded-full border font-label text-label-sm transition-colors ${
+                                      isOwner
+                                        ? 'border-primary/40 text-primary hover:bg-primary hover:text-on-primary'
+                                        : 'border-outline-variant text-outline'
+                                    }`}
+                                  >
+                                    {isOwner ? 'Minta Ulang' : 'Khusus Owner'}
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={busyKey !== null}
+                                    onClick={() =>
+                                      void handleRevoke(row.id, 'Catat Opt-out Awal', `revoke:${row.id}`)
+                                    }
+                                    className="min-h-[34px] px-3 py-1 rounded-full border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container font-label text-label-sm transition-colors"
+                                  >
+                                    Catat Opt-out
+                                  </button>
+                                )}
+                                {isOwner && !isRedacted ? (
+                                  <button
+                                    type="button"
+                                    disabled={busyKey !== null}
+                                    onClick={() => setRedactTarget(row.id)}
+                                    className="ml-2 min-h-[34px] px-3 py-1 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container font-label text-label-sm transition-colors"
+                                  >
+                                    Redaksi UU PDP
+                                  </button>
+                                ) : null}
+                              </td>
+                            </tr>
+                          );
+                        })
                       )}
                     </tbody>
                   </table>
@@ -373,6 +414,37 @@ export default function ConsentPage() {
           </div>
         </>
       )}
+
+      <ConfirmModal
+        open={Boolean(redactTarget)}
+        title={`Redaksi-Poros UU PDP (${redactTarget ?? ''})`}
+        body="Data pribadi internal pelanggan akan diganti token mati permanen tanpa merusak rantai hash Scope Ledger. Status promosi & transaksional dinonaktifkan."
+        danger
+        busy={busyKey === `redact:${redactTarget}`}
+        confirmText="Jalankan Redaksi UU PDP"
+        onCancel={() => setRedactTarget(null)}
+        onConfirm={() => void handleConfirmRedact()}
+      />
+
+      <ConfirmModal
+        open={Boolean(renewTarget)}
+        title={`Aktifkan Ulang Izin Promosi (${renewTarget?.id ?? ''})`}
+        body="Pelanggan ini sebelumnya berstatus opt-out. Masukkan referensi bukti re-consent tertulis (minimal 8 karakter) agar perubahan dapat dicatat sah ke Scope Ledger."
+        inputLabel="Bukti Re-consent Pelanggan (min. 8 karakter)"
+        inputPlaceholder="Contoh: Form WhatsApp Opt-in 25 Des 2026"
+        inputRequired
+        busy={busyKey === `renew:${renewTarget?.id}`}
+        confirmText="Aktifkan & Catat Ledger"
+        onCancel={() => setRenewTarget(null)}
+        onConfirm={(evidence) => {
+          if (!renewTarget) return;
+          if (evidence.trim().length < 8) {
+            showToast('Bukti re-consent minimal 8 karakter wajib diisi.', 'warn');
+            return;
+          }
+          void handleRenew(renewTarget.id, evidence.trim());
+        }}
+      />
     </AppShell>
   );
 }

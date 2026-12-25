@@ -41,6 +41,17 @@ export function formatJakartaDate(input: Date | string = new Date()): string {
   }).format(date);
 }
 
+export function formatJakartaIsoDate(input: Date | string = new Date()): string {
+  const date = typeof input === 'string' ? new Date(input) : input;
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: JAKARTA_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
 export function formatJakartaDateTime(input: Date | string = new Date()): string {
   return `${formatJakartaDate(input)}, ${formatWibTime(input)}`;
 }

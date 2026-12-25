@@ -170,7 +170,7 @@ export default function ObservabilitasPage() {
               </span>
             </div>
             <p className="font-body text-body-sm text-on-surface-variant -mt-2">
-              Proporsi pengamatan prototipe — bukan target literatur.
+              Proporsi pengamatan prototipe, bukan target literatur.
             </p>
 
             <div className="flex flex-col gap-4">

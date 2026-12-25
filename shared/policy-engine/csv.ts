@@ -12,15 +12,21 @@ export function sanitizeCsvCell(value: unknown): string {
 }
 
 export const LEDGER_CSV_HEADERS = [
-  'rowNo',
-  'timeWib',
-  'attribution',
-  'eventType',
-  'action',
-  'verdict',
-  'prevHash',
-  'entryHash',
-  'hmacSignature',
+  'row_no',
+  'timestamp',
+  'event_type',
+  'actor',
+  'detail_title',
+  'rule_version_id',
+  'tier',
+  'decision',
+  'reason',
+  'amount_idr',
+  'model_id',
+  'prompt_version',
+  'prev_hash',
+  'entry_hash',
+  'hmac_signature',
 ] as const;
 
 export function serializeLedgerCsv(entries: LedgerEntry[]): string {
@@ -28,11 +34,17 @@ export function serializeLedgerCsv(entries: LedgerEntry[]): string {
   const dataLines = entries.map((entry) =>
     [
       sanitizeCsvCell(entry.rowNo),
-      sanitizeCsvCell(entry.timeWib),
-      sanitizeCsvCell(entry.attribution),
+      sanitizeCsvCell(entry.timeWib || entry.createdAtIso),
       sanitizeCsvCell(entry.eventType),
-      sanitizeCsvCell(entry.action),
-      sanitizeCsvCell(entry.verdict),
+      sanitizeCsvCell(entry.attribution),
+      sanitizeCsvCell(entry.detailTitle || entry.action),
+      sanitizeCsvCell(entry.ruleVersionId ?? String(entry.meta?.rule_version ?? '')),
+      sanitizeCsvCell(entry.tier ?? ''),
+      sanitizeCsvCell(entry.decision ?? entry.verdict),
+      sanitizeCsvCell(entry.reason ?? ''),
+      sanitizeCsvCell(entry.amountIdr ?? ''),
+      sanitizeCsvCell(entry.modelId ?? String(entry.meta?.model ?? '')),
+      sanitizeCsvCell(entry.promptVersion ?? String(entry.meta?.prompt_version ?? '')),
       sanitizeCsvCell(entry.prevHash),
       sanitizeCsvCell(entry.entryHash),
       sanitizeCsvCell(entry.hmacSignature),

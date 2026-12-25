@@ -1,6 +1,6 @@
 # Panduan Deploy Cloudflare Worker + D1 + KV
 
-Aplikasi **Lumina Gate (GuardRail SME)** berjalan penuh di infrastruktur edge Cloudflare:
+Aplikasi **Lumina Gate** berjalan penuh di infrastruktur edge Cloudflare:
 
 - **Cloudflare Workers (Hono)** — satu Worker, entrypoint `src/app.ts`, endpoint `GET/POST/PATCH /api/v1/*`, fallback static assets.
 - **Worker Static Assets** — UI React+Vite dibangun oleh `@cloudflare/vite-plugin`: aset klien di `Frontend/dist/client`, bundle Worker + `wrangler.json` hasil build di `Frontend/dist/lumina_gate`.

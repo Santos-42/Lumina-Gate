@@ -2,6 +2,7 @@ import { serializeLedgerCsv } from '../../../../shared/policy-engine/csv';
 import { requireOwner } from '../_lib/auth';
 import { getStore, type EdgeStore } from '../_lib/store';
 import type { PagesContext } from '../_lib/types';
+import { applyLedgerFilters, parseLedgerQueryFilters } from './index';
 
 export async function handleExportLedger(
   request: Request,
@@ -13,14 +14,15 @@ export async function handleExportLedger(
 
   const url = new URL(request.url);
   const format = (url.searchParams.get('format') ?? 'json').toLowerCase();
+  const filters = parseLedgerQueryFilters(url);
 
   const [ledgerData, system, { active, history }, telemetry] = await Promise.all([
-    store.getLedgerEntries(),
+    store.getLedgerEntries({ attr: filters.attr, event: filters.event }),
     store.getSystemState(),
     store.getPolicies(),
     store.getTelemetry(),
   ]);
-  const ascending = [...ledgerData.entries].reverse();
+  const ascending = applyLedgerFilters([...ledgerData.entries].reverse(), filters);
 
   if (format === 'csv') {
     const csv = serializeLedgerCsv(ascending);
@@ -56,6 +58,7 @@ export async function handleExportLedger(
       store: system.storeName,
       exported_at: new Date().toISOString(),
       exported_by: { role: auth.session.user.role, name: auth.session.user.name },
+      applied_filters: filters,
       rule_version: active.version,
       active_thresholds: thresholds,
       policy_versions: {
@@ -83,7 +86,8 @@ export async function handleExportLedger(
       prompt_versions: promptVersions,
       chain_head_sha256: ledgerData.chainHead,
       signature_algorithm: 'HMAC-SHA256',
-      total_entries_in_chain: ascending.length,
+      total_entries_in_chain: ledgerData.totalCount,
+      exported_entry_count: ascending.length,
       total_audited_decisions: telemetry.total,
       entries: ascending,
     },
