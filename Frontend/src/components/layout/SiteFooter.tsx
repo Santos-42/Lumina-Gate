@@ -127,16 +127,17 @@ export function SiteFooter() {
   const [activeDocKey, setActiveDocKey] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState<'none' | UserRole>('none');
 
-  const chainHead = summary?.chainHead ?? '';
-  const isFrozen = Boolean(summary?.killSwitchActive || summary?.autoPaused);
+  const chainHeadShort = summary?.chainHeadShort ?? '';
+  const isFrozen = summary?.operationalStatus ? summary.operationalStatus !== 'operasional' : false;
   const currentYear = new Date().getFullYear();
   const storeName = user?.storeName ?? summary?.storeName ?? 'Toko Sumber Pangan Jaya';
   const activeDoc = activeDocKey ? INFO_DOCS[activeDocKey] ?? null : null;
 
   async function handleCopyHead() {
-    if (!chainHead) return;
+    // Sprint 3: head penuh tidak dikirim ke client publik; salin singkatan saja.
+    if (!chainHeadShort) return;
     try {
-      await navigator.clipboard.writeText(chainHead);
+      await navigator.clipboard.writeText(chainHeadShort);
       setCopied(true);
       showToast('Hash Chain Head disalin ke papan klip.', 'info');
       window.setTimeout(() => setCopied(false), 2000);
@@ -434,9 +435,9 @@ export function SiteFooter() {
                     </div>
                     <div className="flex items-center justify-between gap-1.5">
                       <code className="font-mono text-[11px] text-white truncate">
-                        {chainHead ? shortHash(chainHead) : 'Memuat...'}
+                        {chainHeadShort ? shortHash(chainHeadShort) : 'Memuat...'}
                       </code>
-                      {chainHead ? (
+                      {chainHeadShort ? (
                         <button
                           type="button"
                           onClick={() => void handleCopyHead()}

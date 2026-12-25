@@ -1,8 +1,11 @@
-# Salin menjadi .dev.vars untuk `wrangler dev` lokal (jangan di-commit).
-LLM_API_KEY=isi_api_key_kamu_di_sini
-LLM_BASE_URL=https://openrouter.ai/api/v1
-LLM_MODEL=meta/muse-ember-1.1
-LLM_TIMEOUT_MS=15000
-LLM_REASONING=low
-LEDGER_HMAC_SECRET=ganti_dengan_string_acak_minimal_32_byte
+# Salin menjadi .dev.vars untuk dev lokal (jangan di-commit berisi secret asli).
+# Tanpa LLM_API_KEY: Gerbang A memakai parser deterministik (llmUsed:false),
+# Gerbang B mengembalikan 503 LLM_NOT_CONFIGURED. Itu perilaku yang benar.
+APP_ENV=development
 ALLOW_DEMO_LOGIN=true
+# LLM_API_KEY=
+# LLM_BASE_URL=https://openrouter.ai/api/v1
+# LLM_MODEL=meta/muse-ember-1.1
+# LLM_TIMEOUT_MS=15000
+# LLM_REASONING=low
+# LEDGER_HMAC_SECRET= (dev lokal boleh kosong -> fallback demo; produksi WAJIB diisi)

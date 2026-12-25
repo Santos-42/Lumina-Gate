@@ -53,7 +53,9 @@ export async function dispatchApiRequest(
     if (path === '/api/v1/auth/session' && method === 'GET') return handleSession(request, store);
 
     // Public summary
-    if (path === '/api/v1/public/summary' && method === 'GET') return handlePublicSummary(store);
+    if (path === '/api/v1/public/summary' && method === 'GET') {
+      return handlePublicSummary(request, store);
+    }
 
     // Operational Agent (Gate B)
     if (path === '/api/v1/agent/run' && method === 'POST') return handleAgentRun(request, store, env);

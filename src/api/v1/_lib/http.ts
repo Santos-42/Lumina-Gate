@@ -101,7 +101,8 @@ export async function readJsonBody<T>(
   }
   try {
     const text = await request.text();
-    if (text.length > maxBytes) {
+    const byteLength = new TextEncoder().encode(text).byteLength;
+    if (byteLength > maxBytes) {
       return {
         ok: false,
         response: errorResponse(413, 'PAYLOAD_TOO_LARGE', 'Ukuran payload melebihi batas aman 64 KB.'),

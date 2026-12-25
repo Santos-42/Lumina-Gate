@@ -305,11 +305,9 @@ export interface PublicSummary {
   maxPoTier2Idr: number;
   requirePromoConsent: boolean;
   readStockEnabled: boolean;
-  killSwitchActive: boolean;
-  autoPaused: boolean;
-  consecutiveBlocks: number;
-  maxConsecutiveBlocks: number;
-  passedChecks: number;
+  /** Hanya dikirim ke sesi terautentikasi; client publik tidak menerima status operasional. */
+  operationalStatus?: 'operasional' | 'beku' | 'auto_pause';
+  passedChecks?: number;
   totalChecks: number;
   gateLatencyP50: number;
   tier1Pct: number;
@@ -317,11 +315,20 @@ export interface PublicSummary {
   pendingTier2: number;
   pendingTier3: number;
   heroTasks: HeroTaskPreview[];
-  chainHead: string;
+  /** Hanya singkatan head (12 char pertama) untuk tampilan publik; head penuh khusus Owner via ledger API. */
+  chainHeadShort: string;
   chainValid: boolean;
-  ledgerCount: number;
-  lastBlockedLabel: string;
+  /** Hanya dikirim ke sesi terautentikasi. */
+  lastBlockedLabel?: string;
   serverTimeWib: string;
+  // Legacy fields dipertahankan opsional agar komponen lama yang sudah terpasang
+  // tidak pecah; server tidak lagi mengisinya untuk client unauthenticated.
+  killSwitchActive?: boolean;
+  autoPaused?: boolean;
+  consecutiveBlocks?: number;
+  maxConsecutiveBlocks?: number;
+  chainHead?: string;
+  ledgerCount?: number;
 }
 
 export interface ApiErrorBody {

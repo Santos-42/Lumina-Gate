@@ -31,10 +31,22 @@ export async function handleOpenInboxItem(
     );
   }
 
+  if (auth.session.user.role !== 'Owner') {
+    // Sprint 3: Staf pada item non-Tier 3 tidak menandai review; kembalikan
+    // state aktual agar UI tidak menganggap kartu Tier 3 telah dibuka.
+    return jsonResponse({
+      ok: true,
+      id: itemId,
+      reviewOpenedAtIso: item.reviewOpenedAtIso ?? null,
+      reviewRecorded: false,
+    });
+  }
+
   const nowIso = new Date().toISOString();
-  if (auth.session.user.role === 'Owner') {
-    await store.markReviewOpened(itemId, nowIso);
-    await store.appendLedger({
+  const committed = await store.commitReviewOpened({
+    id: itemId,
+    atIso: nowIso,
+    ledger: {
       attribution: 'Owner',
       attrCode: 'owner',
       eventType: 'pre_action_check',
@@ -43,10 +55,18 @@ export async function handleOpenInboxItem(
       verdict: 'Dibuka',
       verdictTone: 'primary',
       diff: { removed: 'review_opened_at: null', added: `review_opened_at: ${nowIso}` },
-    });
+      actionId: itemId,
+      decision: 'REVIEW_OPENED',
+    },
+  });
+  if (!committed) {
+    return jsonResponse(
+      { ok: false, error: { code: 'ITEM_NOT_FOUND', message: 'Item tidak ditemukan.' } },
+      404
+    );
   }
 
-  return jsonResponse({ ok: true, id: itemId, reviewOpenedAtIso: nowIso });
+  return jsonResponse({ ok: true, id: itemId, reviewOpenedAtIso: nowIso, reviewRecorded: true });
 }
 
 export async function onRequestPost(context: PagesContext<{ id: string }>): Promise<Response> {

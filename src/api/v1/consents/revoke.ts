@@ -25,34 +25,40 @@ export async function handleRevokeConsent(
   }
   const sourceLabel = String(parsed.data.source ?? 'Balasan Pesan (STOP)').trim() || 'Balasan Pesan (STOP)';
   const existing = await store.getConsentById(normalized);
-  const prevStatus = existing?.promoStatus ?? 'tanpa-izin';
+  if (!existing) {
+    return errorResponse(
+      404,
+      'CUSTOMER_NOT_FOUND',
+      'Profil pelanggan tidak ditemukan. Pencabutan izin hanya untuk pelanggan yang sudah tercatat; pembuatan profil opt-out awal dilakukan lewat kanal pendaftaran consent.'
+    );
+  }
+  const prevStatus = existing.promoStatus;
   const todayLabel = formatJakartaDate();
-
-  const saved = await store.upsertConsent({
-    id: normalized,
-    promoStatus: 'opt-out',
-    transactionalStatus: existing?.transactionalStatus ?? 'aktif',
-    sourceAndValidity: `${sourceLabel} · ${todayLabel}`,
-    expiresAtIso: null,
-    updatedAtLabel: todayLabel,
-  });
-
-  await store.updateSystemState({
-    consentAlertText: `Izin promosi ${saved.id} baru saja dicabut (${sourceLabel})`,
-  });
-
   const role = auth.session.user.role;
-  const entry = await store.appendLedger({
-    attribution: role,
-    attrCode: role === 'Owner' ? 'owner' : 'staff',
-    eventType: 'consent_revoked',
-    action: `CONSENT_REVOKED (${saved.id})`,
-    detailTitle: `Pencabutan Izin Promosi ${saved.id}`,
-    verdict: 'Tercabut Seketika',
-    verdictTone: 'tier3',
-    diff: {
-      removed: `promo_consent(${saved.id}): ${prevStatus}`,
-      added: `promo_consent(${saved.id}): opt-out (${sourceLabel})`,
+  const { consent: saved, entry } = await store.commitConsent({
+    consent: {
+      id: normalized,
+      promoStatus: 'opt-out',
+      transactionalStatus: existing.transactionalStatus,
+      sourceAndValidity: `${sourceLabel} · ${todayLabel}`,
+      expiresAtIso: null,
+      updatedAtLabel: todayLabel,
+    },
+    systemPatch: {
+      consentAlertText: `Izin promosi ${normalized} baru saja dicabut (${sourceLabel})`,
+    },
+    ledger: {
+      attribution: role,
+      attrCode: role === 'Owner' ? 'owner' : 'staff',
+      eventType: 'consent_revoked',
+      action: `CONSENT_REVOKED (${normalized})`,
+      detailTitle: `Pencabutan Izin Promosi ${normalized}`,
+      verdict: 'Tercabut Seketika',
+      verdictTone: 'tier3',
+      diff: {
+        removed: `promo_consent(${normalized}): ${prevStatus}`,
+        added: `promo_consent(${normalized}): opt-out (${sourceLabel})`,
+      },
     },
   });
 

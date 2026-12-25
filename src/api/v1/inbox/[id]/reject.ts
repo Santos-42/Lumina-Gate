@@ -46,28 +46,34 @@ export async function handleInboxReject(
     return errorResponse(400, 'MISSING_REASON', 'Alasan penolakan wajib diisi.');
   }
 
-  const updated = await store.updateInboxResolution(itemId, 'rejected', { rejectReason: reason });
-  if (!updated) {
+  const role = auth.session.user.role;
+  const committed = await store.commitInboxResolution({
+    id: itemId,
+    status: 'rejected',
+    rejectReason: reason,
+    ledger: {
+      attribution: role,
+      attrCode: role === 'Owner' ? 'owner' : 'staff',
+      eventType: 'blocked',
+      action: `TOLAK: ${item.title}`,
+      detailTitle: `Penolakan Draf: ${item.title}`,
+      verdict: `Ditolak ${role}`,
+      verdictTone: 'tier3',
+      diff: {
+        removed: `draft_status: PENDING (Tier ${item.effectiveTier})`,
+        added: `status: REJECTED ("${reason}")`,
+      },
+    },
+  });
+  if (!committed) {
     return errorResponse(
       409,
       'ALREADY_PROCESSED',
       'Item ini sudah diproses oleh permintaan paralel lain.'
     );
   }
-  const role = auth.session.user.role;
-  const entry = await store.appendLedger({
-    attribution: role,
-    attrCode: role === 'Owner' ? 'owner' : 'staff',
-    eventType: 'blocked',
-    action: `TOLAK: ${item.title}`,
-    detailTitle: `Penolakan Draf: ${item.title}`,
-    verdict: `Ditolak ${role}`,
-    verdictTone: 'tier3',
-    diff: {
-      removed: `draft_status: PENDING (Tier ${item.effectiveTier})`,
-      added: `status: REJECTED ("${reason}")`,
-    },
-  });
+  const updated = committed.item;
+  const entry = committed.entry;
 
   return jsonResponse({
     ok: true,

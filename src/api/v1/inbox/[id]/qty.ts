@@ -133,36 +133,41 @@ export async function handleInboxQty(
       ? new Date(Date.now() + active.tier3TtlHours * 60 * 60 * 1000).toISOString()
       : null;
 
-  const updated = await store.updateInboxQty(itemId, nextQty, expiresAtIso);
-  if (!updated || updated.kind !== 'po') {
+  const escalatedToTier3 = previousTier === 2 && nextTier === 3;
+  const committed = await store.commitInboxQty({
+    id: itemId,
+    qty: nextQty,
+    expiresAtIso,
+    expectedStatus: 'pending',
+    ledger: {
+      attribution: auth.session.user.role,
+      attrCode: auth.session.user.role === 'Owner' ? 'owner' : 'staff',
+      eventType: 'pre_action_check',
+      action: `EDIT_QTY (${item.id}) - ${item.title}`,
+      detailTitle: `Edit Jumlah Unit ${item.sku ?? item.id}`,
+      verdict: escalatedToTier3 ? 'Tier 3 (Eskalasi)' : `Tier ${nextTier} Diperbarui`,
+      verdictTone: escalatedToTier3 ? 'tier3' : 'tier2',
+      diff: {
+        removed: `qty_${item.unitLabel}: ${item.qty} (${formatIDR(item.subtotalIdr)})`,
+        added: `qty_${item.unitLabel}: ${nextQty} (${formatIDR(nextAmount)})`,
+      },
+      meta: riskMeta,
+      actionId: item.id,
+      ruleVersionId: active.version,
+      tier: nextTier,
+      tierBefore: previousTier,
+      tierAfter: nextTier,
+      decision: 'EDITED',
+      reason: outcome.reason,
+      amountIdr: nextAmount,
+      modelId: item.modelId ?? 'meta/muse-ember-1.1',
+      promptVersion: item.promptVersion ?? 'seed-draft/v3',
+    },
+  });
+  if (!committed || committed.item.kind !== 'po') {
     return errorResponse(404, 'ITEM_NOT_FOUND', 'Item PO tidak ditemukan.');
   }
-
-  const escalatedToTier3 = previousTier === 2 && nextTier === 3;
-  await store.appendLedger({
-    attribution: auth.session.user.role,
-    attrCode: auth.session.user.role === 'Owner' ? 'owner' : 'staff',
-    eventType: 'pre_action_check',
-    action: `EDIT_QTY (${item.id}) - ${item.title}`,
-    detailTitle: `Edit Jumlah Unit ${item.sku ?? item.id}`,
-    verdict: escalatedToTier3 ? 'Tier 3 (Eskalasi)' : `Tier ${nextTier} Diperbarui`,
-    verdictTone: escalatedToTier3 ? 'tier3' : 'tier2',
-    diff: {
-      removed: `qty_${item.unitLabel}: ${item.qty} (${formatIDR(item.subtotalIdr)})`,
-      added: `qty_${item.unitLabel}: ${nextQty} (${formatIDR(nextAmount)})`,
-    },
-    meta: riskMeta,
-    actionId: item.id,
-    ruleVersionId: active.version,
-    tier: nextTier,
-    tierBefore: previousTier,
-    tierAfter: nextTier,
-    decision: 'EDITED',
-    reason: outcome.reason,
-    amountIdr: nextAmount,
-    modelId: item.modelId ?? 'meta/muse-ember-1.1',
-    promptVersion: item.promptVersion ?? 'seed-draft/v3',
-  });
+  const updated = committed.item;
 
   return jsonResponse({
     ok: true,

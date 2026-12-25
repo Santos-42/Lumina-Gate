@@ -66,8 +66,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
 
   const isOwner = user?.role === 'Owner';
   const storeName = user?.storeName ?? summary?.storeName ?? 'Toko Sumber Pangan Jaya';
-  const killSwitchActive = Boolean(summary?.killSwitchActive);
-  const autoPaused = Boolean(summary?.autoPaused);
+  const killSwitchActive = summary?.operationalStatus === 'beku';
+  const autoPaused = summary?.operationalStatus === 'auto_pause';
   const isFrozen = killSwitchActive || autoPaused;
   const pendingCount = summary?.pendingTotal ?? 0;
 
@@ -436,7 +436,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 <ShieldAlert className="w-5 h-5 text-tier-3 shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <p className="font-label text-label-md">
-                    Auto-Pause Aktif: {summary?.consecutiveBlocks ?? 3}/{summary?.maxConsecutiveBlocks ?? 3} blokir beruntun tercapai
+                    Auto-Pause Aktif: batas blokir beruntun tercapai
                   </p>
                   <p className="font-body text-body-sm">
                     Pre-Action Gate membekukan agen otomatis. Owner wajib mengakui insiden sebelum melanjutkan.

@@ -25,29 +25,30 @@ export async function handleRedactCustomer(
 
   const redactedAtIso = new Date().toISOString();
   const token = `[REDACTED-${id}]`;
-  await store.upsertConsent({
-    ...existing,
-    promoStatus: 'opt-out',
-    transactionalStatus: 'nonaktif',
-    sourceAndValidity: token,
-    expiresAtIso: null,
-    updatedAtLabel: token,
-    redactedAt: redactedAtIso,
-  });
-
-  const entry = await store.appendLedger({
-    attribution: 'Owner',
-    attrCode: 'owner',
-    eventType: 'consent_revoked',
-    action: `CUSTOMER_REDACTED (${id})`,
-    detailTitle: 'Redaksi-poros UU PDP',
-    verdict: 'PII Direduksi',
-    verdictTone: 'primary',
-    diff: {
-      removed: `pii(${id}): teridentifikasi`,
-      added: `pii(${id}): ${token} (rantai audit utuh)`,
+  const { entry } = await store.commitConsent({
+    consent: {
+      ...existing,
+      promoStatus: 'opt-out',
+      transactionalStatus: 'nonaktif',
+      sourceAndValidity: token,
+      expiresAtIso: null,
+      updatedAtLabel: token,
+      redactedAt: redactedAtIso,
     },
-    meta: { redacted: true, customer_ref: id },
+    ledger: {
+      attribution: 'Owner',
+      attrCode: 'owner',
+      eventType: 'consent_revoked',
+      action: `CUSTOMER_REDACTED (${id})`,
+      detailTitle: 'Redaksi-poros UU PDP',
+      verdict: 'PII Direduksi',
+      verdictTone: 'primary',
+      diff: {
+        removed: `pii(${id}): teridentifikasi`,
+        added: `pii(${id}): ${token} (rantai audit utuh)`,
+      },
+      meta: { redacted: true, customer_ref: id },
+    },
   });
 
   return jsonResponse({ ok: true, customerId: id, redactedAtIso, ledgerRowNo: entry.rowNo });

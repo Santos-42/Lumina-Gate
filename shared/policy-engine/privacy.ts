@@ -49,41 +49,6 @@ export function maskFreeText(text: string): MaskResult {
   return { masked: out, redactedCount, findings: Array.from(findings) };
 }
 
-export function maskObjectStrings<T>(value: T): T {
-  if (typeof value === 'string') {
-    return maskFreeText(value).masked as unknown as T;
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => maskObjectStrings(item)) as unknown as T;
-  }
-  if (value !== null && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-      if (key.endsWith('_internal')) {
-        out[key] = '[INTERNAL_REDACTED]';
-      } else {
-        out[key] = maskObjectStrings(val);
-      }
-    }
-    return out as T;
-  }
-  return value;
-}
-
-export function detectRawPii(value: unknown): { hasPii: boolean; findings: string[] } {
-  const serialized = typeof value === 'string' ? value : JSON.stringify(value ?? '');
-  const findings = new Set<string>();
-
-  if (new RegExp(EMAIL_REGEX.source, 'i').test(serialized)) findings.add('email');
-  if (new RegExp(NIK_REGEX.source).test(serialized)) findings.add('nik');
-  if (new RegExp(ID_PHONE_REGEX.source).test(serialized)) findings.add('phone');
-  if (/"[a-z0-9_]*_internal"\s*:\s*"(?!\[(?:INTERNAL_)?REDACTED)/i.test(serialized)) {
-    findings.add('internal_pii_field');
-  }
-
-  return { hasPii: findings.size > 0, findings: Array.from(findings) };
-}
-
 export function detectPromptInjection(text: string): { suspected: boolean; matched: string[] } {
   const matched = INJECTION_PATTERNS.filter((p) => p.regex.test(text)).map((p) => p.label);
   return { suspected: matched.length > 0, matched };

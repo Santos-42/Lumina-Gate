@@ -60,6 +60,19 @@ export async function handleAgentRun(
   const parsed = await readJsonBody<AgentRunBody>(request);
   if (!parsed.ok) return parsed.response;
 
+  // Sprint 3: instruction Owner tetap diperiksa. Pola injeksi eksplisit
+  // ditolak; PII pada instruction dimask sebelum keluar ke LLM.
+  const rawInstruction = typeof parsed.data.instruction === 'string' ? parsed.data.instruction : undefined;
+  const instructionInjection = rawInstruction ? detectPromptInjection(rawInstruction) : null;
+  if (instructionInjection?.suspected) {
+    return errorResponse(
+      400,
+      'PROMPT_INJECTION_SUSPECTED',
+      `Instruksi ditolak karena terdeteksi pola injeksi prompt (${instructionInjection.matched.join(', ')}).`
+    );
+  }
+  const safeInstruction = rawInstruction ? maskFreeText(rawInstruction).masked : undefined;
+
   const [system, { active }, inbox, products, suppliers, tickets] = await Promise.all([
     store.getSystemState(),
     store.getPolicies(),
@@ -146,7 +159,7 @@ export async function handleAgentRun(
   };
 
   const result = await runAgentDraft(env, {
-    instruction: parsed.data.instruction,
+    instruction: safeInstruction,
     snapshot,
     policy: {
       max_po_tier2_idr: active.maxPoTier2Idr,
@@ -597,35 +610,62 @@ async function finalizeDraft(params: {
         idempotent: true,
       };
     }
-    const created = await store.createInboxItem(itemDraft);
-    const entry = await store.appendLedger({
-      attribution: 'Agen (AI)',
-      attrCode: 'ai',
-      eventType: 'pre_action_check',
-      action: `AGENT_DRAFT_${decision} (${created.id})`,
-      detailTitle: draft.title,
-      verdict: `Tier ${outcome.tier} — ${decision}`,
-      verdictTone: outcome.tier === 3 ? 'tier3' : 'tier2',
-      diff: {
-        removed: `usulan_agen: ${draft.type} (belum dieksekusi)`,
-        added: `pre_action: ${decision} · item: ${created.id}`,
+    const draftItemId = itemDraft.id;
+    const committed = await store.commitInboxItem({
+      item: itemDraft,
+      ledger: {
+        attribution: 'Agen (AI)',
+        attrCode: 'ai',
+        eventType: 'pre_action_check',
+        action: `AGENT_DRAFT_${decision} (${draftItemId})`,
+        detailTitle: draft.title,
+        verdict: `Tier ${outcome.tier} — ${decision}`,
+        verdictTone: outcome.tier === 3 ? 'tier3' : 'tier2',
+        diff: {
+          removed: `usulan_agen: ${draft.type} (belum dieksekusi)`,
+          added: `pre_action: ${decision} · item: ${draftItemId}`,
+        },
+        meta: {
+          ...riskMeta,
+          item_id: draftItemId,
+        },
+        actionId: draftItemId,
+        ruleVersionId: active.version,
+        tier: outcome.tier,
+        tierBefore: outcome.tier,
+        tierAfter: outcome.tier,
+        decision,
+        reason,
+        amountIdr,
+        payloadMaskedJson: maskedPayload,
+        modelId,
+        promptVersion: AGENT_PROMPT_VERSION,
       },
-      meta: {
-        ...riskMeta,
-        item_id: created.id,
-      },
-      actionId: created.id,
-      ruleVersionId: active.version,
-      tier: outcome.tier,
-      tierBefore: outcome.tier,
-      tierAfter: outcome.tier,
-      decision,
-      reason,
-      amountIdr,
-      payloadMaskedJson: maskedPayload,
-      modelId,
-      promptVersion: AGENT_PROMPT_VERSION,
     });
+    if (committed.idempotent || !committed.entry) {
+      return {
+        draft,
+        decision,
+        tier: outcome.tier,
+        blockCode,
+        reason,
+        outcome,
+        issues,
+        idempotencyKey,
+        item: committed.item,
+        itemDraft,
+        explainability,
+        itemRef: {
+          id: committed.item.id,
+          status: committed.item.status,
+          effectiveTier: committed.item.effectiveTier,
+          ledgerRowNo: null,
+        },
+        idempotent: true,
+      };
+    }
+    const created = committed.item;
+    const entry = committed.entry;
     return {
       draft,
       decision,

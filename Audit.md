@@ -11,7 +11,7 @@ Lumina Gate adalah aplikasi tata kelola UMKM dengan React UI, Hono Worker, D1 st
 Build dan pengujian berjalan:
 
 - `npm run typecheck`: lolos.
-- `npm run test`: **79/79** lolos.
+- `npm run test`: **113/113** lolos (setelah Sprint 3 lokal + perbaikan review keamanan + kesiapan Cloudflare).
 - `npm run build`: lolos.
 - `wrangler deploy --dry-run --config Frontend/dist/lumina_gate/wrangler.json`: lolos sebelum upload.
 - Laporan audit produksi tanpa dev dependency: 0 advisory.
@@ -29,7 +29,13 @@ Build dan pengujian berjalan:
 - **#10 Atomicity approval/reject**: `updateInboxResolution` memakai conditional update `WHERE id = ? AND status = 'pending'` + cek `meta.changes === 1`; race paralel mengembalikan `409 ALREADY_PROCESSED`.
 - **#11 & #12 D1 store**: `updateSystemState` menyimpan `llm_errors`, `gate_latency_p50`, `gate_latency_p95`, `model_status`, `updated_at`; rolling aggregate memakai `datetime(updated_at) >= datetime(?)` dengan cutoff ISO.
 - **#13-#17 Rate-limit, Public Summary, Session KV & PII masking**: `enforceRateLimit` memprioritaskan `CF-Connecting-IP` / `userId` dengan fallback in-memory serta dipasang pada `/api/v1/agent/run` & `/api/v1/intents/compile`; `public/summary` disanitasi dari nama pelanggan/produk/order; `getSession` menjadikan D1 sumber kebenaran & `deleteSession` membersihkan KV; `draft.reasoning` & `draft_text` disaring `maskFreeText`.
-- **Sisa prasyarat deploy produksi (Sprint 3):** ganti placeholder ID D1/KV di `wrangler.jsonc`, jalankan migrasi/seed remote, set secret `LEDGER_HMAC_SECRET` & `LLM_API_KEY`, dan ubah `ALLOW_DEMO_LOGIN` menjadi `"false"`.
+**Pembaruan Sprint 3 lokal (25 Des 2026, tanpa deploy Cloudflare/API key):**
+- **#4 Canonical ledger v3:** payload JSON-encoded mencakup seluruh field tersimpan + marker `ledger-v3`, tanpa delimiter ambigu (`|`) dan membedakan `null` vs string kosong; seed SQL #139–#142 dihitung ulang dengan `created_at` tetap `2026-12-25T00:00:00.000Z`; test tamper per-field + anti-kolisi ditambahkan.
+- **#10 Atomicity:** approve/reject/qty/catalog/consent/redact/kill-switch/ack, item agen (`commitInboxItem`), pembukaan kartu Owner (`commitReviewOpened`), dan expiry Tier 3 (`expireStaleTier3`) memakai commit store (Memory rollback, D1 `db.batch()`); guard update D1 memakai `INSERT ... SELECT ... WHERE changes() = 1` dan update `system_state` dikunci pada baris ledger yang baru masuk, sehingga guard gagal tidak menyisakan ledger/counter; test D1 asli via `node:sqlite` ditambahkan; append Memory diserialisasi; D1 append retry+backoff; `updateSystemState` D1 parsial per-kolom; `createInboxItem` menangani UNIQUE idempotency.
+- **Hardening lanjutan:** rate-limit hanya mempercayai `CF-Connecting-IP` saat `APP_ENV=production` (non-produksi memakai bucket lokal tetap; spoof header tidak menambah bucket); `agent/run` menolak instruction injeksi + masking PII; `public/summary` hanya mengirim status operasional/`passedChecks`/`lastBlockedLabel` ke sesi terautentikasi (client anonim tidak menerima status kill switch/auto-pause); kill-switch deaktivasi tidak mereset auto-pause; `expire-check` Owner-only; `open` Staf non-Tier-3 mengembalikan state aktual; `consents/revoke` ID tak dikenal → 404; `ledger` menambah `filteredCount`; `readJsonBody` byte-accurate; helper mati `maskObjectStrings`/`detectRawPii` dihapus.
+- **Dependency dev (residual):** advisory Vitest/tinypool tetap ada karena upgrade ke Vitest 4.1.12 terblokir bug npm lokal `Cannot read properties of null (reading 'edgesOut')` + timeout registry; `npm audit --omit=dev` tetap 0. Target upgrade tetap Vitest `^4.1.12` (kompatibel Vite 6) saat npm/registry pulih. Produksi tanpa dev dependency tidak terdampak.
+- **Kesiapan Cloudflare (lokal, belum deploy):** ditambahkan `scripts/prepare-production-seed.mjs` (`npm run cf:seed:prod`) yang membuat Owner/policy/katalog/ledger genesis production tanpa akun/ledger demo, ditandatangani `LEDGER_HMAC_SECRET` production; `scripts/cloudflare-configure.mjs` (`npm run cf:configure -- --d1-id ... --kv-id ...`) mengganti ID placeholder dan memaksa `APP_ENV=production`/`ALLOW_DEMO_LOGIN=false`; `scripts/cloudflare-preflight.mjs` (`npm run cf:preflight`) memeriksa prasyarat lokal sebelum deploy. Panduan lengkap di `docs/DEPLOY_CLOUDFLARE.md`.
+- **Sisa prasyarat deploy produksi (hanya user/Cloudflare):** login/akun Cloudflare, create D1/KV dan berikan ID-nya, sediakan `LEDGER_HMAC_SECRET` production (sama dengan saat generate seed), kredensial Owner production, dan persetujuan eksplisit untuk migrasi remote + deploy. **LLM ditunda: `LLM_API_KEY` tidak diperlukan** pada tahap ini (Gate A deterministik, Gate B 503).
 
 ## Must fix
 

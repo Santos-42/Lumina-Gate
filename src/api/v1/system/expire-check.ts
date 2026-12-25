@@ -1,4 +1,4 @@
-import { requireAuth } from '../_lib/auth';
+import { requireOwner } from '../_lib/auth';
 import { jsonResponse } from '../_lib/http';
 import { getStore } from '../_lib/store';
 import type { PagesContext } from '../_lib/types';
@@ -8,22 +8,11 @@ export async function handleExpireCheck(
   request: Request,
   store: ReturnType<typeof getStore>
 ): Promise<Response> {
-  const auth = await requireAuth(request, store);
+  // Sprint 3: sweep TTL massal hanya Owner (cegah Staf memicu expiry massal).
+  const auth = await requireOwner(request, store);
   if (!auth.ok) return auth.response;
 
   const expired = await store.expireStaleTier3(new Date());
-  for (const id of expired) {
-    await store.appendLedger({
-      attribution: 'Sistem',
-      attrCode: 'system',
-      eventType: 'blocked',
-      action: `TIER3_EXPIRED (${id})`,
-      detailTitle: 'TTL Tier 3 Berakhir (Safe Default)',
-      verdict: 'Gugur Aman',
-      verdictTone: 'tier3',
-      diff: { removed: `item: ${id} (pending)`, added: 'status: EXPIRED_SAFE (tidak dieksekusi)' },
-    });
-  }
   return jsonResponse({ ok: true, expiredCount: expired.length, expiredIds: expired });
 }
 

@@ -642,7 +642,7 @@ export default function AuthPage() {
                         {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
                       </span>
                       <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-mono-sm text-white">
-                        {summary ? shortHash(summary.chainHead) : 'SHA-256'}
+                        {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : 'SHA-256'}
                       </span>
                     </div>
 

@@ -3,27 +3,31 @@
   "name": "lumina-gate",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-22",
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "lumina-gate-db",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_name": "lumina_gate_db",
+      "database_id": "05245ad1-e9e9-4992-9844-3e83910c1046"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "KV",
-      "id": "00000000000000000000000000000000"
+      "id": "0260b37ef9454741acb341ad7fbdb0b1"
     }
   ],
   "vars": {
     "APP_ENV": "production",
-    "ALLOW_DEMO_LOGIN": "true",
+    "ALLOW_DEMO_LOGIN": "false",
     "STORE_NAME": "Toko Sumber Pangan Jaya",
     "MODEL_NAME": "Muse Ember 1.1",
     "LLM_BASE_URL": "https://openrouter.ai/api/v1",

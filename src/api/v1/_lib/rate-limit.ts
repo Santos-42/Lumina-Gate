@@ -16,14 +16,14 @@ export function resetInMemoryRateLimitsForTest(): void {
   memoryBuckets.clear();
 }
 
-function resolveClientIp(request: Request): string {
-  // Prioritaskan CF-Connecting-IP (tidak dapat dipalsukan di edge Cloudflare).
-  const cfIp = request.headers.get('cf-connecting-ip');
-  if (cfIp?.trim()) return cfIp.trim();
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
+function resolveClientIp(request: Request, env?: Env): string {
+  // Hanya percaya CF-Connecting-IP bila aplikasi memang berjalan di produksi
+  // Cloudflare. Di dev lokal/direct request, header itu bisa dipalsukan untuk
+  // mendapat bucket rate-limit baru; semua request non-produksi berbagi bucket
+  // lokal yang stabil.
+  if (env?.APP_ENV === 'production') {
+    const cfIp = request.headers.get('cf-connecting-ip')?.trim();
+    if (cfIp) return cfIp;
   }
   return 'local';
 }
@@ -46,7 +46,7 @@ export async function enforceRateLimit(
 ): Promise<Response | null> {
   const limit = opts.limit ?? 20;
   const windowSeconds = opts.windowSeconds ?? 60;
-  const subject = opts.subjectKey?.trim() || resolveClientIp(request);
+  const subject = opts.subjectKey?.trim() || resolveClientIp(request, env);
   const nowMs = Date.now();
   const bucket = Math.floor(nowMs / (windowSeconds * 1000));
   const key = `rl:${scope}:${subject}:${bucket}`;

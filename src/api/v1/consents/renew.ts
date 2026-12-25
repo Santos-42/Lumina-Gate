@@ -42,32 +42,32 @@ export async function handleRenewConsent(
   const expiryLabel = formatJakartaDate(expiry);
   const todayLabel = formatJakartaDate(now);
 
-  const saved = await store.upsertConsent({
-    id: existing.id,
-    promoStatus: 'aktif',
-    transactionalStatus: existing.transactionalStatus,
-    sourceAndValidity: evidence
-      ? `Re-consent (${evidence.slice(0, 60)}) · s/d ${expiryLabel}`
-      : `Konfirmasi Ulang Web · s/d ${expiryLabel}`,
-    expiresAtIso: expiry.toISOString(),
-    updatedAtLabel: todayLabel,
-  });
-
-  const role = auth.session.user.role;
-  const entry = await store.appendLedger({
-    attribution: role,
-    attrCode: role === 'Owner' ? 'owner' : 'staff',
-    eventType: 'consent_renewed',
-    action: `CONSENT_RENEWED (${saved.id})`,
-    detailTitle: `Pembaruan Izin Promosi ${saved.id}`,
-    verdict: 'Izin Aktif',
-    verdictTone: 'tier1',
-    diff: {
-      removed: `promo_consent(${saved.id}): ${existing.promoStatus}`,
-      added: `promo_consent(${saved.id}): aktif (s/d ${expiryLabel})`,
+  const { consent: saved, entry } = await store.commitConsent({
+    consent: {
+      id: existing.id,
+      promoStatus: 'aktif',
+      transactionalStatus: existing.transactionalStatus,
+      sourceAndValidity: evidence
+        ? `Re-consent (${evidence.slice(0, 60)}) · s/d ${expiryLabel}`
+        : `Konfirmasi Ulang Web · s/d ${expiryLabel}`,
+      expiresAtIso: expiry.toISOString(),
+      updatedAtLabel: todayLabel,
     },
-    meta: {
-      reconsent_evidence_recorded: evidence.length >= 8,
+    ledger: {
+      attribution: auth.session.user.role,
+      attrCode: auth.session.user.role === 'Owner' ? 'owner' : 'staff',
+      eventType: 'consent_renewed',
+      action: `CONSENT_RENEWED (${existing.id})`,
+      detailTitle: `Pembaruan Izin Promosi ${existing.id}`,
+      verdict: 'Izin Aktif',
+      verdictTone: 'tier1',
+      diff: {
+        removed: `promo_consent(${existing.id}): ${existing.promoStatus}`,
+        added: `promo_consent(${existing.id}): aktif (s/d ${expiryLabel})`,
+      },
+      meta: {
+        reconsent_evidence_recorded: evidence.length >= 8,
+      },
     },
   });
 

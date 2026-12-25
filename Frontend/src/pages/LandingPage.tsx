@@ -138,7 +138,7 @@ export default function LandingPage() {
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-center justify-between py-1.5 border-b border-obsidian-border gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      {summary?.killSwitchActive ? (
+                      {summary?.operationalStatus === 'beku' ? (
                         <Ban className="w-4 h-4 text-error-container shrink-0" aria-hidden="true" />
                       ) : (
                         <CheckCircle2 className="w-4 h-4 text-secondary-container shrink-0" aria-hidden="true" />
@@ -147,8 +147,8 @@ export default function LandingPage() {
                         Kill Switch Nonaktif
                       </span>
                     </div>
-                    <span className={`font-mono text-mono-sm ${summary?.killSwitchActive ? 'text-error-container' : 'text-on-obsidian-muted'}`}>
-                      {summary?.killSwitchActive ? 'BEKU' : 'LOLOS'}
+                    <span className={`font-mono text-mono-sm ${summary?.operationalStatus === 'beku' ? 'text-error-container' : 'text-on-obsidian-muted'}`}>
+                      {summary?.operationalStatus === 'beku' ? 'BEKU' : 'LOLOS'}
                     </span>
                   </div>
 
@@ -182,7 +182,13 @@ export default function LandingPage() {
                       </span>
                     </div>
                     <span className="font-mono text-mono-sm px-2 py-0.5 rounded-full bg-tier-3-container text-on-tier-3-container shrink-0 tabular-nums">
-                      {summary ? `${summary.consecutiveBlocks}/${summary.maxConsecutiveBlocks}` : '1/3'}
+                      {!summary?.operationalStatus
+                        ? '0/3'
+                        : summary.operationalStatus === 'operasional'
+                          ? '0/3'
+                          : summary.operationalStatus === 'beku'
+                            ? 'BEKU'
+                            : 'PAUSE'}
                     </span>
                   </div>
                 </div>
@@ -317,7 +323,7 @@ export default function LandingPage() {
                 <div className="py-2 flex justify-between gap-2">
                   <span className="text-on-obsidian-muted">HEAD Terbaru</span>
                   <span className="text-secondary-container">
-                    {summary ? shortHash(summary.chainHead) : '-'}
+                    {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : '-'}
                   </span>
                 </div>
                 <div className="py-2 flex justify-between items-center gap-2">

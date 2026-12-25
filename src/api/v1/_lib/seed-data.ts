@@ -174,17 +174,28 @@ export async function buildSeedLedger(hmacSecret: string, now = new Date()): Pro
     const entryHash = await computeEntryHash({
       rowNo: base.rowNo,
       timeWib: base.timeWib,
+      createdAtIso: base.createdAtIso,
       attribution: base.attribution,
+      attrCode: base.attrCode,
       eventType: base.eventType,
       action: base.action,
       detailTitle: base.detailTitle,
       verdict: base.verdict,
+      verdictTone: base.verdictTone,
       decision: base.decision ?? null,
       reason: base.reason ?? null,
       amountIdr: base.amountIdr ?? null,
       prevHash,
       diff: base.diff,
       meta: base.meta,
+      actionId: base.actionId ?? null,
+      ruleVersionId: base.ruleVersionId ?? null,
+      tier: base.tier ?? null,
+      tierBefore: base.tierBefore ?? null,
+      tierAfter: base.tierAfter ?? null,
+      payloadMaskedJson: base.payloadMaskedJson ?? null,
+      modelId: base.modelId ?? null,
+      promptVersion: base.promptVersion ?? null,
     });
     const hmacSignature = await computeEntryHmac(entryHash, hmacSecret);
     built.push({ ...base, prevHash, entryHash, hmacSignature });

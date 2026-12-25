@@ -76,7 +76,9 @@ export async function handleListLedger(
   return jsonResponse({
     ok: true,
     entries,
+    // totalCount = seluruh entri rantai; filteredCount = hasil filter aktif.
     totalCount: ledgerData.totalCount,
+    filteredCount: entries.length,
     totalAuditedDecisions: telemetry.total,
     chainHead: ledgerData.chainHead,
     chainTampered: system.chainTampered,

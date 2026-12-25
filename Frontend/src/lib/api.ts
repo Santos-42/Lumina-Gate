@@ -140,6 +140,7 @@ export interface LedgerListResponse {
   ok: true;
   entries: LedgerEntry[];
   totalCount: number;
+  filteredCount?: number;
   totalAuditedDecisions: number;
   chainHead: string;
   chainTampered: boolean;
@@ -302,7 +303,7 @@ export const api = {
     }),
 
   openInbox: (id: string) =>
-    requestJson<{ ok: true; id: string; reviewOpenedAtIso: string }>(
+    requestJson<{ ok: true; id: string; reviewOpenedAtIso: string | null; reviewRecorded?: boolean }>(
       `/api/v1/inbox/${encodeURIComponent(id)}/open`,
       { method: 'POST', body: JSON.stringify({}) }
     ),

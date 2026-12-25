@@ -14,7 +14,7 @@ interface WhyLuminaSectionProps {
 export function WhyLuminaSection({ summary }: WhyLuminaSectionProps) {
   const maxPo = summary ? formatIDR(summary.maxPoTier2Idr) : 'Rp5.000.000';
   const tier1Pct = summary?.tier1Pct ?? 68;
-  const headShort = summary?.chainHead ? shortHash(summary.chainHead) : '3badc8...9b25';
+  const headShort = summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : '3badc8...9b25';
 
   return (
     <section

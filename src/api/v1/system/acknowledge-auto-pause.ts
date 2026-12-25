@@ -11,22 +11,23 @@ export async function handleAcknowledgeAutoPause(
   if (!auth.ok) return auth.response;
 
   const system = await store.getSystemState();
-  await store.updateSystemState({
-    autoPaused: false,
-    consecutiveBlocks: 0,
-  });
-
-  const entry = await store.appendLedger({
-    attribution: 'Owner',
-    attrCode: 'owner',
-    eventType: 'pre_action_check',
-    action: 'AUTO_PAUSE_ACKNOWLEDGED',
-    detailTitle: 'Pengakuan Insiden Auto-Pause',
-    verdict: 'Blokir Direset (0/3)',
-    verdictTone: 'tier1',
-    diff: {
-      removed: `consecutive_blocks: ${system.consecutiveBlocks}/${system.maxConsecutiveBlocks} (FROZEN)`,
-      added: 'consecutive_blocks: 0/3 (ACKNOWLEDGED)',
+  const { entry } = await store.commitSystemState({
+    patch: {
+      autoPaused: false,
+      consecutiveBlocks: 0,
+    },
+    ledger: {
+      attribution: 'Owner',
+      attrCode: 'owner',
+      eventType: 'pre_action_check',
+      action: 'AUTO_PAUSE_ACKNOWLEDGED',
+      detailTitle: 'Pengakuan Insiden Auto-Pause',
+      verdict: 'Blokir Direset (0/3)',
+      verdictTone: 'tier1',
+      diff: {
+        removed: `consecutive_blocks: ${system.consecutiveBlocks}/${system.maxConsecutiveBlocks} (FROZEN)`,
+        added: 'consecutive_blocks: 0/3 (ACKNOWLEDGED)',
+      },
     },
   });
 

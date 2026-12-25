@@ -53,61 +53,78 @@ export async function hmacSha256Hex(message: string, secret: string): Promise<st
   return bytesToHex(new Uint8Array(sig));
 }
 
-export function canonicalizeLedgerPayload(entry: {
+export const LEDGER_CANONICAL_VERSION = 'ledger-v3';
+
+export type CanonicalLedgerEntryInput = {
   rowNo: number;
   timeWib: string;
+  createdAtIso?: string | null;
   attribution: string;
+  attrCode?: string | null;
   eventType: string;
   action: string;
   detailTitle?: string | null;
   verdict: string;
+  verdictTone?: string | null;
   decision?: string | null;
   reason?: string | null;
   amountIdr?: number | null;
   prevHash: string;
   diff: LedgerDiff;
   meta: Record<string, string | number | boolean>;
-}): string {
-  const sortedMetaKeys = Object.keys(entry.meta).sort();
-  const canonicalMeta: Record<string, string | number | boolean> = {};
-  for (const k of sortedMetaKeys) {
-    const val = entry.meta[k];
-    if (val !== undefined) {
-      canonicalMeta[k] = val;
-    }
-  }
-  return [
-    entry.rowNo,
-    entry.timeWib,
-    entry.attribution,
-    entry.eventType,
-    entry.action,
-    entry.detailTitle ?? '',
-    entry.verdict,
-    entry.decision ?? '',
-    entry.reason ?? '',
-    entry.amountIdr !== undefined && entry.amountIdr !== null ? String(entry.amountIdr) : '',
-    entry.prevHash,
-    JSON.stringify({ removed: entry.diff.removed, added: entry.diff.added }),
-    JSON.stringify(canonicalMeta),
-  ].join('|');
+  actionId?: string | null;
+  ruleVersionId?: string | null;
+  tier?: number | null;
+  tierBefore?: number | null;
+  tierAfter?: number | null;
+  payloadMaskedJson?: string | null;
+  modelId?: string | null;
+  promptVersion?: string | null;
+};
+
+function canonicalNullable(value: string | number | null | undefined): string | number | null {
+  // Database stores absent optional fields as NULL; undefined is the same
+  // absence. An empty string is a distinct stored value and must stay distinct.
+  return value === undefined ? null : value;
 }
 
-export async function computeEntryHash(entry: {
-  rowNo: number;
-  timeWib: string;
-  attribution: string;
-  eventType: string;
-  action: string;
-  detailTitle?: string | null;
-  verdict: string;
-  decision?: string | null;
-  reason?: string | null;
-  amountIdr?: number | null;
-  prevHash: string;
-  diff: LedgerDiff;
-  meta: Record<string, string | number | boolean>;
-}): Promise<string> {
+export function canonicalizeLedgerPayload(entry: CanonicalLedgerEntryInput): string {
+  const canonicalMeta = Object.keys(entry.meta)
+    .sort()
+    .filter((key) => entry.meta[key] !== undefined)
+    .map((key) => [key, entry.meta[key]]);
+  // JSON encoding removes delimiter ambiguity: strings can contain ',', '|',
+  // quotes, and newlines without shifting into neighbouring fields.
+  return JSON.stringify([
+    LEDGER_CANONICAL_VERSION,
+    entry.rowNo,
+    canonicalNullable(entry.timeWib),
+    canonicalNullable(entry.createdAtIso),
+    canonicalNullable(entry.attribution),
+    canonicalNullable(entry.attrCode),
+    canonicalNullable(entry.eventType),
+    canonicalNullable(entry.action),
+    canonicalNullable(entry.detailTitle),
+    canonicalNullable(entry.verdict),
+    canonicalNullable(entry.verdictTone),
+    canonicalNullable(entry.decision),
+    canonicalNullable(entry.reason),
+    canonicalNullable(entry.amountIdr),
+    canonicalNullable(entry.prevHash),
+    [entry.diff.removed, entry.diff.added],
+    canonicalMeta,
+    canonicalNullable(entry.actionId),
+    canonicalNullable(entry.ruleVersionId),
+    canonicalNullable(entry.tier),
+    canonicalNullable(entry.tierBefore),
+    canonicalNullable(entry.tierAfter),
+    canonicalNullable(entry.payloadMaskedJson),
+    canonicalNullable(entry.modelId),
+    canonicalNullable(entry.promptVersion),
+  ]);
+}
+
+export async function computeEntryHash(entry: CanonicalLedgerEntryInput): Promise<string> {
   return sha256Hex(canonicalizeLedgerPayload(entry));
 }
 

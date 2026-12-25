@@ -60,33 +60,37 @@ export async function handleUpdateCatalogProductStock(
     return errorResponse(404, 'PRODUCT_NOT_FOUND', 'Produk katalog tidak ditemukan.');
   }
 
-  const updated = await store.updateProductStock(productId, num);
-  if (!updated) {
+  const committed = await store.commitProductStock({
+    productId,
+    stockQty: num,
+    ledger: {
+      attribution: 'Owner',
+      attrCode: 'owner',
+      eventType: 'pre_action_check',
+      action: `STOCK_SIMULATION_UPDATED (${prev.sku})`,
+      detailTitle: `Ubah Stok Simulasi: ${prev.name}`,
+      verdict: 'Stok Diperbarui',
+      verdictTone: 'primary',
+      diff: {
+        removed: `stock_qty(${prev.sku}): ${prev.stockQty}`,
+        added: `stock_qty(${prev.sku}): ${num} (min ${prev.minStock})`,
+      },
+      meta: {
+        simulation: true,
+        sku: prev.sku,
+        stock_before: prev.stockQty,
+        stock_after: num,
+      },
+      actionId: prev.id,
+      decision: 'STOCK_UPDATED',
+      reason: `Simulasi stok ${prev.name} diubah dari ${prev.stockQty} menjadi ${num} unit.`,
+    },
+  });
+  if (!committed) {
     return errorResponse(404, 'PRODUCT_NOT_FOUND', 'Produk katalog tidak ditemukan.');
   }
-
-  const entry = await store.appendLedger({
-    attribution: 'Owner',
-    attrCode: 'owner',
-    eventType: 'pre_action_check',
-    action: `STOCK_SIMULATION_UPDATED (${updated.sku})`,
-    detailTitle: `Ubah Stok Simulasi: ${updated.name}`,
-    verdict: 'Stok Diperbarui',
-    verdictTone: 'primary',
-    diff: {
-      removed: `stock_qty(${updated.sku}): ${prev.stockQty}`,
-      added: `stock_qty(${updated.sku}): ${updated.stockQty} (min ${updated.minStock})`,
-    },
-    meta: {
-      simulation: true,
-      sku: updated.sku,
-      stock_before: prev.stockQty,
-      stock_after: updated.stockQty,
-    },
-    actionId: updated.id,
-    decision: 'STOCK_UPDATED',
-    reason: `Simulasi stok ${updated.name} diubah dari ${prev.stockQty} menjadi ${updated.stockQty} unit.`,
-  });
+  const updated = committed.product;
+  const entry = committed.entry;
 
   return jsonResponse({
     ok: true,

@@ -19,6 +19,7 @@ import type {
   GaieScoringConfig,
   HeroTaskPreview,
   InboxItem,
+  InboxStatus,
   LastTier1Action,
   LedgerAttrCode,
   LedgerDiff,
@@ -100,6 +101,57 @@ export interface CreateUserInput {
   passwordHash: string;
 }
 
+export interface CommitInboxResolutionInput {
+  id: string;
+  status: 'approved' | 'rejected';
+  messageText?: string;
+  rejectReason?: string;
+  ledger: AppendLedgerInput;
+  systemPatch?: Partial<SystemState>;
+}
+
+export interface CommitInboxQtyInput {
+  id: string;
+  qty: number;
+  expiresAtIso?: string | null;
+  expectedStatus?: InboxStatus;
+  ledger: AppendLedgerInput;
+}
+
+export interface CommitProductStockInput {
+  productId: string;
+  stockQty: number;
+  ledger: AppendLedgerInput;
+}
+
+export interface CommitConsentInput {
+  consent: CustomerConsent;
+  ledger: AppendLedgerInput;
+  systemPatch?: Partial<SystemState>;
+}
+
+export interface CommitSystemStateInput {
+  patch: Partial<SystemState>;
+  ledger: AppendLedgerInput;
+}
+
+export interface CommitInboxItemInput {
+  item: InboxItem;
+  ledger: AppendLedgerInput;
+}
+
+export interface CommitInboxItemResult {
+  item: InboxItem;
+  entry: LedgerEntry | null;
+  idempotent: boolean;
+}
+
+export interface CommitReviewOpenedInput {
+  id: string;
+  atIso: string;
+  ledger: AppendLedgerInput;
+}
+
 export interface EdgeStore {
   readonly mode: RuntimeMode;
   readonly hmacSecret: string;
@@ -122,6 +174,7 @@ export interface EdgeStore {
   getInboxItemById(id: string): Promise<InboxItem | null>;
   getInboxItemByIdempotencyKey(key: string): Promise<InboxItem | null>;
   createInboxItem(item: InboxItem): Promise<InboxItem>;
+  commitInboxItem(input: CommitInboxItemInput): Promise<CommitInboxItemResult>;
   getSupplierRollingAggregate(supplier: string | null | undefined, windowDays: number, excludeId?: string): Promise<number>;
   updateInboxQty(id: string, qty: number, expiresAtIso?: string | null): Promise<InboxItem | null>;
   updateInboxResolution(
@@ -130,6 +183,9 @@ export interface EdgeStore {
     opts?: { messageText?: string; rejectReason?: string }
   ): Promise<InboxItem | null>;
   markReviewOpened(id: string, atIso: string): Promise<void>;
+  commitReviewOpened(
+    input: CommitReviewOpenedInput
+  ): Promise<{ item: InboxItem; entry: LedgerEntry } | null>;
   expireStaleTier3(now: Date): Promise<string[]>;
 
   getConsents(): Promise<{ items: CustomerConsent[]; counts: ConsentCounts }>;
@@ -141,6 +197,21 @@ export interface EdgeStore {
     event?: string;
   }): Promise<{ entries: LedgerEntry[]; totalCount: number; chainHead: string }>;
   appendLedger(input: AppendLedgerInput): Promise<LedgerEntry>;
+  commitInboxResolution(
+    input: CommitInboxResolutionInput
+  ): Promise<{ item: InboxItem; entry: LedgerEntry } | null>;
+  commitInboxQty(
+    input: CommitInboxQtyInput
+  ): Promise<{ item: InboxItem; entry: LedgerEntry } | null>;
+  commitProductStock(
+    input: CommitProductStockInput
+  ): Promise<{ product: ProductRecord; entry: LedgerEntry } | null>;
+  commitConsent(
+    input: CommitConsentInput
+  ): Promise<{ consent: CustomerConsent; entry: LedgerEntry }>;
+  commitSystemState(
+    input: CommitSystemStateInput
+  ): Promise<{ system: SystemState; entry: LedgerEntry }>;
   verifyLedger(): Promise<LedgerVerifyResult>;
 
   getTelemetry(): Promise<TelemetrySnapshot>;
@@ -152,6 +223,203 @@ export interface EdgeStore {
   getPublicSummary(): Promise<PublicSummary>;
   resetDemo(): Promise<void>;
 }
+
+interface PreparedLedgerEntry {
+  entry: LedgerEntry;
+  meta: Record<string, string | number | boolean>;
+}
+
+function resolveLedgerMetaAndFields(
+  input: AppendLedgerInput,
+  activeVersion: string,
+  modelName: string
+): {
+  meta: Record<string, string | number | boolean>;
+  actionId: string | null;
+  ruleVersionId: string | null;
+  payloadMaskedJson: string;
+  modelId: string;
+  promptVersion: string | null;
+} {
+  const meta: Record<string, string | number | boolean> = {
+    model:
+      typeof input.meta?.model_id === 'string'
+        ? input.meta.model_id
+        : modelName.toLowerCase().replace(/\s+/g, '-'),
+    rule_version: activeVersion,
+    prompt_version:
+      typeof input.meta?.prompt_version === 'string' ? input.meta.prompt_version : 'n/a',
+    ...(input.meta ?? {}),
+  };
+  return {
+    meta,
+    actionId: input.actionId ?? (typeof meta.item_id === 'string' ? meta.item_id : null),
+    ruleVersionId: input.ruleVersionId ?? activeVersion,
+    payloadMaskedJson: input.payloadMaskedJson ?? JSON.stringify(input.diff),
+    modelId:
+      input.modelId ??
+      (typeof meta.model_id === 'string' ? meta.model_id : String(meta.model ?? '')),
+    promptVersion:
+      input.promptVersion ??
+      (typeof meta.prompt_version === 'string' ? meta.prompt_version : null),
+  };
+}
+
+async function buildPreparedLedgerEntry(
+  input: AppendLedgerInput,
+  hmacSecret: string,
+  previous: { rowNo: number; entryHash: string } | null,
+  activeVersion: string,
+  modelName: string,
+  now = new Date()
+): Promise<PreparedLedgerEntry> {
+  const rowNo = previous ? previous.rowNo + 1 : 139;
+  const prevHash = previous ? previous.entryHash : GENESIS_HASH;
+  const timeWib = input.timeWib ?? formatWibTime(now);
+  const createdAtIso = now.toISOString();
+  const resolved = resolveLedgerMetaAndFields(input, activeVersion, modelName);
+  const entryHash = await computeEntryHash({
+    rowNo,
+    timeWib,
+    createdAtIso,
+    attribution: input.attribution,
+    attrCode: input.attrCode,
+    eventType: input.eventType,
+    action: input.action,
+    detailTitle: input.detailTitle,
+    verdict: input.verdict,
+    verdictTone: input.verdictTone,
+    decision: input.decision ?? null,
+    reason: input.reason ?? null,
+    amountIdr: input.amountIdr ?? null,
+    prevHash,
+    diff: input.diff,
+    meta: resolved.meta,
+    actionId: resolved.actionId,
+    ruleVersionId: resolved.ruleVersionId,
+    tier: input.tier ?? null,
+    tierBefore: input.tierBefore ?? null,
+    tierAfter: input.tierAfter ?? null,
+    payloadMaskedJson: resolved.payloadMaskedJson,
+    modelId: resolved.modelId,
+    promptVersion: resolved.promptVersion,
+  });
+  const hmacSignature = await computeEntryHmac(entryHash, hmacSecret);
+  return {
+    meta: resolved.meta,
+    entry: {
+      rowNo,
+      timeWib,
+      createdAtIso,
+      attribution: input.attribution,
+      attrCode: input.attrCode,
+      eventType: input.eventType,
+      action: input.action,
+      detailTitle: input.detailTitle,
+      verdict: input.verdict,
+      verdictTone: input.verdictTone,
+      diff: { ...input.diff },
+      meta: resolved.meta,
+      prevHash,
+      entryHash,
+      hmacSignature,
+      actionId: resolved.actionId,
+      ruleVersionId: resolved.ruleVersionId,
+      tier: input.tier ?? null,
+      tierBefore: input.tierBefore ?? null,
+      tierAfter: input.tierAfter ?? null,
+      decision: input.decision ?? null,
+      reason: input.reason ?? null,
+      amountIdr: input.amountIdr ?? null,
+      payloadMaskedJson: resolved.payloadMaskedJson,
+      modelId: resolved.modelId,
+      promptVersion: resolved.promptVersion,
+    },
+  };
+}
+
+function cloneLedgerEntry(entry: LedgerEntry): LedgerEntry {
+  return { ...entry, diff: { ...entry.diff }, meta: { ...entry.meta } };
+}
+
+const TIER3_EXPIRED_REASON = 'TTL Tier 3 berakhir (safe default).';
+
+function buildTier3ExpiredLedgerInput(id: string): AppendLedgerInput {
+  return {
+    attribution: 'Sistem',
+    attrCode: 'system',
+    eventType: 'blocked',
+    action: `TIER3_EXPIRED (${id})`,
+    detailTitle: 'TTL Tier 3 Berakhir (Safe Default)',
+    verdict: 'Gugur Aman',
+    verdictTone: 'tier3',
+    diff: { removed: `item: ${id} (pending)`, added: 'status: EXPIRED_SAFE (tidak dieksekusi)' },
+    actionId: id,
+    decision: 'EXPIRED_SAFE',
+    reason: TIER3_EXPIRED_REASON,
+  };
+}
+
+const LEDGER_INSERT_SQL = `
+  INSERT INTO ledger_entries (
+    row_no, time_wib, created_at, attribution, attr_code, event_type,
+    action, detail_title, verdict, verdict_tone, diff_json, meta_json,
+    action_id, rule_version_id, tier, tier_before, tier_after, decision,
+    reason, amount_idr, payload_masked_json, model_id, prompt_version,
+    prev_hash, entry_hash, hmac_signature
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`;
+
+// Guarded INSERT: only writes when the immediately preceding guarded UPDATE
+// changed exactly one row. If the guard missed (already processed/missing row),
+// SQLite changes() is 0 and no ledger row is inserted.
+const LEDGER_INSERT_GUARDED_SQL = `
+  INSERT INTO ledger_entries (
+    row_no, time_wib, created_at, attribution, attr_code, event_type,
+    action, detail_title, verdict, verdict_tone, diff_json, meta_json,
+    action_id, rule_version_id, tier, tier_before, tier_after, decision,
+    reason, amount_idr, payload_masked_json, model_id, prompt_version,
+    prev_hash, entry_hash, hmac_signature
+  ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  FROM (SELECT 1) WHERE changes() = 1
+`;
+
+function bindLedgerInsert(stmt: D1PreparedStatement, prepared: PreparedLedgerEntry): D1PreparedStatement {
+  const e = prepared.entry;
+  return stmt.bind(
+    e.rowNo,
+    e.timeWib,
+    e.createdAtIso,
+    e.attribution,
+    e.attrCode,
+    e.eventType,
+    e.action,
+    e.detailTitle,
+    e.verdict,
+    e.verdictTone,
+    JSON.stringify(e.diff),
+    JSON.stringify(prepared.meta),
+    e.actionId ?? null,
+    e.ruleVersionId ?? null,
+    e.tier ?? null,
+    e.tierBefore ?? null,
+    e.tierAfter ?? null,
+    e.decision ?? null,
+    e.reason ?? null,
+    e.amountIdr ?? null,
+    e.payloadMaskedJson ?? JSON.stringify(e.diff),
+    e.modelId ?? null,
+    e.promptVersion ?? null,
+    e.prevHash,
+    e.entryHash,
+    e.hmacSignature
+  );
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 
 function enrichInboxItem(item: InboxItem, maxPoTier2Idr: number): InboxItem {
   if (item.kind === 'po') {
@@ -332,10 +600,7 @@ function buildPublicSummarySnapshot(
     maxPoTier2Idr: active.maxPoTier2Idr,
     requirePromoConsent: active.requirePromoConsent,
     readStockEnabled: active.tools.readStock,
-    killSwitchActive: system.killSwitchActive,
-    autoPaused: system.autoPaused,
-    consecutiveBlocks: system.consecutiveBlocks,
-    maxConsecutiveBlocks: system.maxConsecutiveBlocks,
+    operationalStatus: system.killSwitchActive ? 'beku' : system.autoPaused ? 'auto_pause' : 'operasional',
     passedChecks,
     totalChecks: 5,
     gateLatencyP50: system.gateLatencyP50,
@@ -344,9 +609,8 @@ function buildPublicSummarySnapshot(
     pendingTier2,
     pendingTier3,
     heroTasks,
-    chainHead,
+    chainHeadShort: chainHead.slice(0, 12),
     chainValid: !system.chainTampered,
-    ledgerCount: ledger.length,
     lastBlockedLabel:
       system.consecutiveBlocks > 0
         ? 'Consent Gate aktif memblokir kontak tanpa izin'
@@ -377,6 +641,8 @@ export class MemoryEdgeStore implements EdgeStore {
   readonly hmacSecret: string;
   private state: MemoryState;
   private initPromise: Promise<void> | null = null;
+  private ledgerQueue: Promise<unknown> = Promise.resolve();
+  private failNextAppendForTest = false;
 
   constructor(hmacSecret: string) {
     this.hmacSecret = hmacSecret;
@@ -571,11 +837,56 @@ export class MemoryEdgeStore implements EdgeStore {
       const existing = await this.getInboxItemByIdempotencyKey(item.idempotencyKey);
       if (existing) return existing;
     }
+    if (this.state.inbox.some((x) => x.id === item.id)) {
+      throw new Error('INBOX_ITEM_ID_ALREADY_EXISTS');
+    }
     this.state.inbox.push({
       ...item,
       updatedAtIso: item.updatedAtIso ?? new Date().toISOString(),
     });
     return (await this.getInboxItemById(item.id)) ?? item;
+  }
+
+  async commitInboxItem(input: CommitInboxItemInput): Promise<CommitInboxItemResult> {
+    return this.enqueueLedger(async () => {
+      await this.ensureInit();
+      const { active } = await this.getPolicies();
+      if (input.item.idempotencyKey) {
+        const existing = this.state.inbox.find(
+          (x) => x.idempotencyKey === input.item.idempotencyKey
+        );
+        if (existing) {
+          const current = await this.getInboxItemById(existing.id);
+          return {
+            item: current ?? enrichInboxItem({ ...existing }, active.maxPoTier2Idr),
+            entry: null,
+            idempotent: true,
+          };
+        }
+      }
+      if (this.state.inbox.some((x) => x.id === input.item.id)) {
+        throw new Error('INBOX_ITEM_ID_ALREADY_EXISTS');
+      }
+      const stored: InboxItem = {
+        ...input.item,
+        updatedAtIso: input.item.updatedAtIso ?? new Date().toISOString(),
+      };
+      const idx = this.state.inbox.push(stored) - 1;
+      try {
+        const prepared = await this.appendLedgerUnlocked(input.ledger);
+        const item = await this.getInboxItemById(stored.id);
+        return {
+          item: item ?? enrichInboxItem(stored, active.maxPoTier2Idr),
+          entry: cloneLedgerEntry(prepared.entry),
+          idempotent: false,
+        };
+      } catch (err) {
+        if (this.state.inbox[idx] === stored) {
+          this.state.inbox.splice(idx, 1);
+        }
+        throw err;
+      }
+    });
   }
 
   async getProducts(): Promise<ProductRecord[]> {
@@ -708,21 +1019,65 @@ export class MemoryEdgeStore implements EdgeStore {
     }
   }
 
+  async commitReviewOpened(
+    input: CommitReviewOpenedInput
+  ): Promise<{ item: InboxItem; entry: LedgerEntry } | null> {
+    return this.enqueueLedger(async () => {
+      await this.ensureInit();
+      const { active } = await this.getPolicies();
+      const idx = this.state.inbox.findIndex((x) => x.id === input.id);
+      const previous = idx >= 0 ? this.state.inbox[idx] : undefined;
+      if (!previous) return null;
+      this.state.inbox[idx] = { ...previous, reviewOpenedAtIso: input.atIso };
+      try {
+        const prepared = await this.appendLedgerUnlocked(input.ledger);
+        const item = await this.getInboxItemById(input.id);
+        return {
+          item: item ?? enrichInboxItem(this.state.inbox[idx]!, active.maxPoTier2Idr),
+          entry: cloneLedgerEntry(prepared.entry),
+        };
+      } catch (err) {
+        this.state.inbox[idx] = previous;
+        throw err;
+      }
+    });
+  }
+
   async expireStaleTier3(now: Date): Promise<string[]> {
-    await this.ensureInit();
-    const expired: string[] = [];
-    for (let i = 0; i < this.state.inbox.length; i++) {
-      const item = this.state.inbox[i];
-      if (!item) continue;
-      const tier = item.kind === 'po' ? getEffectiveTier(item, (await this.getPolicies()).active.maxPoTier2Idr) : item.baseTier;
-      if (item.status === 'pending' && tier === 3 && item.expiresAtIso) {
-        if (new Date(item.expiresAtIso).getTime() <= now.getTime()) {
-          this.state.inbox[i] = { ...item, status: 'expired_safe', rejectReason: 'TTL Tier 3 berakhir (safe default).', updatedAtIso: new Date().toISOString() };
-          expired.push(item.id);
+    return this.enqueueLedger(async () => {
+      await this.ensureInit();
+      const { active } = await this.getPolicies();
+      const expired: string[] = [];
+      for (let i = 0; i < this.state.inbox.length; i++) {
+        const item = this.state.inbox[i];
+        if (!item) continue;
+        const tier =
+          item.kind === 'po'
+            ? getEffectiveTier(item, active.maxPoTier2Idr)
+            : item.baseTier;
+        if (
+          item.status === 'pending' &&
+          tier === 3 &&
+          item.expiresAtIso &&
+          new Date(item.expiresAtIso).getTime() <= now.getTime()
+        ) {
+          this.state.inbox[i] = {
+            ...item,
+            status: 'expired_safe',
+            rejectReason: TIER3_EXPIRED_REASON,
+            updatedAtIso: new Date().toISOString(),
+          };
+          try {
+            await this.appendLedgerUnlocked(buildTier3ExpiredLedgerInput(item.id));
+            expired.push(item.id);
+          } catch (err) {
+            this.state.inbox[i] = item;
+            throw err;
+          }
         }
       }
-    }
-    return expired;
+      return expired;
+    });
   }
 
   async getConsents(): Promise<{ items: CustomerConsent[]; counts: ConsentCounts }> {
@@ -774,78 +1129,195 @@ export class MemoryEdgeStore implements EdgeStore {
     };
   }
 
-  async appendLedger(input: AppendLedgerInput): Promise<LedgerEntry> {
-    await this.ensureInit();
-    const { active } = await this.getPolicies();
-    const prev = this.state.ledger[this.state.ledger.length - 1];
-    const rowNo = prev ? prev.rowNo + 1 : 139;
-    const prevHash = prev ? prev.entryHash : GENESIS_HASH;
-    const now = new Date();
-    const timeWib = input.timeWib ?? formatWibTime(now);
-    const meta: Record<string, string | number | boolean> = {
-      model:
-        typeof input.meta?.model_id === 'string'
-          ? input.meta.model_id
-          : this.state.system.modelName.toLowerCase().replace(/\s+/g, '-'),
-      rule_version: active.version,
-      prompt_version:
-        typeof input.meta?.prompt_version === 'string' ? input.meta.prompt_version : 'n/a',
-      ...(input.meta ?? {}),
-    };
-    const entryHash = await computeEntryHash({
-      rowNo,
-      timeWib,
-      attribution: input.attribution,
-      eventType: input.eventType,
-      action: input.action,
-      detailTitle: input.detailTitle,
-      verdict: input.verdict,
-      decision: input.decision ?? null,
-      reason: input.reason ?? null,
-      amountIdr: input.amountIdr ?? null,
-      prevHash,
-      diff: input.diff,
-      meta,
-    });
-    const hmacSignature = await computeEntryHmac(entryHash, this.hmacSecret);
-    const entry: LedgerEntry = {
-      rowNo,
-      timeWib,
-      createdAtIso: now.toISOString(),
-      attribution: input.attribution,
-      attrCode: input.attrCode,
-      eventType: input.eventType,
-      action: input.action,
-      detailTitle: input.detailTitle,
-      verdict: input.verdict,
-      verdictTone: input.verdictTone,
-      diff: { ...input.diff },
-      meta,
-      prevHash,
-      entryHash,
-      hmacSignature,
-      actionId:
-        input.actionId ??
-        (typeof meta.item_id === 'string' ? meta.item_id : null),
-      ruleVersionId: input.ruleVersionId ?? active.version,
-      tier: input.tier ?? null,
-      tierBefore: input.tierBefore ?? null,
-      tierAfter: input.tierAfter ?? null,
-      decision: input.decision ?? null,
-      reason: input.reason ?? null,
-      amountIdr: input.amountIdr ?? null,
-      payloadMaskedJson: input.payloadMaskedJson ?? JSON.stringify(input.diff),
-      modelId:
-        input.modelId ??
-        (typeof meta.model_id === 'string' ? meta.model_id : String(meta.model ?? '')),
-      promptVersion:
-        input.promptVersion ??
-        (typeof meta.prompt_version === 'string' ? meta.prompt_version : null),
-    };
-    this.state.ledger.push(entry);
-    return { ...entry, diff: { ...entry.diff }, meta: { ...entry.meta } };
+  private enqueueLedger<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.ledgerQueue.then(task, task);
+    this.ledgerQueue = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return run;
   }
 
+  private async appendLedgerUnlocked(input: AppendLedgerInput): Promise<PreparedLedgerEntry> {
+    await this.ensureInit();
+    if (this.failNextAppendForTest) {
+      this.failNextAppendForTest = false;
+      throw new Error('LEDGER_APPEND_FORCED_FAILURE');
+    }
+    const { active } = await this.getPolicies();
+    const prev = this.state.ledger[this.state.ledger.length - 1] ?? null;
+    const prepared = await buildPreparedLedgerEntry(
+      input,
+      this.hmacSecret,
+      prev ? { rowNo: prev.rowNo, entryHash: prev.entryHash } : null,
+      active.version,
+      this.state.system.modelName
+    );
+    this.state.ledger.push(prepared.entry);
+    return prepared;
+  }
+
+  async appendLedger(input: AppendLedgerInput): Promise<LedgerEntry> {
+    const prepared = await this.enqueueLedger(() => this.appendLedgerUnlocked(input));
+    return cloneLedgerEntry(prepared.entry);
+  }
+
+  async commitInboxResolution(
+    input: CommitInboxResolutionInput
+  ): Promise<{ item: InboxItem; entry: LedgerEntry } | null> {
+    return this.enqueueLedger(async () => {
+      await this.ensureInit();
+      const { active } = await this.getPolicies();
+      const idx = this.state.inbox.findIndex((x) => x.id === input.id);
+      const existing = idx >= 0 ? this.state.inbox[idx] : undefined;
+      if (!existing || existing.status !== 'pending') return null;
+
+      const previousItem = existing;
+      const previousSystem = { ...this.state.system };
+      const updated: InboxItem =
+        existing.kind === 'message'
+          ? {
+              ...existing,
+              status: input.status,
+              messageText: input.messageText?.trim() || existing.messageText,
+              rejectReason: input.rejectReason,
+              updatedAtIso: new Date().toISOString(),
+            }
+          : {
+              ...existing,
+              status: input.status,
+              rejectReason: input.rejectReason,
+              updatedAtIso: new Date().toISOString(),
+            };
+      const enriched = enrichInboxItem(updated, active.maxPoTier2Idr);
+      this.state.inbox[idx] = enriched;
+      if (input.systemPatch) {
+        this.state.system = { ...this.state.system, ...input.systemPatch };
+      }
+      try {
+        const prepared = await this.appendLedgerUnlocked(input.ledger);
+        return { item: enriched, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        this.state.inbox[idx] = previousItem;
+        this.state.system = previousSystem;
+        throw err;
+      }
+    });
+  }
+
+  async commitInboxQty(
+    input: CommitInboxQtyInput
+  ): Promise<{ item: InboxItem; entry: LedgerEntry } | null> {
+    return this.enqueueLedger(async () => {
+      await this.ensureInit();
+      const { active } = await this.getPolicies();
+      const idx = this.state.inbox.findIndex((x) => x.id === input.id);
+      const existing = idx >= 0 ? this.state.inbox[idx] : undefined;
+      if (!existing || existing.kind !== 'po') return null;
+      if (input.expectedStatus && existing.status !== input.expectedStatus) return null;
+
+      const prior = await this.getSupplierRollingAggregate(
+        existing.supplier,
+        active.aggregationWindowDays,
+        existing.id
+      );
+      const updated: InboxItem = {
+        ...existing,
+        qty: input.qty,
+        prior7DaySupplierIdr: prior,
+        subtotalIdr: input.qty * existing.unitPrice,
+        aggregatedIdr: input.qty * existing.unitPrice + prior,
+        updatedAtIso: new Date().toISOString(),
+        ...(input.expiresAtIso !== undefined
+          ? {
+              expiresAtIso: input.expiresAtIso,
+              reviewOpenedAtIso: input.expiresAtIso ? null : existing.reviewOpenedAtIso ?? null,
+            }
+          : {}),
+      };
+      const enriched = enrichInboxItem(updated, active.maxPoTier2Idr);
+      const previousItem = existing;
+      this.state.inbox[idx] = enriched;
+      try {
+        const prepared = await this.appendLedgerUnlocked(input.ledger);
+        return { item: enriched, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        this.state.inbox[idx] = previousItem;
+        throw err;
+      }
+    });
+  }
+
+  async commitProductStock(
+    input: CommitProductStockInput
+  ): Promise<{ product: ProductRecord; entry: LedgerEntry } | null> {
+    return this.enqueueLedger(async () => {
+      await this.ensureInit();
+      const idx = this.state.products.findIndex((p) => p.id === input.productId);
+      const existing = idx >= 0 ? this.state.products[idx] : undefined;
+      if (!existing) return null;
+      const previous = existing;
+      const updated: ProductRecord = { ...existing, stockQty: input.stockQty };
+      this.state.products[idx] = updated;
+      try {
+        const prepared = await this.appendLedgerUnlocked(input.ledger);
+        return { product: { ...updated }, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        this.state.products[idx] = previous;
+        throw err;
+      }
+    });
+  }
+
+  async commitConsent(
+    input: CommitConsentInput
+  ): Promise<{ consent: CustomerConsent; entry: LedgerEntry }> {
+    return this.enqueueLedger(async () => {
+      await this.ensureInit();
+      const upper = input.consent.id.trim().toUpperCase();
+      const normalized: CustomerConsent = { ...input.consent, id: upper };
+      const idx = this.state.consents.findIndex((c) => c.id.toUpperCase() === upper);
+      const previousConsent = idx >= 0 ? this.state.consents[idx] : undefined;
+      const previousSystem = { ...this.state.system };
+      if (idx >= 0) {
+        this.state.consents[idx] = normalized;
+      } else {
+        this.state.consents.unshift(normalized);
+      }
+      if (input.systemPatch) {
+        this.state.system = { ...this.state.system, ...input.systemPatch };
+      }
+      try {
+        const prepared = await this.appendLedgerUnlocked(input.ledger);
+        return { consent: { ...normalized }, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        if (previousConsent) {
+          this.state.consents[idx] = previousConsent;
+        } else {
+          this.state.consents = this.state.consents.filter((c) => c.id.toUpperCase() !== upper);
+        }
+        this.state.system = previousSystem;
+        throw err;
+      }
+    });
+  }
+
+  async commitSystemState(
+    input: CommitSystemStateInput
+  ): Promise<{ system: SystemState; entry: LedgerEntry }> {
+    return this.enqueueLedger(async () => {
+      await this.ensureInit();
+      const previousSystem = { ...this.state.system };
+      this.state.system = { ...this.state.system, ...input.patch };
+      try {
+        const prepared = await this.appendLedgerUnlocked(input.ledger);
+        return { system: { ...this.state.system }, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        this.state.system = previousSystem;
+        throw err;
+      }
+    });
+  }
   async verifyLedger(): Promise<LedgerVerifyResult> {
     await this.ensureInit();
     const result = await verifyLedgerChain(this.state.ledger, this.hmacSecret);
@@ -896,6 +1368,10 @@ export class MemoryEdgeStore implements EdgeStore {
   }
 
   // Hanya untuk kebutuhan test deteksi tampering di tests/security.test.ts
+  async __failNextLedgerAppendForTest(): Promise<void> {
+    this.failNextAppendForTest = true;
+  }
+
   async __tamperLedgerEntryForTest(rowNo: number, newAction: string): Promise<void> {
     await this.ensureInit();
     const target = this.state.ledger.find((e) => e.rowNo === rowNo);
@@ -1422,61 +1898,43 @@ class D1EdgeStore implements EdgeStore {
   }
 
   async updateSystemState(patch: Partial<SystemState>): Promise<SystemState> {
-    const current = await this.getSystemState();
-    const next: SystemState = { ...current, ...patch };
-    await this.db
-      .prepare(
-        `UPDATE system_state SET
-          model_status = ?,
-          kill_switch_active = ?,
-          kill_switch_reason = ?,
-          auto_paused = ?,
-          consecutive_blocks = ?,
-          tier1_count = ?,
-          tier2_count = ?,
-          tier3_count = ?,
-          blocked_consent_count = ?,
-          blocked_tool_count = ?,
-          gate_latency_p50 = ?,
-          gate_latency_p95 = ?,
-          tokens_in = ?,
-          tokens_out = ?,
-          llm_errors = ?,
-          llm_cost_usd = ?,
-          consent_alert_text = ?,
-          last_tier1_json = ?,
-          chain_tampered = ?,
-          last_chain_verified_at = ?,
-          updated_at = ?
-         WHERE id = 1`
-      )
-      .bind(
-        next.modelStatus,
-        next.killSwitchActive ? 1 : 0,
-        next.killSwitchReason,
-        next.autoPaused ? 1 : 0,
-        next.consecutiveBlocks,
-        next.tier1Count,
-        next.tier2Count,
-        next.tier3Count,
-        next.blockedConsentCount,
-        next.blockedToolCount,
-        next.gateLatencyP50,
-        next.gateLatencyP95,
-        next.tokensIn,
-        next.tokensOut,
-        next.llmErrors,
-        next.llmCostUsd,
-        next.consentAlertText,
-        next.lastTier1Action ? JSON.stringify(next.lastTier1Action) : null,
-        next.chainTampered ? 1 : 0,
-        next.lastChainVerifiedAt,
-        new Date().toISOString()
-      )
-      .run();
-    return next;
-  }
+    const assignments: string[] = [];
+    const values: unknown[] = [];
+    const set = (sql: string, value: unknown) => {
+      assignments.push(`${sql} = ?`);
+      values.push(value);
+    };
 
+    if ('modelStatus' in patch && patch.modelStatus !== undefined) set('model_status', patch.modelStatus);
+    if ('killSwitchActive' in patch && patch.killSwitchActive !== undefined) set('kill_switch_active', patch.killSwitchActive ? 1 : 0);
+    if ('killSwitchReason' in patch && patch.killSwitchReason !== undefined) set('kill_switch_reason', patch.killSwitchReason);
+    if ('autoPaused' in patch && patch.autoPaused !== undefined) set('auto_paused', patch.autoPaused ? 1 : 0);
+    if ('consecutiveBlocks' in patch && patch.consecutiveBlocks !== undefined) set('consecutive_blocks', patch.consecutiveBlocks);
+    if ('tier1Count' in patch && patch.tier1Count !== undefined) set('tier1_count', patch.tier1Count);
+    if ('tier2Count' in patch && patch.tier2Count !== undefined) set('tier2_count', patch.tier2Count);
+    if ('tier3Count' in patch && patch.tier3Count !== undefined) set('tier3_count', patch.tier3Count);
+    if ('blockedConsentCount' in patch && patch.blockedConsentCount !== undefined) set('blocked_consent_count', patch.blockedConsentCount);
+    if ('blockedToolCount' in patch && patch.blockedToolCount !== undefined) set('blocked_tool_count', patch.blockedToolCount);
+    if ('gateLatencyP50' in patch && patch.gateLatencyP50 !== undefined) set('gate_latency_p50', patch.gateLatencyP50);
+    if ('gateLatencyP95' in patch && patch.gateLatencyP95 !== undefined) set('gate_latency_p95', patch.gateLatencyP95);
+    if ('tokensIn' in patch && patch.tokensIn !== undefined) set('tokens_in', patch.tokensIn);
+    if ('tokensOut' in patch && patch.tokensOut !== undefined) set('tokens_out', patch.tokensOut);
+    if ('llmErrors' in patch && patch.llmErrors !== undefined) set('llm_errors', patch.llmErrors);
+    if ('llmCostUsd' in patch && patch.llmCostUsd !== undefined) set('llm_cost_usd', patch.llmCostUsd);
+    if ('consentAlertText' in patch && patch.consentAlertText !== undefined) set('consent_alert_text', patch.consentAlertText);
+    if ('lastTier1Action' in patch) {
+      set('last_tier1_json', patch.lastTier1Action ? JSON.stringify(patch.lastTier1Action) : null);
+    }
+    if ('chainTampered' in patch && patch.chainTampered !== undefined) set('chain_tampered', patch.chainTampered ? 1 : 0);
+    if ('lastChainVerifiedAt' in patch && patch.lastChainVerifiedAt !== undefined) set('last_chain_verified_at', patch.lastChainVerifiedAt);
+
+    if (assignments.length > 0) {
+      assignments.push('updated_at = ?');
+      values.push(new Date().toISOString());
+      await this.db.prepare(`UPDATE system_state SET ${assignments.join(', ')} WHERE id = 1`).bind(...values).run();
+    }
+    return this.getSystemState();
+  }
   async getPolicies(): Promise<{ active: PolicyVersion; history: PolicyVersion[] }> {
     const { results } = await this.db
       .prepare('SELECT * FROM policy_versions ORDER BY version_num DESC')
@@ -1623,14 +2081,9 @@ class D1EdgeStore implements EdgeStore {
     return this.getInboxItemById(row.id);
   }
 
-  async createInboxItem(item: InboxItem): Promise<InboxItem> {
-    if (item.idempotencyKey) {
-      const existing = await this.getInboxItemByIdempotencyKey(item.idempotencyKey);
-      if (existing) return existing;
-    }
-    const nowIso = new Date().toISOString();
+  private inboxItemInsertStatement(item: InboxItem, nowIso: string): D1PreparedStatement {
     if (item.kind === 'po') {
-      await this.db
+      return this.db
         .prepare(
           `INSERT INTO inbox_items (
             id, base_tier, kind, status, title, ttl, supplier, sku, qty, ai_qty,
@@ -1662,40 +2115,97 @@ class D1EdgeStore implements EdgeStore {
           item.modelId ?? null,
           item.promptVersion ?? null,
           nowIso
-        )
-        .run();
-    } else {
-      await this.db
-        .prepare(
-          `INSERT INTO inbox_items (
-            id, base_tier, kind, status, title, ttl, customer_id, order_id, channel,
-            purpose, message_text, expires_at, review_opened_at, idempotency_key,
-            model_id, prompt_version, updated_at
-          ) VALUES (?, ?, 'message', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        )
-        .bind(
-          item.id,
-          item.baseTier,
-          item.status,
-          item.title,
-          item.ttl,
-          item.customerId,
-          item.orderId,
-          item.channel,
-          item.purpose,
-          item.messageText,
-          item.expiresAtIso ?? null,
-          item.reviewOpenedAtIso ?? null,
-          item.idempotencyKey ?? null,
-          item.modelId ?? null,
-          item.promptVersion ?? null,
-          nowIso
-        )
-        .run();
+        );
+    }
+    return this.db
+      .prepare(
+        `INSERT INTO inbox_items (
+          id, base_tier, kind, status, title, ttl, customer_id, order_id, channel,
+          purpose, message_text, expires_at, review_opened_at, idempotency_key,
+          model_id, prompt_version, updated_at
+        ) VALUES (?, ?, 'message', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        item.id,
+        item.baseTier,
+        item.status,
+        item.title,
+        item.ttl,
+        item.customerId,
+        item.orderId,
+        item.channel,
+        item.purpose,
+        item.messageText,
+        item.expiresAtIso ?? null,
+        item.reviewOpenedAtIso ?? null,
+        item.idempotencyKey ?? null,
+        item.modelId ?? null,
+        item.promptVersion ?? null,
+        nowIso
+      );
+  }
+
+  async createInboxItem(item: InboxItem): Promise<InboxItem> {
+    if (item.idempotencyKey) {
+      const existing = await this.getInboxItemByIdempotencyKey(item.idempotencyKey);
+      if (existing) return existing;
+    }
+    const nowIso = new Date().toISOString();
+    try {
+      await this.inboxItemInsertStatement(item, nowIso).run();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (item.idempotencyKey && /UNIQUE|constraint/i.test(msg)) {
+        const existing = await this.getInboxItemByIdempotencyKey(item.idempotencyKey);
+        if (existing) return existing;
+      }
+      throw err;
     }
     return (await this.getInboxItemById(item.id)) ?? item;
   }
 
+  async commitInboxItem(input: CommitInboxItemInput): Promise<CommitInboxItemResult> {
+    if (input.item.idempotencyKey) {
+      const existing = await this.getInboxItemByIdempotencyKey(input.item.idempotencyKey);
+      if (existing) return { item: existing, entry: null, idempotent: true };
+    }
+    const nowIso = new Date().toISOString();
+    const maxAttempts = 5;
+    let lastError: unknown = null;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const prepared = await this.prepareLedger(input.ledger);
+      try {
+        const results = await this.db.batch([
+          this.inboxItemInsertStatement(input.item, nowIso),
+          bindLedgerInsert(this.db.prepare(LEDGER_INSERT_GUARDED_SQL), prepared),
+        ]);
+        const first = results[0] as { meta?: { changes?: number } } | undefined;
+        if (!first || Number(first.meta?.changes ?? 0) !== 1) {
+          throw new Error('INBOX_ITEM_INSERT_GUARD_FAILED');
+        }
+        const item = await this.getInboxItemById(input.item.id);
+        return {
+          item: item ?? input.item,
+          entry: cloneLedgerEntry(prepared.entry),
+          idempotent: false,
+        };
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : '';
+        if (input.item.idempotencyKey && /UNIQUE|constraint/i.test(msg)) {
+          const existing = await this.getInboxItemByIdempotencyKey(input.item.idempotencyKey);
+          if (existing) return { item: existing, entry: null, idempotent: true };
+        }
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) {
+          throw err;
+        }
+        await sleepMs(25 * attempt);
+      }
+    }
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('Gagal menulis item inbox + ledger setelah percobaan ulang.');
+  }
   async getProducts(): Promise<ProductRecord[]> {
     const { results } = await this.db
       .prepare('SELECT * FROM products ORDER BY id ASC')
@@ -1812,32 +2322,82 @@ class D1EdgeStore implements EdgeStore {
     return this.getInboxItemById(id);
   }
 
-    async markReviewOpened(id: string, atIso: string): Promise<void> {
+  async markReviewOpened(id: string, atIso: string): Promise<void> {
     await this.db
       .prepare('UPDATE inbox_items SET review_opened_at = ?, updated_at = ? WHERE id = ?')
       .bind(atIso, new Date().toISOString(), id)
       .run();
   }
 
+  async commitReviewOpened(
+    input: CommitReviewOpenedInput
+  ): Promise<{ item: InboxItem; entry: LedgerEntry } | null> {
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const prepared = await this.prepareLedger(input.ledger);
+      try {
+        const results = await this.db.batch([
+          this.db
+            .prepare('UPDATE inbox_items SET review_opened_at = ?, updated_at = ? WHERE id = ?')
+            .bind(input.atIso, new Date().toISOString(), input.id),
+          bindLedgerInsert(this.db.prepare(LEDGER_INSERT_GUARDED_SQL), prepared),
+        ]);
+        const first = results[0] as { meta?: { changes?: number } } | undefined;
+        if (!first || Number(first.meta?.changes ?? 0) !== 1) return null;
+        const item = await this.getInboxItemById(input.id);
+        if (!item) return null;
+        return { item, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) {
+          throw err;
+        }
+        await sleepMs(25 * attempt);
+      }
+    }
+    return null;
+  }
+
   async expireStaleTier3(now: Date): Promise<string[]> {
     const items = await this.getInboxItems();
     const expired: string[] = [];
     for (const item of items) {
-      if (item.status === 'pending' && item.effectiveTier === 3 && item.expiresAtIso) {
-        if (new Date(item.expiresAtIso).getTime() <= now.getTime()) {
-          await this.db
-            .prepare(
-              "UPDATE inbox_items SET status = 'expired_safe', reject_reason = ?, updated_at = ? WHERE id = ?"
-            )
-            .bind('TTL Tier 3 berakhir (safe default).', new Date().toISOString(), item.id)
-            .run();
-          expired.push(item.id);
+      if (
+        item.status === 'pending' &&
+        item.effectiveTier === 3 &&
+        item.expiresAtIso &&
+        new Date(item.expiresAtIso).getTime() <= now.getTime()
+      ) {
+        const ledgerInput = buildTier3ExpiredLedgerInput(item.id);
+        const maxAttempts = 5;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          const prepared = await this.prepareLedger(ledgerInput);
+          try {
+            const results = await this.db.batch([
+              this.db
+                .prepare(
+                  "UPDATE inbox_items SET status = 'expired_safe', reject_reason = ?, updated_at = ? WHERE id = ? AND status = 'pending'"
+                )
+                .bind(TIER3_EXPIRED_REASON, new Date().toISOString(), item.id),
+              bindLedgerInsert(this.db.prepare(LEDGER_INSERT_GUARDED_SQL), prepared),
+            ]);
+            const first = results[0] as { meta?: { changes?: number } } | undefined;
+            if (first && Number(first.meta?.changes ?? 0) === 1) {
+              expired.push(item.id);
+            }
+            break;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : '';
+            if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) {
+              throw err;
+            }
+            await sleepMs(25 * attempt);
+          }
         }
       }
     }
     return expired;
   }
-
   async getConsents(): Promise<{ items: CustomerConsent[]; counts: ConsentCounts }> {
     const { results } = await this.db
       .prepare('SELECT * FROM customer_consents ORDER BY id DESC')
@@ -1932,133 +2492,274 @@ class D1EdgeStore implements EdgeStore {
     };
   }
 
-  async appendLedger(input: AppendLedgerInput): Promise<LedgerEntry> {
+  private async prepareLedger(
+    input: AppendLedgerInput,
+    previous?: { rowNo: number; entryHash: string } | null
+  ): Promise<PreparedLedgerEntry> {
     const system = await this.getSystemState();
     const { active } = await this.getPolicies();
-    const now = new Date();
-    const timeWib = input.timeWib ?? formatWibTime(now);
-    const createdAtIso = now.toISOString();
-
-    // NEW-05: retry maks 2x bila terjadi benturan UNIQUE / PRIMARY KEY pada row_no
-    const maxAttempts = 3;
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      const lastRow = await this.db
+    const prev =
+      previous ??
+      (await this.db
         .prepare('SELECT row_no, entry_hash FROM ledger_entries ORDER BY row_no DESC LIMIT 1')
-        .first<{ row_no: number; entry_hash: string }>();
-
-      const rowNo = lastRow ? lastRow.row_no + 1 : 139;
-      const prevHash = lastRow ? lastRow.entry_hash : GENESIS_HASH;
-      const meta: Record<string, string | number | boolean> = {
-        model:
-          typeof input.meta?.model_id === 'string'
-            ? input.meta.model_id
-            : system.modelName.toLowerCase().replace(/\s+/g, '-'),
-        rule_version: active.version,
-        prompt_version:
-          typeof input.meta?.prompt_version === 'string' ? input.meta.prompt_version : 'n/a',
-        ...(input.meta ?? {}),
-      };
-      const entryHash = await computeEntryHash({
-        rowNo,
-        timeWib,
-        attribution: input.attribution,
-        eventType: input.eventType,
-        action: input.action,
-        detailTitle: input.detailTitle,
-        verdict: input.verdict,
-        decision: input.decision ?? null,
-        reason: input.reason ?? null,
-        amountIdr: input.amountIdr ?? null,
-        prevHash,
-        diff: input.diff,
-        meta,
-      });
-      const hmacSignature = await computeEntryHmac(entryHash, this.hmacSecret);
-
-      try {
-        await this.db
-          .prepare(
-            `INSERT INTO ledger_entries (
-              row_no, time_wib, created_at, attribution, attr_code, event_type,
-              action, detail_title, verdict, verdict_tone, diff_json, meta_json,
-              action_id, rule_version_id, tier, tier_before, tier_after, decision,
-              reason, amount_idr, payload_masked_json, model_id, prompt_version,
-              prev_hash, entry_hash, hmac_signature
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          )
-          .bind(
-            rowNo,
-            timeWib,
-            createdAtIso,
-            input.attribution,
-            input.attrCode,
-            input.eventType,
-            input.action,
-            input.detailTitle,
-            input.verdict,
-            input.verdictTone,
-            JSON.stringify(input.diff),
-            JSON.stringify(meta),
-            input.actionId ?? (typeof meta.item_id === 'string' ? meta.item_id : null),
-            input.ruleVersionId ?? active.version,
-            input.tier ?? null,
-            input.tierBefore ?? null,
-            input.tierAfter ?? null,
-            input.decision ?? null,
-            input.reason ?? null,
-            input.amountIdr ?? null,
-            input.payloadMaskedJson ?? JSON.stringify(input.diff),
-            input.modelId ?? (typeof meta.model_id === 'string' ? meta.model_id : String(meta.model ?? '')),
-            input.promptVersion ?? (typeof meta.prompt_version === 'string' ? meta.prompt_version : null),
-            prevHash,
-            entryHash,
-            hmacSignature
-          )
-          .run();
-
-        return {
-          rowNo,
-          timeWib,
-          createdAtIso,
-          attribution: input.attribution,
-          attrCode: input.attrCode,
-          eventType: input.eventType,
-          action: input.action,
-          detailTitle: input.detailTitle,
-          verdict: input.verdict,
-          verdictTone: input.verdictTone,
-          diff: { ...input.diff },
-          meta,
-          prevHash,
-          entryHash,
-          hmacSignature,
-          actionId: input.actionId ?? (typeof meta.item_id === 'string' ? meta.item_id : null),
-          ruleVersionId: input.ruleVersionId ?? active.version,
-          tier: input.tier ?? null,
-          tierBefore: input.tierBefore ?? null,
-          tierAfter: input.tierAfter ?? null,
-          decision: input.decision ?? null,
-          reason: input.reason ?? null,
-          amountIdr: input.amountIdr ?? null,
-          payloadMaskedJson: input.payloadMaskedJson ?? JSON.stringify(input.diff),
-          modelId:
-            input.modelId ??
-            (typeof meta.model_id === 'string' ? meta.model_id : String(meta.model ?? '')),
-          promptVersion:
-            input.promptVersion ??
-            (typeof meta.prompt_version === 'string' ? meta.prompt_version : null),
-        };
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : '';
-        const isUniqueConflict = /UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg);
-        if (!isUniqueConflict || attempt === maxAttempts) {
-          throw err;
+        .first<{ row_no: number; entry_hash: string }>());
+    const previousHead = prev
+      ? {
+          rowNo: Number((prev as { rowNo?: number; row_no?: number }).rowNo ?? (prev as { row_no?: number }).row_no ?? 0),
+          entryHash: (prev as { entryHash?: string; entry_hash?: string }).entryHash ?? (prev as { entry_hash?: string }).entry_hash ?? GENESIS_HASH,
         }
-      }
-    }
-    throw new Error('Gagal menulis entri ledger setelah percobaan ulang.');
+      : null;
+    return buildPreparedLedgerEntry(input, this.hmacSecret, previousHead, active.version, system.modelName);
   }
 
+  private systemStateAssignments(
+    patch: Partial<SystemState> | undefined,
+    ledgerGuard?: { rowNo: number; entryHash: string }
+  ): { sql: string; values: unknown[] } {
+    if (!patch) return { sql: '', values: [] };
+    const sets: string[] = [];
+    const values: unknown[] = [];
+    const set = (sql: string, value: unknown) => {
+      sets.push(`${sql} = ?`);
+      values.push(value);
+    };
+    if ('modelStatus' in patch && patch.modelStatus !== undefined) set('model_status', patch.modelStatus);
+    if ('killSwitchActive' in patch && patch.killSwitchActive !== undefined) set('kill_switch_active', patch.killSwitchActive ? 1 : 0);
+    if ('killSwitchReason' in patch && patch.killSwitchReason !== undefined) set('kill_switch_reason', patch.killSwitchReason);
+    if ('autoPaused' in patch && patch.autoPaused !== undefined) set('auto_paused', patch.autoPaused ? 1 : 0);
+    if ('consecutiveBlocks' in patch && patch.consecutiveBlocks !== undefined) set('consecutive_blocks', patch.consecutiveBlocks);
+    if ('tier1Count' in patch && patch.tier1Count !== undefined) set('tier1_count', patch.tier1Count);
+    if ('tier2Count' in patch && patch.tier2Count !== undefined) set('tier2_count', patch.tier2Count);
+    if ('tier3Count' in patch && patch.tier3Count !== undefined) set('tier3_count', patch.tier3Count);
+    if ('blockedConsentCount' in patch && patch.blockedConsentCount !== undefined) set('blocked_consent_count', patch.blockedConsentCount);
+    if ('blockedToolCount' in patch && patch.blockedToolCount !== undefined) set('blocked_tool_count', patch.blockedToolCount);
+    if ('gateLatencyP50' in patch && patch.gateLatencyP50 !== undefined) set('gate_latency_p50', patch.gateLatencyP50);
+    if ('gateLatencyP95' in patch && patch.gateLatencyP95 !== undefined) set('gate_latency_p95', patch.gateLatencyP95);
+    if ('tokensIn' in patch && patch.tokensIn !== undefined) set('tokens_in', patch.tokensIn);
+    if ('tokensOut' in patch && patch.tokensOut !== undefined) set('tokens_out', patch.tokensOut);
+    if ('llmErrors' in patch && patch.llmErrors !== undefined) set('llm_errors', patch.llmErrors);
+    if ('llmCostUsd' in patch && patch.llmCostUsd !== undefined) set('llm_cost_usd', patch.llmCostUsd);
+    if ('consentAlertText' in patch && patch.consentAlertText !== undefined) set('consent_alert_text', patch.consentAlertText);
+    if ('lastTier1Action' in patch) set('last_tier1_json', patch.lastTier1Action ? JSON.stringify(patch.lastTier1Action) : null);
+    if ('chainTampered' in patch && patch.chainTampered !== undefined) set('chain_tampered', patch.chainTampered ? 1 : 0);
+    if ('lastChainVerifiedAt' in patch && patch.lastChainVerifiedAt !== undefined) set('last_chain_verified_at', patch.lastChainVerifiedAt);
+    if (sets.length === 0) return { sql: '', values: [] };
+    sets.push('updated_at = ?');
+    values.push(new Date().toISOString());
+    if (ledgerGuard) {
+      values.push(ledgerGuard.rowNo, ledgerGuard.entryHash);
+      return {
+        sql: `UPDATE system_state SET ${sets.join(', ')} WHERE id = 1 AND EXISTS (SELECT 1 FROM ledger_entries WHERE row_no = ? AND entry_hash = ?)`,
+        values,
+      };
+    }
+    return { sql: `UPDATE system_state SET ${sets.join(', ')} WHERE id = 1`, values };
+  }
+
+  async appendLedger(input: AppendLedgerInput): Promise<LedgerEntry> {
+    const maxAttempts = 5;
+    let lastError: unknown = null;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const prepared = await this.prepareLedger(input);
+      try {
+        await bindLedgerInsert(this.db.prepare(LEDGER_INSERT_SQL), prepared).run();
+        return cloneLedgerEntry(prepared.entry);
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) throw err;
+        await sleepMs(25 * attempt);
+      }
+    }
+    throw lastError instanceof Error ? lastError : new Error('Gagal menulis entri ledger setelah percobaan ulang.');
+  }
+
+  async commitInboxResolution(
+    input: CommitInboxResolutionInput
+  ): Promise<{ item: InboxItem; entry: LedgerEntry } | null> {
+    const nowIso = new Date().toISOString();
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const prepared = await this.prepareLedger(input.ledger);
+      const systemUpdate = this.systemStateAssignments(input.systemPatch, {
+        rowNo: prepared.entry.rowNo,
+        entryHash: prepared.entry.entryHash,
+      });
+      const statements: D1PreparedStatement[] = [];
+      if (input.messageText !== undefined) {
+        statements.push(
+          this.db
+            .prepare(
+              "UPDATE inbox_items SET status = ?, message_text = ?, reject_reason = ?, updated_at = ? WHERE id = ? AND status = 'pending'"
+            )
+            .bind(input.status, input.messageText.trim(), input.rejectReason ?? null, nowIso, input.id)
+        );
+      } else {
+        statements.push(
+          this.db
+            .prepare(
+              "UPDATE inbox_items SET status = ?, reject_reason = ?, updated_at = ? WHERE id = ? AND status = 'pending'"
+            )
+            .bind(input.status, input.rejectReason ?? null, nowIso, input.id)
+        );
+      }
+      // Ledger insert immediately follows the guarded UPDATE. If the UPDATE
+      // changed 0 rows, changes() is 0 and the ledger row is skipped.
+      statements.push(bindLedgerInsert(this.db.prepare(LEDGER_INSERT_GUARDED_SQL), prepared));
+      if (systemUpdate.sql) statements.push(this.db.prepare(systemUpdate.sql).bind(...systemUpdate.values));
+      try {
+        const results = await this.db.batch(statements);
+        const first = results[0] as { meta?: { changes?: number }; success?: boolean } | undefined;
+        if (!first || Number(first.meta?.changes ?? 0) !== 1) return null;
+        const item = await this.getInboxItemById(input.id);
+        if (!item) return null;
+        return { item, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) throw err;
+        await sleepMs(25 * attempt);
+      }
+    }
+    return null;
+  }
+
+  async commitInboxQty(
+    input: CommitInboxQtyInput
+  ): Promise<{ item: InboxItem; entry: LedgerEntry } | null> {
+    const { active } = await this.getPolicies();
+    const existing = await this.getInboxItemById(input.id);
+    if (!existing || existing.kind !== 'po') return null;
+    if (input.expectedStatus && existing.status !== input.expectedStatus) return null;
+    const rolling = await this.getSupplierRollingAggregate(existing.supplier, active.aggregationWindowDays, existing.id);
+    const nowIso = new Date().toISOString();
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const prepared = await this.prepareLedger(input.ledger);
+      const update = this.db
+        .prepare(
+          `UPDATE inbox_items
+             SET qty = ?, prior_7day_supplier_idr = ?, expires_at = ?, review_opened_at = CASE WHEN ? IS NOT NULL THEN NULL ELSE review_opened_at END, updated_at = ?
+           WHERE id = ?${input.expectedStatus ? " AND status = ?" : ''}`
+        )
+        .bind(
+          input.qty,
+          rolling,
+          input.expiresAtIso ?? existing.expiresAtIso ?? null,
+          input.expiresAtIso ?? null,
+          nowIso,
+          input.id,
+          ...(input.expectedStatus ? [input.expectedStatus] : [])
+        );
+      try {
+        const results = await this.db.batch([
+          update,
+          bindLedgerInsert(this.db.prepare(LEDGER_INSERT_GUARDED_SQL), prepared),
+        ]);
+        const first = results[0] as { meta?: { changes?: number } } | undefined;
+        if (!first || Number(first.meta?.changes ?? 0) !== 1) return null;
+        const item = await this.getInboxItemById(input.id);
+        if (!item) return null;
+        return { item, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) throw err;
+        await sleepMs(25 * attempt);
+      }
+    }
+    return null;
+  }
+
+  async commitProductStock(
+    input: CommitProductStockInput
+  ): Promise<{ product: ProductRecord; entry: LedgerEntry } | null> {
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const prepared = await this.prepareLedger(input.ledger);
+      try {
+        const results = await this.db.batch([
+          this.db.prepare('UPDATE products SET stock_qty = ? WHERE id = ?').bind(input.stockQty, input.productId),
+          bindLedgerInsert(this.db.prepare(LEDGER_INSERT_GUARDED_SQL), prepared),
+        ]);
+        const first = results[0] as { meta?: { changes?: number } } | undefined;
+        if (!first || Number(first.meta?.changes ?? 0) !== 1) return null;
+        const product = (await this.getProducts()).find((p) => p.id === input.productId) ?? null;
+        if (!product) return null;
+        return { product, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) throw err;
+        await sleepMs(25 * attempt);
+      }
+    }
+    return null;
+  }
+
+  async commitConsent(
+    input: CommitConsentInput
+  ): Promise<{ consent: CustomerConsent; entry: LedgerEntry }> {
+    const normalizedId = input.consent.id.trim().toUpperCase();
+    const systemUpdate = this.systemStateAssignments(input.systemPatch);
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const prepared = await this.prepareLedger(input.ledger);
+      const statements: D1PreparedStatement[] = [
+        this.db
+          .prepare(
+            `INSERT INTO customer_consents (id, promo_status, transactional_status, source_and_validity, expires_at, updated_at_label, redacted_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET
+               promo_status = excluded.promo_status,
+               transactional_status = excluded.transactional_status,
+               source_and_validity = excluded.source_and_validity,
+               expires_at = excluded.expires_at,
+               updated_at_label = excluded.updated_at_label,
+               redacted_at = excluded.redacted_at`
+          )
+          .bind(
+            normalizedId,
+            input.consent.promoStatus,
+            input.consent.transactionalStatus,
+            input.consent.sourceAndValidity,
+            input.consent.expiresAtIso,
+            input.consent.updatedAtLabel,
+            input.consent.redactedAt ?? null
+          ),
+      ];
+      if (systemUpdate.sql) statements.push(this.db.prepare(systemUpdate.sql).bind(...systemUpdate.values));
+      statements.push(bindLedgerInsert(this.db.prepare(LEDGER_INSERT_SQL), prepared));
+      try {
+        await this.db.batch(statements);
+        return { consent: { ...input.consent, id: normalizedId }, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) throw err;
+        await sleepMs(25 * attempt);
+      }
+    }
+    throw new Error('Gagal menulis commit consent + ledger.');
+  }
+
+  async commitSystemState(
+    input: CommitSystemStateInput
+  ): Promise<{ system: SystemState; entry: LedgerEntry }> {
+    const systemUpdate = this.systemStateAssignments(input.patch);
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const prepared = await this.prepareLedger(input.ledger);
+      const statements: D1PreparedStatement[] = [];
+      if (systemUpdate.sql) statements.push(this.db.prepare(systemUpdate.sql).bind(...systemUpdate.values));
+      statements.push(bindLedgerInsert(this.db.prepare(LEDGER_INSERT_SQL), prepared));
+      try {
+        await this.db.batch(statements);
+        return { system: await this.getSystemState(), entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) throw err;
+        await sleepMs(25 * attempt);
+      }
+    }
+    throw new Error('Gagal menulis commit system_state + ledger.');
+  }
   async verifyLedger(): Promise<LedgerVerifyResult> {
     const { results } = await this.db
       .prepare('SELECT * FROM ledger_entries ORDER BY row_no ASC')

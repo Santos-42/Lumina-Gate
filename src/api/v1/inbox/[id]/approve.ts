@@ -110,16 +110,6 @@ export async function handleInboxApprove(
     Date.parse(item.expiresAtIso) <= Date.now()
   ) {
     await store.expireStaleTier3(new Date());
-    await store.appendLedger({
-      attribution: 'Sistem',
-      attrCode: 'system',
-      eventType: 'blocked',
-      action: `TIER3_EXPIRED (${item.id})`,
-      detailTitle: 'TTL Tier 3 Berakhir (Safe Default)',
-      verdict: 'Gugur Aman',
-      verdictTone: 'tier3',
-      diff: { removed: `expires_at: ${item.expiresAtIso}`, added: 'status: EXPIRED_SAFE (tidak dieksekusi)' },
-    });
     return errorResponse(
       409,
       'EXPIRED_SAFE',
@@ -198,41 +188,42 @@ export async function handleInboxApprove(
       removed: `status: PENDING (Tier ${item.effectiveTier})`,
       added: `gate_decision: BLOCKED (${blockCode})`,
     };
-    await store.appendLedger({
-      attribution: 'Sistem Gate',
-      attrCode: 'system',
-      eventType: 'blocked',
-      action: `PRE_ACTION_BLOCKED (${item.id})`,
-      detailTitle: `Blokir Pre-Action: ${item.title}`,
-      verdict: `Diblokir (${blockCode})`,
-      verdictTone: 'tier3',
-      diff: blockDiff,
-      meta: riskMeta,
-      actionId: item.id,
-      ruleVersionId: active.version,
-      tier: item.effectiveTier,
-      tierBefore: item.effectiveTier,
-      tierAfter: item.effectiveTier,
-      decision: 'BLOCKED',
-      reason: outcome.reason,
-      amountIdr: item.kind === 'po' ? item.subtotalIdr : null,
-      payloadMaskedJson: JSON.stringify(blockDiff),
-      modelId: ledgerModelId,
-      promptVersion: ledgerPromptVersion,
+    const blockPatch = outcome.blockCountsForAutopause
+      ? {
+          consecutiveBlocks: system.consecutiveBlocks + 1,
+          autoPaused: system.consecutiveBlocks + 1 >= system.maxConsecutiveBlocks,
+          blockedConsentCount: blockCode.startsWith('BLOCKED_CONSENT') || blockCode === 'BLOCKED_NO_CONSENT' || blockCode === 'BLOCKED_OPTED_OUT'
+            ? system.blockedConsentCount + 1
+            : system.blockedConsentCount,
+          blockedToolCount: blockCode === 'BLOCKED_TOOL_FORBIDDEN' ? system.blockedToolCount + 1 : system.blockedToolCount,
+          consentAlertText: blockCode.startsWith('BLOCKED_') ? outcome.reason : system.consentAlertText,
+        }
+      : undefined;
+    await store.commitSystemState({
+      patch: blockPatch ?? {},
+      ledger: {
+        attribution: 'Sistem Gate',
+        attrCode: 'system',
+        eventType: 'blocked',
+        action: `PRE_ACTION_BLOCKED (${item.id})`,
+        detailTitle: `Blokir Pre-Action: ${item.title}`,
+        verdict: `Diblokir (${blockCode})`,
+        verdictTone: 'tier3',
+        diff: blockDiff,
+        meta: riskMeta,
+        actionId: item.id,
+        ruleVersionId: active.version,
+        tier: item.effectiveTier,
+        tierBefore: item.effectiveTier,
+        tierAfter: item.effectiveTier,
+        decision: 'BLOCKED',
+        reason: outcome.reason,
+        amountIdr: item.kind === 'po' ? item.subtotalIdr : null,
+        payloadMaskedJson: JSON.stringify(blockDiff),
+        modelId: ledgerModelId,
+        promptVersion: ledgerPromptVersion,
+      },
     });
-    if (outcome.blockCountsForAutopause) {
-      const nextBlocks = system.consecutiveBlocks + 1;
-      const autoPaused = nextBlocks >= system.maxConsecutiveBlocks;
-      await store.updateSystemState({
-        consecutiveBlocks: nextBlocks,
-        autoPaused,
-        blockedConsentCount: blockCode.startsWith('BLOCKED_CONSENT') || blockCode === 'BLOCKED_NO_CONSENT' || blockCode === 'BLOCKED_OPTED_OUT'
-          ? system.blockedConsentCount + 1
-          : system.blockedConsentCount,
-        blockedToolCount: blockCode === 'BLOCKED_TOOL_FORBIDDEN' ? system.blockedToolCount + 1 : system.blockedToolCount,
-        consentAlertText: blockCode.startsWith('BLOCKED_') ? outcome.reason : system.consentAlertText,
-      });
-    }
     const status = blockCode === 'BLOCKED_PAUSED' ? 423 : 409;
     return errorResponse(status, blockCode, outcome.reason);
   }
@@ -267,23 +258,6 @@ export async function handleInboxApprove(
     );
   }
 
-  const updated = await store.updateInboxResolution(itemId, 'approved', {
-    messageText: item.kind === 'message' ? editedText : undefined,
-  });
-  if (!updated) {
-    return errorResponse(
-      409,
-      'ALREADY_PROCESSED',
-      'Item ini sudah diproses oleh permintaan paralel lain.'
-    );
-  }
-
-  await store.updateSystemState({
-    consecutiveBlocks: 0,
-    tier3Count: item.effectiveTier === 3 ? system.tier3Count + 1 : system.tier3Count,
-    tier2Count: item.effectiveTier === 2 ? system.tier2Count + 1 : system.tier2Count,
-  });
-
   // BUG-03 fix: atribusi edit Tier 2 mengikuti role aktual ('AI + Edit Owner' vs 'AI + Edit Staf')
   const messageEdited =
     item.kind === 'message' &&
@@ -303,28 +277,47 @@ export async function handleInboxApprove(
           added: `sent_to: ${item.customerId} (PII Termask · Transaksional Aktif)`,
         };
 
-  const entry = await store.appendLedger({
-    attribution: attribution.label,
-    attrCode: attribution.attrCode,
-    eventType: 'pre_action_check',
-    action: item.title,
-    detailTitle: item.kind === 'po' ? `${item.title} (${item.supplier})` : item.title,
-    verdict: `Tier ${item.effectiveTier} Disetujui`,
-    verdictTone: item.effectiveTier === 3 ? 'primary' : 'tier2',
-    diff,
-    meta: riskMeta,
-    actionId: item.id,
-    ruleVersionId: active.version,
-    tier: item.effectiveTier,
-    tierBefore: item.effectiveTier,
-    tierAfter: item.effectiveTier,
-    decision: 'APPROVED',
-    reason: outcome.reason,
-    amountIdr: item.kind === 'po' ? item.subtotalIdr : null,
-    payloadMaskedJson: JSON.stringify(diff),
-    modelId: ledgerModelId,
-    promptVersion: ledgerPromptVersion,
+  const committed = await store.commitInboxResolution({
+    id: itemId,
+    status: 'approved',
+    messageText: item.kind === 'message' ? editedText : undefined,
+    systemPatch: {
+      consecutiveBlocks: 0,
+      tier3Count: item.effectiveTier === 3 ? system.tier3Count + 1 : system.tier3Count,
+      tier2Count: item.effectiveTier === 2 ? system.tier2Count + 1 : system.tier2Count,
+    },
+    ledger: {
+      attribution: attribution.label,
+      attrCode: attribution.attrCode,
+      eventType: 'pre_action_check',
+      action: item.title,
+      detailTitle: item.kind === 'po' ? `${item.title} (${item.supplier})` : item.title,
+      verdict: `Tier ${item.effectiveTier} Disetujui`,
+      verdictTone: item.effectiveTier === 3 ? 'primary' : 'tier2',
+      diff,
+      meta: riskMeta,
+      actionId: item.id,
+      ruleVersionId: active.version,
+      tier: item.effectiveTier,
+      tierBefore: item.effectiveTier,
+      tierAfter: item.effectiveTier,
+      decision: 'APPROVED',
+      reason: outcome.reason,
+      amountIdr: item.kind === 'po' ? item.subtotalIdr : null,
+      payloadMaskedJson: JSON.stringify(diff),
+      modelId: ledgerModelId,
+      promptVersion: ledgerPromptVersion,
+    },
   });
+  if (!committed) {
+    return errorResponse(
+      409,
+      'ALREADY_PROCESSED',
+      'Item ini sudah diproses oleh permintaan paralel lain.'
+    );
+  }
+  const updated = committed.item;
+  const entry = committed.entry;
 
   return jsonResponse({
     ok: true,

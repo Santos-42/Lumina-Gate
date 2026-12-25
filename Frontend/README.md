@@ -2,7 +2,7 @@
 
 Aplikasi web full-stack tata kelola agen AI untuk UMKM (studi kasus operasional: **Toko Sumber Pangan Jaya**). **Lumina** menghadirkan kejelasan alasan di balik keputusan agen AI, sedangkan **Gate** menegakkan gerbang validasi deterministik 3-Tier sebelum eksekusi.
 
-Dibangun dengan **React 19 + Vite + TypeScript strict + Tailwind CSS (build-time) + Cloudflare Pages Functions + Cloudflare D1 + Cloudflare KV**.
+Dibangun dengan **React 19 + Vite + TypeScript strict + Tailwind CSS (build-time) + Cloudflare Worker + D1 + KV (opsional)**; dev lokal satu port `5173` lewat `@cloudflare/vite-plugin`.
 
 ## Fitur Utama
 
@@ -39,18 +39,17 @@ lumina-gate/
 │   │   └── ui/                  # TopProgressBar, Skeletons, ConfirmModal
 │   └── pages/                   # LandingPage, AuthPage, IntentStudio, Inbox, Observabilitas, Ledger, Consent
 ├── tests/                       # Unit & security tests (Vitest)
-└── wrangler.toml                # Konfigurasi Cloudflare Pages + D1 + KV + ALLOW_DEMO_LOGIN
+└── wrangler.jsonc              # Konfigurasi Cloudflare Worker + D1 + KV + ALLOW_DEMO_LOGIN (root repo)
 ```
 
 ## Perintah Pengembangan
 
 ```bash
-npm install          # Pasang dependensi
+npm install --include=dev   # Pasang dependensi (mesin ini memakai omit=dev)
 npm run dev          # Vite + @cloudflare/vite-plugin: UI + Worker API + D1 lokal di http://localhost:5173
-npm run typecheck    # Pemeriksaan TypeScript strict (app + functions)
+npm run typecheck    # Pemeriksaan TypeScript strict (app + Worker)
 npm run test         # Jalankan suite unit & security test (Vitest)
 npm run build        # Build produksi Vite dengan code-splitting
-npm run cf:dev       # Preview lokal dengan Cloudflare Pages Functions
 ```
 
 Lihat [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) untuk laporan audit lengkap dan [docs/DEPLOY_CLOUDFLARE.md](docs/DEPLOY_CLOUDFLARE.md) untuk panduan deploy.

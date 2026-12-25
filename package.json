@@ -11,6 +11,9 @@
     "db:init:local": "wrangler d1 execute lumina-gate-db --local --file=./db/schema.sql",
     "db:seed:local": "wrangler d1 execute lumina-gate-db --local --file=./db/seed.sql",
     "db:setup:local": "npm run db:init:local && npm run db:seed:local",
+    "cf:configure": "node scripts/cloudflare-configure.mjs",
+    "cf:seed:prod": "node scripts/prepare-production-seed.mjs",
+    "cf:preflight": "node scripts/cloudflare-preflight.mjs",
     "deploy": "npm run build && wrangler deploy --config Frontend/dist/lumina_gate/wrangler.json"
   },
   "repository": {

@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from 'lucide-react';
-import { formatIDR, shortHash } from '@shared/policy-engine/router';
+import { formatIDR } from '@shared/policy-engine/router';
 import type { PublicSummary } from '@shared/policy-engine/types';
 
 interface StepSpec {
@@ -70,10 +70,9 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
   const maxPoTier2 = summary?.maxPoTier2Idr ?? 5000000;
   const tier1Pct = summary?.tier1Pct ?? 68;
   const gateLatency = summary?.gateLatencyP50 ?? 14;
-  const chainHead = summary?.chainHead ?? '';
-  const ledgerCount = summary?.ledgerCount ?? 4;
-  const consecutiveBlocks = summary?.consecutiveBlocks ?? 1;
-  const maxBlocks = summary?.maxConsecutiveBlocks ?? 3;
+  const chainHeadShort = summary?.chainHeadShort ?? '';
+  const ledgerLabel = 'entri aktif di rantai server D1 / mock-edge';
+  const operationalStatus = summary?.operationalStatus ?? 'operasional';
 
   return (
     <section id="alur-kerja" className="w-full bg-[#0B0E14] text-on-obsidian py-16 sm:py-20">
@@ -356,7 +355,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                           </div>
                         </div>
                         <span className="font-mono text-mono-sm px-2.5 py-1 rounded-full bg-tier-3-container text-on-tier-3-container shrink-0 tabular-nums">
-                          {consecutiveBlocks}/{maxBlocks} Blokir
+                          {operationalStatus === 'operasional' ? '0/3 Blokir' : operationalStatus === 'beku' ? 'BEKU' : 'AUTO-PUSE'}
                         </span>
                       </div>
                     </motion.div>
@@ -400,14 +399,14 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                         <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-obsidian-card">
                           <span className="text-secondary-container">#142 · PO Beras Pandan Wangi</span>
                           <span className="text-secondary-container">
-                            head: {chainHead ? shortHash(chainHead) : '-'}
+                            head: {chainHeadShort || '-'}
                           </span>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                         <span className="font-body text-body-sm text-on-obsidian-muted">
-                          Total {ledgerCount} entri aktif di rantai server D1 / mock-edge.
+                          {ledgerLabel}
                         </span>
                         <Link
                           to={isAuthenticated ? '/ledger' : '/login'}
@@ -442,7 +441,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
           <div className="rounded-xl bg-obsidian-card border border-obsidian-border p-4">
             <span className="font-mono text-mono-sm text-on-obsidian-muted">SAFE DEFAULT</span>
             <p className="font-headline text-headline-md text-on-obsidian mt-1">
-              Auto-Pause {maxBlocks}/{maxBlocks}
+              Auto-Pause {3}/3
             </p>
           </div>
           <div className="rounded-xl bg-obsidian-card border border-obsidian-border p-4">
