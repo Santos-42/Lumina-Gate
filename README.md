@@ -27,11 +27,16 @@ Setiap usulan tindakan agen AI wajib melewati **9-Step Pre-Action Gate** determi
 - **Data & Edge:** Cloudflare D1 (`db/schema.sql`, `db/seed.sql` lokal, `npm run cf:seed:prod` untuk produksi), Cloudflare KV (rate-limit), dan kode kebijakan bersama di `shared/policy-engine/`.
 - **LLM:** OpenAI-compatible endpoint (default `meta/muse-ember-1.1`). Tanpa `LLM_API_KEY`, Gerbang A berjalan deterministik (`llmUsed: false`) dan Gerbang B melaporkan `503` secara jujur tanpa mock tersembunyi.
 
-## Akun Demo (Mode Lokal / Sandbox)
+## Akun Uji & Kebijakan Autentikasi (Opsi B: Produksi Ketat + Autofill)
 
-- **Owner:** `owner@sumberpangan.id` / `OwnerDemo#Pass`
-- **Staf:** `staf@sumberpangan.id` / `StafDemo#Pass`
-- Tombol **Demo Cepat** (`Owner` / `Staf`) di pojok kanan atas halaman `/login` aktif apabila `ALLOW_DEMO_LOGIN="true"` (dinonaktifkan otomatis di produksi ketika `ALLOW_DEMO_LOGIN="false"`).
+Seluruh login pada lingkungan produksi maupun lokal melewati jalur autentikasi penuh (**PBKDF2-SHA256** di Cloudflare D1 + cookie sesi `HttpOnly`). `ALLOW_DEMO_LOGIN="false"` diaktifkan pada `wrangler.jsonc` sehingga tidak ada bypass `demoRole`. Tombol **Isi Akun Demo Owner / Staf** di pojok kanan atas `/login` serta tautan `?preset=owner` / `?preset=staf` dari footer berfungsi murni sebagai *credential autofill* ke form login.
+
+| Peran | Email | Kata Sandi | Hak Akses Utama |
+| :--- | :--- | :--- | :--- |
+| **Owner** | `owner@sumberpangan.id` | `OwnerDemo#Pass` | Penuh (Intent Studio, persetujuan Tier 3, Kill Switch, ekspor Ledger, atur stok simulasi) |
+| **Staf** | `staf@sumberpangan.id` | `StafDemo#Pass` | Tinjauan & edit Tier 2, pemantauan harian, catat opt-out pelanggan (endpoint Owner ditolak `403`) |
+
+- **Pengembangan Lokal:** Salin blok `.dev.vars` di `.env.example` ke file `.dev.vars` (gitignored) dengan `APP_ENV="development"`, `ALLOW_DEMO_LOGIN="false"`, dan `LEDGER_HMAC_SECRET` lokal agar `npm run dev` berjalan identik dengan perilaku Opsi B di produksi.
 
 ## Menjalankan Lokal (1 Perintah)
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Ban,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { formatIDR } from '@shared/policy-engine/router';
 import type { PublicSummary } from '@shared/policy-engine/types';
+import { EASE_EDITORIAL, VIEWPORT_ONCE } from '@/lib/motion';
 
 interface StepSpec {
   index: number;
@@ -63,8 +64,9 @@ interface HowItWorksSectionProps {
 }
 
 export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
-  const progressPct = ((activeIndex + 1) / STEPS.length) * 100;
+  const progressRatio = (activeIndex + 1) / STEPS.length;
 
   const activeVersion = summary?.activeVersion ?? 'v3';
   const maxPoTier2 = summary?.maxPoTier2Idr ?? 5000000;
@@ -102,22 +104,31 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
               aria-hidden="true"
             >
               <motion.div
-                className="w-full bg-gradient-to-b from-secondary-container to-cobalt-bright origin-top"
-                animate={{ height: `${progressPct}%` }}
-                transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}
+                className="w-full h-full bg-gradient-to-b from-secondary-container to-cobalt-bright origin-top"
+                animate={{ scaleY: progressRatio }}
+                transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.4, ease: EASE_EDITORIAL }}
               />
             </div>
 
             {STEPS.map((step) => {
               const isActive = step.index === activeIndex;
               return (
-                <button
+                <motion.button
                   key={step.code}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveIndex(step.index)}
-                  className={`relative text-left w-full rounded-xl border p-4 sm:pl-14 transition-colors duration-state-change ${
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_ONCE}
+                  transition={{
+                    duration: 0.4,
+                    delay: prefersReducedMotion ? 0 : step.index * 0.06,
+                    ease: EASE_EDITORIAL,
+                  }}
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                  className={`relative text-left w-full rounded-xl border p-4 sm:pl-14 transition-[transform,border-color,background-color,color] duration-200 ease-out hover:-translate-y-0.5 ${
                     isActive
                       ? 'bg-obsidian-card border-cobalt-bright text-on-obsidian'
                       : 'bg-obsidian/60 border-obsidian-border text-on-obsidian-muted hover:border-outline hover:text-on-obsidian'
@@ -155,7 +166,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   <p className={`font-body text-body-sm mt-2 leading-relaxed ${isActive ? 'text-on-obsidian-muted' : 'opacity-80'}`}>
                     {step.summary}
                   </p>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -181,10 +192,10 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 0 ? (
                     <motion.div
                       key="stage-0"
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
                       className="flex flex-col gap-5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -236,10 +247,10 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 1 ? (
                     <motion.div
                       key="stage-1"
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
                       className="flex flex-col gap-5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -292,10 +303,10 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 2 ? (
                     <motion.div
                       key="stage-2"
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
                       className="flex flex-col gap-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -364,10 +375,10 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 3 ? (
                     <motion.div
                       key="stage-3"
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
                       className="flex flex-col gap-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -408,13 +419,18 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                         <span className="font-body text-body-sm text-on-obsidian-muted">
                           {ledgerLabel}
                         </span>
-                        <Link
-                          to={isAuthenticated ? '/ledger' : '/login'}
-                          className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary font-label text-label-sm transition-colors"
+                        <motion.div
+                          whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                          className="inline-flex"
                         >
-                          <span>Buka Demo Scope Ledger</span>
-                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                        </Link>
+                          <Link
+                            to={isAuthenticated ? '/ledger' : '/login'}
+                            className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary font-label text-label-sm transition-colors"
+                          >
+                            <span>Buka Demo Scope Ledger</span>
+                            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                          </Link>
+                        </motion.div>
                       </div>
                     </motion.div>
                   ) : null}
@@ -426,25 +442,25 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
 
         {/* Strip Metrik Ringkas */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-obsidian-border">
-          <div className="rounded-xl bg-obsidian-card border border-obsidian-border p-4">
+          <div className="rounded-xl bg-obsidian-card border border-obsidian-border hover:border-white/20 hover:-translate-y-0.5 transition-[transform,border-color] duration-200 ease-out p-4">
             <span className="font-mono text-mono-sm text-on-obsidian-muted">TIER 1 OTOMATIS</span>
             <p className="font-headline text-headline-md text-on-obsidian tabular-nums mt-1">
               {tier1Pct}%
             </p>
           </div>
-          <div className="rounded-xl bg-obsidian-card border border-obsidian-border p-4">
+          <div className="rounded-xl bg-obsidian-card border border-obsidian-border hover:border-secondary-container/40 hover:-translate-y-0.5 transition-[transform,border-color] duration-200 ease-out p-4">
             <span className="font-mono text-mono-sm text-on-obsidian-muted">LATENSI GATE (P50)</span>
             <p className="font-headline text-headline-md text-secondary-container tabular-nums mt-1">
               {gateLatency} ms
             </p>
           </div>
-          <div className="rounded-xl bg-obsidian-card border border-obsidian-border p-4">
+          <div className="rounded-xl bg-obsidian-card border border-obsidian-border hover:border-white/20 hover:-translate-y-0.5 transition-[transform,border-color] duration-200 ease-out p-4">
             <span className="font-mono text-mono-sm text-on-obsidian-muted">SAFE DEFAULT</span>
             <p className="font-headline text-headline-md text-on-obsidian mt-1">
               Auto-Pause {3}/3
             </p>
           </div>
-          <div className="rounded-xl bg-obsidian-card border border-obsidian-border p-4">
+          <div className="rounded-xl bg-obsidian-card border border-obsidian-border hover:border-white/20 hover:-translate-y-0.5 transition-[transform,border-color] duration-200 ease-out p-4">
             <span className="font-mono text-mono-sm text-on-obsidian-muted">INTEGRITAS AUDIT</span>
             <p className="font-headline text-headline-md text-on-obsidian mt-1">
               SHA-256 + HMAC

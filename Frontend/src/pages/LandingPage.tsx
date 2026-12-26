@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, Ban, CheckCircle2 } from 'lucide-react';
 import { formatIDR, shortHash } from '@shared/policy-engine/router';
 import { FloatingPillNav } from '@/components/layout/FloatingPillNav';
@@ -10,10 +10,19 @@ import { SectionBlend } from '@/components/landing/SectionBlend';
 import { WhyLuminaSection } from '@/components/landing/WhyLuminaSection';
 import { useAuth } from '@/context/AuthContext';
 import { useLenisScroll } from '@/hooks/useLenisScroll';
+import { EASE_EDITORIAL, VIEWPORT_ONCE } from '@/lib/motion';
 
 export default function LandingPage() {
   useLenisScroll(true);
   const { user, loading, summary, refreshSummary } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
+  const dashboardRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: dashboardRef,
+    offset: ['start end', 'end start'],
+  });
+  const dashboardY = useTransform(scrollYProgress, [0, 0.5, 1], [10, 0, -10]);
+  const dashboardScale = useTransform(scrollYProgress, [0, 0.35, 1], [0.985, 1, 1]);
 
   useEffect(() => {
     if (!loading && summary === null) {
@@ -36,6 +45,7 @@ export default function LandingPage() {
         {/* Hero */}
         <section className="relative bg-surface pb-12 sm:pb-16">
           <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10">
+            {/* Hero heading & CTA render instan (opacity: 1) demi LCP optimal */}
             <div className="flex flex-col gap-5 max-w-4xl">
               <h1 className="font-headline text-display-lg-mobile sm:text-display-lg text-on-surface text-balance">
                 Kendali agen AI untuk UMKM,
@@ -47,32 +57,45 @@ export default function LandingPage() {
                   Lumina Gate menyatukan kejelasan alasan keputusan agen AI, gerbang validasi deterministik 3-Tier, Consent Gate UU PDP, dan Scope Ledger SHA-256 dalam satu ruang kerja terukur.
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link
-                    to="/login"
-                    className="min-h-[44px] inline-flex items-center gap-2 pl-5 pr-2 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary transition-colors"
+                  <motion.div
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                    className="inline-flex"
                   >
-                    <span className="font-label text-label-lg">Masuk ke Aplikasi</span>
-                    <span className="w-7 h-7 rounded-full bg-surface-container-lowest text-cobalt-bright flex items-center justify-center">
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </span>
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors"
+                    <Link
+                      to="/login"
+                      className="min-h-[44px] inline-flex items-center gap-2 pl-5 pr-2 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+                    >
+                      <span className="font-label text-label-lg">Masuk ke Aplikasi</span>
+                      <span className="w-7 h-7 rounded-full bg-surface-container-lowest text-cobalt-bright flex items-center justify-center">
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </motion.div>
+                  <motion.div
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                    className="inline-flex"
                   >
-                    <span className="font-label text-label-lg">Buat Akun UMKM</span>
-                  </Link>
+                    <Link
+                      to="/register"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low hover:border-slate-300 hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+                    >
+                      <span className="font-label text-label-lg">Buat Akun UMKM</span>
+                    </Link>
+                  </motion.div>
                 </div>
               </div>
             </div>
 
-            {/* Panel Live Hero tersinkronisasi API /api/v1/public/summary */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.08, ease: [0.2, 0, 0, 1] }}
-              className="bg-obsidian border border-obsidian-border rounded-lg p-5 sm:p-6 text-on-obsidian grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"
-            >
+            {/* Panel Live Hero tersinkronisasi API /api/v1/public/summary dengan scroll-linked GPU depth */}
+            <div ref={dashboardRef} className="relative">
+              <motion.div
+                style={
+                  prefersReducedMotion
+                    ? undefined
+                    : { y: dashboardY, scale: dashboardScale }
+                }
+                className="bg-obsidian border border-obsidian-border rounded-lg p-5 sm:p-6 text-on-obsidian grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch will-change-transform"
+              >
               {/* Kartu 1: Skor Gerbang Pre-Action */}
               <div className="lg:col-span-4 flex flex-col gap-4 justify-between">
                 <div className="bg-obsidian-card border border-obsidian-border rounded-md p-6 flex flex-col items-center justify-center gap-3 flex-1">
@@ -234,7 +257,8 @@ export default function LandingPage() {
                   PO di atas {maxPoLabel} tertahan otomatis hingga Owner menyetujui.
                 </p>
               </div>
-            </motion.div>
+              </motion.div>
+            </div>
           </div>
         </section>
 
@@ -261,19 +285,30 @@ export default function LandingPage() {
                 <span className="text-outline">tanpa kerumitan berlebihan.</span>
               </h2>
             </div>
-            <Link
-              to="/login"
-              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-obsidian text-on-obsidian font-label text-label-lg hover:bg-primary transition-colors"
+            <motion.div
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+              className="inline-flex"
             >
-              <span>Masuk &amp; Uji Skenario</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
+              <Link
+                to="/login"
+                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-obsidian text-on-obsidian font-label text-label-lg hover:bg-primary hover:-translate-y-0.5 transition-[transform,background-color] duration-200 ease-out"
+              >
+                <span>Masuk &amp; Uji Skenario</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </motion.div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.99 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={VIEWPORT_ONCE}
+            transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
+            className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch"
+          >
             <Link
               to={user ? '/intent-studio' : '/login'}
-              className="md:col-span-7 bg-surface-container-lowest border border-outline-variant hover:border-primary rounded-md p-6 flex flex-col justify-between gap-4 transition-colors"
+              className="md:col-span-7 bg-surface-container-lowest border border-outline-variant hover:border-primary hover:-translate-y-0.5 hover:shadow-md rounded-md p-6 flex flex-col justify-between gap-4 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
             >
               <div>
                 <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Intent Studio</span>
@@ -292,7 +327,7 @@ export default function LandingPage() {
 
             <Link
               to={user ? '/observabilitas' : '/login'}
-              className="md:col-span-5 bg-cobalt-bright text-on-cobalt-bright hover:bg-primary rounded-md p-6 flex flex-col justify-between gap-4 transition-colors"
+              className="md:col-span-5 bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-0.5 hover:shadow-md rounded-md p-6 flex flex-col justify-between gap-4 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
             >
               <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-white/90">Telemetri Gerbang</span>
               <div className="flex items-baseline gap-2">
@@ -308,7 +343,7 @@ export default function LandingPage() {
 
             <Link
               to={user ? '/ledger' : '/login'}
-              className="md:col-span-6 bg-obsidian text-on-obsidian border border-obsidian-border hover:border-cobalt-bright rounded-md p-6 flex flex-col justify-between gap-4 transition-colors"
+              className="md:col-span-6 bg-obsidian text-on-obsidian border border-obsidian-border hover:border-cobalt-bright hover:-translate-y-0.5 hover:shadow-md rounded-md p-6 flex flex-col justify-between gap-4 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
             >
               <div>
                 <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-secondary-container">Scope Ledger</span>
@@ -358,7 +393,7 @@ export default function LandingPage() {
                 </Link>
               </div>
             </div>
-          </div>
+          </motion.div>
         </section>
       </main>
 

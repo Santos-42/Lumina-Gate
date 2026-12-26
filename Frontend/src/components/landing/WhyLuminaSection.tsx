@@ -1,7 +1,8 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { CheckCircle2, Eye, GitCommitHorizontal, ShieldCheck } from 'lucide-react';
 import { formatIDR, shortHash } from '@shared/policy-engine/router';
 import type { PublicSummary } from '@shared/policy-engine/types';
+import { EASE_EDITORIAL, VIEWPORT_ONCE } from '@/lib/motion';
 
 interface WhyLuminaSectionProps {
   summary: PublicSummary | null;
@@ -12,6 +13,7 @@ interface WhyLuminaSectionProps {
  * 3 kartu pilar interaktif dengan micro-UI asli dan animasi masuk bertahap.
  */
 export function WhyLuminaSection({ summary }: WhyLuminaSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
   const maxPo = summary ? formatIDR(summary.maxPoTier2Idr) : 'Rp5.000.000';
   const tier1Pct = summary?.tier1Pct ?? 68;
   const headShort = summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : '3badc8...9b25';
@@ -35,11 +37,11 @@ export function WhyLuminaSection({ summary }: WhyLuminaSectionProps) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
         {/* Pilar 01: Lumina - Explainability Trace */}
         <motion.article
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.42, ease: [0.2, 0, 0, 1] }}
-          className="group relative rounded-2xl border border-slate-200/90 bg-white p-6 flex flex-col justify-between gap-5 overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-cobalt-bright/50 hover:shadow-[0_18px_40px_-20px_rgba(29,78,216,0.25)]"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={VIEWPORT_ONCE}
+          transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
+          className="group relative rounded-2xl border border-slate-200/90 bg-white p-6 flex flex-col justify-between gap-5 overflow-hidden transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-cobalt-bright/50 hover:shadow-[0_18px_40px_-20px_rgba(29,78,216,0.22)]"
         >
           {/* Garis sorot atas saat hover */}
           <span
@@ -87,11 +89,11 @@ export function WhyLuminaSection({ summary }: WhyLuminaSectionProps) {
 
         {/* Pilar 02: Gate - 3-Track Signal Bar */}
         <motion.article
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.42, delay: 0.08, ease: [0.2, 0, 0, 1] }}
-          className="group relative rounded-2xl border border-slate-200/90 bg-white p-6 flex flex-col justify-between gap-5 overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-cobalt-bright/50 hover:shadow-[0_18px_40px_-20px_rgba(29,78,216,0.25)]"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={VIEWPORT_ONCE}
+          transition={{ duration: 0.5, delay: 0.06, ease: EASE_EDITORIAL }}
+          className="group relative rounded-2xl border border-slate-200/90 bg-white p-6 flex flex-col justify-between gap-5 overflow-hidden transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-cobalt-bright/50 hover:shadow-[0_18px_40px_-20px_rgba(29,78,216,0.22)]"
         >
           <span
             className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#38BDF8] to-[#1D4ED8] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
@@ -144,11 +146,11 @@ export function WhyLuminaSection({ summary }: WhyLuminaSectionProps) {
 
         {/* Pilar 03: Linked Hash Chain */}
         <motion.article
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.42, delay: 0.16, ease: [0.2, 0, 0, 1] }}
-          className="group relative rounded-2xl border border-slate-200/90 bg-white p-6 flex flex-col justify-between gap-5 overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-cobalt-bright/50 hover:shadow-[0_18px_40px_-20px_rgba(29,78,216,0.25)]"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={VIEWPORT_ONCE}
+          transition={{ duration: 0.5, delay: 0.12, ease: EASE_EDITORIAL }}
+          className="group relative rounded-2xl border border-slate-200/90 bg-white p-6 flex flex-col justify-between gap-5 overflow-hidden transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-cobalt-bright/50 hover:shadow-[0_18px_40px_-20px_rgba(29,78,216,0.22)]"
         >
           <span
             className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#2DD4BF] to-[#2563EB] opacity-0 group-hover:opacity-100 transition-opacity duration-300"

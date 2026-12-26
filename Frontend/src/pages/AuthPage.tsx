@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,25 +11,47 @@ import {
   Loader2,
   Lock,
   Mail,
+  Pause,
+  Play,
   User,
 } from 'lucide-react';
 import { shortHash } from '@shared/policy-engine/router';
-import type { UserRole } from '@shared/policy-engine/types';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { LuminaGateMotionCanvas } from '@/components/auth/LuminaGateMotionCanvas';
 import {
   GitHubLogoSvg,
   GoogleLogoSvg,
   MicrosoftLogoSvg,
-  OAuthModal,
-  type OAuthProviderId,
 } from '@/components/auth/OAuthModal';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { useLenisScroll } from '@/hooks/useLenisScroll';
+import { EASE_EDITORIAL, SPRING_SLIDER } from '@/lib/motion';
 
 const REMEMBER_EMAIL_KEY = 'lumina_gate_remember_email';
+
+const DEMO_PRESETS = {
+  owner: {
+    email: 'owner@sumberpangan.id',
+    password: 'OwnerDemo#Pass',
+    label: 'Owner',
+  },
+  staf: {
+    email: 'staf@sumberpangan.id',
+    password: 'StafDemo#Pass',
+    label: 'Staf',
+  },
+} as const;
+
+function resolveSafeNextPath(search: string, fallback: string): string {
+  const raw = new URLSearchParams(search).get('next')?.trim() ?? '';
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
+    return raw;
+  }
+  return fallback;
+}
 
 function computePasswordStrength(password: string): {
   score: 0 | 1 | 2 | 3 | 4;
@@ -50,11 +72,15 @@ function computePasswordStrength(password: string): {
 }
 
 export default function AuthPage() {
-  const { pathname } = useLocation();
+  useLenisScroll(true);
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { loginWithCredentials, registerAccount, loginWithOAuth, loginDemo, runtimeMode, summary } =
-    useAuth();
+  const { loginWithCredentials, registerAccount, runtimeMode, summary } = useAuth();
   const { showToast } = useToast();
+  const prefersReducedMotion = useReducedMotion();
+  const loginSubmitRef = useRef<HTMLButtonElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [reducedMotionPlaying, setReducedMotionPlaying] = useState(false);
 
   const [mode, setMode] = useState<'login' | 'register'>(
     pathname === '/register' ? 'register' : 'login'
@@ -72,7 +98,7 @@ export default function AuthPage() {
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPwd, setShowLoginPwd] = useState(false);
   const [loginError, setLoginError] = useState('');
-  const [loginBusy, setLoginBusy] = useState<'none' | 'form' | 'Owner' | 'Staf'>('none');
+  const [loginBusy, setLoginBusy] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
 
   // Form Daftar
@@ -85,13 +111,21 @@ export default function AuthPage() {
   const [regError, setRegError] = useState('');
   const [regBusy, setRegBusy] = useState(false);
 
-  // OAuth Modal
-  const [oauthProvider, setOauthProvider] = useState<OAuthProviderId | null>(null);
-  const [oauthBusy, setOauthBusy] = useState(false);
-
   useEffect(() => {
     setMode(pathname === '/register' ? 'register' : 'login');
   }, [pathname]);
+
+  useEffect(() => {
+    const presetParam = new URLSearchParams(search).get('preset')?.toLowerCase();
+    if (presetParam === 'owner' || presetParam === 'staf') {
+      const target = DEMO_PRESETS[presetParam];
+      setMode('login');
+      setLoginError('');
+      setLoginEmail(target.email);
+      setLoginPassword(target.password);
+      window.requestAnimationFrame(() => loginSubmitRef.current?.focus());
+    }
+  }, [search]);
 
   function switchMode(nextMode: 'login' | 'register') {
     setMode(nextMode);
@@ -99,7 +133,7 @@ export default function AuthPage() {
     setRegError('');
     const targetPath = nextMode === 'register' ? '/register' : '/login';
     if (pathname !== targetPath) {
-      navigate(targetPath, { replace: true });
+      navigate(`${targetPath}${search}`, { replace: true });
     }
   }
 
@@ -111,11 +145,11 @@ export default function AuthPage() {
       return;
     }
     if (!loginPassword) {
-      setLoginError('Kata sandi wajib diisi, atau gunakan tombol Demo Cepat di kanan atas.');
+      setLoginError('Kata sandi wajib diisi, atau gunakan tombol Isi Akun Demo di kanan atas.');
       return;
     }
     setLoginError('');
-    setLoginBusy('form');
+    setLoginBusy(true);
     try {
       const user = await loginWithCredentials(email, loginPassword);
       try {
@@ -125,28 +159,28 @@ export default function AuthPage() {
         // abaikan error penyimpanan lokal
       }
       showToast(`Berhasil masuk sebagai ${user.role}.`, 'ok');
-      navigate(user.role === 'Staf' ? '/inbox' : '/intent-studio');
+      navigate(resolveSafeNextPath(search, user.role === 'Staf' ? '/inbox' : '/intent-studio'));
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Gagal masuk ke sistem.');
     } finally {
-      setLoginBusy('none');
+      setLoginBusy(false);
     }
   }
 
-  async function handleDemoLogin(role: UserRole) {
+  function applyDemoPreset(preset: 'owner' | 'staf') {
+    const target = DEMO_PRESETS[preset];
+    setMode('login');
     setLoginError('');
-    setLoginBusy(role);
-    try {
-      const user = await loginDemo(role);
-      showToast(`Sesi demo aktif sebagai ${user.role}.`, 'ok');
-      navigate(role === 'Staf' ? '/inbox' : '/intent-studio');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal memulai sesi demo.';
-      setLoginError(msg);
-      showToast(msg, 'error');
-    } finally {
-      setLoginBusy('none');
+    setRegError('');
+    setLoginEmail(target.email);
+    setLoginPassword(target.password);
+    if (pathname !== '/login') {
+      const nextParam = new URLSearchParams(search).get('next');
+      const nextQs = nextParam ? `?next=${encodeURIComponent(nextParam)}` : '';
+      navigate(`/login${nextQs}`, { replace: true });
     }
+    showToast('Kredensial demo diisi. Klik Masuk untuk autentikasi via D1.', 'info');
+    window.requestAnimationFrame(() => loginSubmitRef.current?.focus());
   }
 
   async function handleRegisterSubmit(e: FormEvent) {
@@ -187,33 +221,11 @@ export default function AuthPage() {
         password: regPassword,
       });
       showToast(`Akun ${user.role} untuk ${user.storeName} berhasil dibuat.`, 'ok');
-      navigate(user.role === 'Staf' ? '/inbox' : '/intent-studio');
+      navigate(resolveSafeNextPath(search, user.role === 'Staf' ? '/inbox' : '/intent-studio'));
     } catch (err) {
       setRegError(err instanceof Error ? err.message : 'Pendaftaran akun gagal.');
     } finally {
       setRegBusy(false);
-    }
-  }
-
-  async function handleOAuthSelect(payload: {
-    provider: OAuthProviderId;
-    email: string;
-    name: string;
-    storeName: string;
-    role: UserRole;
-  }) {
-    setOauthBusy(true);
-    try {
-      const res = await loginWithOAuth(payload);
-      setOauthProvider(null);
-      showToast(res.message, 'ok');
-      navigate(res.user.role === 'Staf' ? '/inbox' : '/intent-studio');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Autentikasi OAuth gagal.';
-      setLoginError(msg);
-      showToast(msg, 'error');
-    } finally {
-      setOauthBusy(false);
     }
   }
 
@@ -222,36 +234,39 @@ export default function AuthPage() {
 
   function renderOAuthButtons() {
     return (
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-3 text-slate-500 text-xs font-medium">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3 text-slate-500 text-[11px] font-medium">
           <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
-          <span>atau lanjutkan dengan</span>
+          <span className="whitespace-nowrap">SSO Eksternal (Integrasi Produksi, Segera)</span>
           <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
         </div>
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
-            disabled={oauthBusy || loginBusy !== 'none' || regBusy}
-            onClick={() => setOauthProvider('google')}
-            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 font-label text-label-sm transition-colors"
+            disabled
+            aria-disabled="true"
+            title="Integrasi SSO eksternal segera tersedia untuk produksi"
+            className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed font-label text-label-sm"
           >
             <GoogleLogoSvg />
             <span>Google</span>
           </button>
           <button
             type="button"
-            disabled={oauthBusy || loginBusy !== 'none' || regBusy}
-            onClick={() => setOauthProvider('microsoft')}
-            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 font-label text-label-sm transition-colors"
+            disabled
+            aria-disabled="true"
+            title="Integrasi SSO eksternal segera tersedia untuk produksi"
+            className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed font-label text-label-sm"
           >
             <MicrosoftLogoSvg />
             <span>Microsoft</span>
           </button>
           <button
             type="button"
-            disabled={oauthBusy || loginBusy !== 'none' || regBusy}
-            onClick={() => setOauthProvider('github')}
-            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 font-label text-label-sm transition-colors"
+            disabled
+            aria-disabled="true"
+            title="Integrasi SSO eksternal segera tersedia untuk produksi"
+            className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed font-label text-label-sm"
           >
             <GitHubLogoSvg />
             <span>GitHub</span>
@@ -341,16 +356,32 @@ export default function AuthPage() {
         ) : null}
 
         <motion.button
+          ref={loginSubmitRef}
           whileTap={{ scale: 0.985 }}
           type="submit"
-          disabled={loginBusy !== 'none'}
+          disabled={loginBusy}
           className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary transition-colors font-label text-label-lg"
         >
-          {loginBusy === 'form' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
+          {loginBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
           <span>Masuk ke Ruang Kerja</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </motion.button>
       </form>
+
+      {/* Kartu Info Kredensial Uji Terverifikasi D1 */}
+      <div className="rounded-xl border border-slate-200/90 bg-slate-50/90 px-3.5 py-2.5 flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-[11px] text-slate-700">
+          <span>
+            <strong className="text-slate-900">Owner:</strong> owner@sumberpangan.id
+          </span>
+          <span>
+            <strong className="text-slate-900">Staf:</strong> staf@sumberpangan.id
+          </span>
+        </div>
+        <p className="font-body text-[11px] text-slate-500 leading-snug">
+          Seluruh login diverifikasi nyata melalui PBKDF2-SHA256 di Cloudflare D1 dengan sesi cookie HttpOnly.
+        </p>
+      </div>
 
       {renderOAuthButtons()}
     </div>
@@ -366,7 +397,7 @@ export default function AuthPage() {
           Buat Akun Toko
         </h2>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Mode Sandbox Toko Sumber Pangan Jaya: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan <strong>Demo Cepat</strong> di kanan atas.
+          Mode Sandbox Toko Sumber Pangan Jaya: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Isi Akun Demo Owner</strong> di kanan atas.
         </p>
       </div>
 
@@ -518,31 +549,26 @@ export default function AuthPage() {
           </Link>
         </div>
 
-        {/* Pil Sandbox Switcher Demo Cepat */}
+        {/* Pil Autofill Kredensial Demo (Opsi B: Autentikasi Penuh via D1) */}
         <div
-          className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-slate-200/90 shadow-xs"
-          aria-label="Masuk Demo Cepat"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white border border-slate-200/90 shadow-xs"
+          aria-label="Isi Kredensial Akun Demo"
         >
-          <span className="pl-2.5 pr-1 font-label text-label-sm text-slate-600 whitespace-nowrap">
-            Demo Cepat:
-          </span>
           <button
             type="button"
-            disabled={loginBusy !== 'none'}
-            onClick={() => void handleDemoLogin('Owner')}
+            disabled={loginBusy}
+            onClick={() => applyDemoPreset('owner')}
             className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary font-label text-label-sm transition-colors whitespace-nowrap"
           >
-            {loginBusy === 'Owner' ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : null}
-            <span>Owner</span>
+            <span>Isi Akun Demo Owner</span>
           </button>
           <button
             type="button"
-            disabled={loginBusy !== 'none'}
-            onClick={() => void handleDemoLogin('Staf')}
+            disabled={loginBusy}
+            onClick={() => applyDemoPreset('staf')}
             className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-800 hover:bg-slate-200 font-label text-label-sm transition-colors whitespace-nowrap"
           >
-            {loginBusy === 'Staf' ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : null}
-            <span>Staf</span>
+            <span>Isi Akun Demo Staf</span>
           </button>
         </div>
       </header>
@@ -551,51 +577,61 @@ export default function AuthPage() {
         {/* === DESKTOP DOUBLE SLIDER (>= md) === */}
         <div className="hidden md:block relative w-full max-w-5xl min-h-[630px] rounded-2xl border border-slate-200/90 bg-white shadow-2xl overflow-hidden">
           <div className="grid grid-cols-2 min-h-[630px]">
-            {/* Kiri: Form Masuk (aktif saat !isRegister) */}
-            <div
+            {/* Kiri: Form Masuk (memudar cepat sebelum panel gelap melintas) */}
+            <motion.div
               aria-hidden={isRegister}
               inert={isRegister ? true : undefined}
-              className={`p-8 lg:p-10 flex flex-col justify-center transition-opacity duration-200 ${
-                isRegister ? 'opacity-20 pointer-events-none' : 'opacity-100'
+              initial={false}
+              animate={isRegister ? { opacity: 0, x: -10 } : { opacity: 1, x: 0 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : isRegister
+                    ? { duration: 0.14, ease: EASE_EDITORIAL }
+                    : { duration: 0.28, delay: 0.12, ease: EASE_EDITORIAL }
+              }
+              className={`p-8 lg:p-10 flex flex-col justify-center ${
+                isRegister ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
             >
               {loginFormContent}
-            </div>
+            </motion.div>
 
-            {/* Kanan: Form Daftar (aktif saat isRegister) */}
-            <div
+            {/* Kanan: Form Daftar (memudar cepat sebelum panel gelap melintas) */}
+            <motion.div
               aria-hidden={!isRegister}
               inert={!isRegister ? true : undefined}
-              className={`p-8 lg:p-10 flex flex-col justify-center transition-opacity duration-200 ${
-                !isRegister ? 'opacity-20 pointer-events-none' : 'opacity-100'
+              initial={false}
+              animate={!isRegister ? { opacity: 0, x: 10 } : { opacity: 1, x: 0 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : !isRegister
+                    ? { duration: 0.14, ease: EASE_EDITORIAL }
+                    : { duration: 0.28, delay: 0.12, ease: EASE_EDITORIAL }
+              }
+              className={`p-8 lg:p-10 flex flex-col justify-center ${
+                !isRegister ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
             >
               {registerFormContent}
-            </div>
+            </motion.div>
           </div>
 
-          {/* Overlay Geser Spring Halus dengan Pemisah Bersih di Sisi Gelap */}
+          {/* Overlay Geser Spring Halus dengan Studio Product Video */}
           <motion.div
             initial={false}
             animate={{ x: isRegister ? '0%' : '100%' }}
-            transition={{ type: 'spring', stiffness: 240, damping: 30, mass: 0.95 }}
+            transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_SLIDER}
             className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden bg-[#0B0E14] text-white shadow-[0_24px_60px_-24px_rgba(11,14,20,0.45)]"
           >
             <div className="relative h-full w-full overflow-hidden">
-              <LuminaGateMotionCanvas className="absolute inset-0 z-0 w-full h-full" />
+              {/* Pencahayaan ambient top-edge sangat halus */}
               <div
-                className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-b from-[#0B0E14]/75 via-[#0B0E14]/50 to-[#0B0E14]/90"
-                aria-hidden="true"
-              />
-              {/* Limpahan cahaya kobalt-teal lembut murni di sisi gelap */}
-              <div
-                className={`pointer-events-none absolute inset-y-0 w-14 z-10 ${
-                  isRegister ? 'right-0' : 'left-0'
-                }`}
+                className="pointer-events-none absolute inset-0 z-0"
                 style={{
-                  background: isRegister
-                    ? 'linear-gradient(270deg, rgba(37,99,235,0.2) 0%, rgba(134,242,228,0.07) 45%, rgba(11,14,20,0) 100%)'
-                    : 'linear-gradient(90deg, rgba(37,99,235,0.2) 0%, rgba(134,242,228,0.07) 45%, rgba(11,14,20,0) 100%)',
+                  background:
+                    'radial-gradient(ellipse 65% 40% at 50% 0%, rgba(56,189,248,0.08), transparent 70%)',
                 }}
                 aria-hidden="true"
               />
@@ -606,70 +642,124 @@ export default function AuthPage() {
                 }`}
                 aria-hidden="true"
               />
-              <div className="relative z-20 h-full p-8 lg:p-10 flex flex-col items-center justify-between text-center">
-                <div className="w-full flex items-center justify-between gap-2">
-                  <LuminaGateWordmark variant="dark" size="md" />
-                  <span className="font-mono text-[11px] px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-secondary-container">
-                    {runtimeMode === 'cloudflare-d1' ? 'D1 EDGE' : 'LOKAL EDGE'}
-                  </span>
+              <div className="relative z-20 h-full p-7 lg:p-8 flex flex-col justify-between gap-4 text-left">
+                {/* Atas: Wordmark + Judul Ringkas 1-2 Baris */}
+                <div className="flex flex-col gap-3">
+                  <div className="w-full flex items-center justify-between gap-2">
+                    <LuminaGateWordmark variant="dark" size="md" />
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.08em] px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 text-secondary-container">
+                      <span className="w-1.5 h-1.5 rounded-full bg-secondary-container" aria-hidden="true" />
+                      {summary?.runtimeMode === 'cloudflare-d1' || runtimeMode === 'cloudflare-d1'
+                        ? 'D1 EDGE'
+                        : 'LOKAL EDGE'}
+                    </span>
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    <motion.h2
+                      key={mode}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
+                      className="font-display text-[21px] lg:text-[23px] font-semibold text-white leading-[1.22] tracking-[-0.02em] text-balance"
+                    >
+                      {isRegister
+                        ? 'Kembali ke ruang kendali gerbang Anda.'
+                        : 'Cara Lumina Gate menjaga setiap aksi agen AI.'}
+                    </motion.h2>
+                  </AnimatePresence>
                 </div>
 
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={mode}
-                    initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
-                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                    exit={{ opacity: 0, y: -12, filter: 'blur(4px)' }}
-                    transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}
-                    className="flex flex-col items-center gap-4 max-w-sm"
+                {/* Tengah: Studio Product Explainer Video menyatu penuh pada #0B0E14 */}
+                <div className="relative w-full my-auto flex items-center justify-center">
+                  <div
+                    className="relative w-full overflow-hidden bg-[#0B0E14]"
+                    style={{
+                      WebkitMaskImage:
+                        'radial-gradient(ellipse 93% 90% at 50% 50%, #000 74%, transparent 100%)',
+                      maskImage:
+                        'radial-gradient(ellipse 93% 90% at 50% 50%, #000 74%, transparent 100%)',
+                    }}
                   >
-                    <span className="uppercase tracking-[0.14em] text-[11px] font-semibold text-secondary-container">
-                      {isRegister ? 'Sudah Terdaftar?' : 'Baru di Lumina Gate?'}
-                    </span>
-                    <h2 className="font-headline text-headline-lg text-white leading-tight text-balance">
-                      {isRegister
-                        ? 'Selamat datang kembali di gerbang keputusan Anda.'
-                        : 'Kejelasan penuh di setiap langkah agen AI Anda.'}
-                    </h2>
-                    <p className="font-body text-body-md text-slate-200 leading-relaxed">
-                      {isRegister
-                        ? 'Masuk untuk meninjau antrean Tier 2 & Tier 3, memverifikasi rantai Scope Ledger, atau mengendalikan Kill Switch.'
-                        : 'Daftarkan akun pengelola UMKM baru dengan kontrol aturan deterministik, 0 PII ke model, dan audit SHA-256.'}
-                    </p>
+                    {prefersReducedMotion && !reducedMotionPlaying ? (
+                      <img
+                        src="/media/lumina-gate-reel-poster.webp"
+                        alt="Alur 3 gerbang Lumina Gate: Masking Privasi 0 PII, Pre-Action Gate 14 ms, dan Scope Ledger SHA-256 utuh"
+                        width={1200}
+                        height={900}
+                        className="w-full aspect-[4/3] object-cover block select-none"
+                      />
+                    ) : (
+                      <video
+                        ref={videoRef}
+                        src="/media/lumina-gate-reel.mp4"
+                        poster="/media/lumina-gate-reel-poster.webp"
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="metadata"
+                        controlsList="nodownload noplaybackrate"
+                        disablePictureInPicture
+                        aria-label="Video alur 3 gerbang Lumina Gate: Masking Privasi 0 PII, Pre-Action Gate 14 ms, dan Scope Ledger SHA-256 utuh"
+                        className="w-full aspect-[4/3] object-cover block select-none"
+                      />
+                    )}
+                  </div>
+                </div>
 
-                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                      <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-mono-sm text-secondary-container tabular-nums">
-                        {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
-                      </span>
-                      <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-mono-sm text-white">
+                {/* Bawah: 1 Strip Info Singkat + Tombol Putar (Reduced Motion) + Tombol CTA Utama */}
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] font-mono text-[11px]">
+                    <span className="text-secondary-container tabular-nums">
+                      {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
+                    </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      {prefersReducedMotion ? (
+                        <button
+                          type="button"
+                          onClick={() => setReducedMotionPlaying((v) => !v)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-white/20 bg-white/[0.06] text-white hover:bg-white/15 transition-colors font-label text-[10px]"
+                        >
+                          {reducedMotionPlaying ? (
+                            <>
+                              <Pause className="w-3 h-3" aria-hidden="true" />
+                              <span>Jeda</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-3 h-3" aria-hidden="true" />
+                              <span>Putar</span>
+                            </>
+                          )}
+                        </button>
+                      ) : null}
+                      <span className="text-slate-200 truncate">
                         {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : 'SHA-256'}
                       </span>
                     </div>
+                  </div>
 
-                    <motion.button
-                      whileTap={{ scale: 0.97 }}
-                      type="button"
-                      onClick={() => switchMode(isRegister ? 'login' : 'register')}
-                      className="mt-2 min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-obsidian backdrop-blur-sm text-white font-label text-label-md transition-colors"
-                    >
-                      {isRegister ? (
-                        <>
-                          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                          <span>Masuk ke Ruang Kerja</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Daftar Akun Toko</span>
-                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                        </>
-                      )}
-                    </motion.button>
-                  </motion.div>
-                </AnimatePresence>
-
-                <p className="font-body text-body-sm text-slate-300">
-                  Gerbang deterministik 3-Tier · Selaras UU PDP No. 27/2022
-                </p>
+                  <motion.button
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                    type="button"
+                    onClick={() => switchMode(isRegister ? 'login' : 'register')}
+                    className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-[#0B0E14] backdrop-blur-sm text-white font-label text-label-md transition-[transform,border-color,background-color,color] duration-200 ease-out"
+                  >
+                    {isRegister ? (
+                      <>
+                        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                        <span>Masuk ke Workspace</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Daftar Akun Toko</span>
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </>
+                    )}
+                  </motion.button>
+                </div>
               </div>
             </div>
           </motion.div>
@@ -729,10 +819,10 @@ export default function AuthPage() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={mode}
-                initial={{ opacity: 0, x: isRegister ? 18 : -18, filter: 'blur(3px)' }}
-                animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, x: isRegister ? -18 : 18, filter: 'blur(3px)' }}
-                transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? 10 : -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? -10 : 10 }}
+                transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
               >
                 {isRegister ? registerFormContent : loginFormContent}
               </motion.div>
@@ -743,19 +833,11 @@ export default function AuthPage() {
 
       <SiteFooter />
 
-      {/* Modal Pemilih Akun OAuth Pihak Ketiga */}
-      <OAuthModal
-        provider={oauthProvider}
-        busy={oauthBusy}
-        onClose={() => setOauthProvider(null)}
-        onSelect={handleOAuthSelect}
-      />
-
       {/* Modal Lupa Kata Sandi */}
       <ConfirmModal
         open={forgotOpen}
         title="Pemulihan Kata Sandi"
-        body="Untuk keamanan akun toko, tautan pemulihan kata sandi dikirim melalui Owner ruang kerja atau gunakan tombol Demo Cepat di pojok kanan atas untuk eksplorasi langsung. Anda juga dapat masuk memakai Google, Microsoft, atau GitHub."
+        body="Untuk keamanan akun toko, tautan pemulihan kata sandi dikirim melalui Owner ruang kerja atau gunakan tombol Isi Akun Demo di pojok kanan atas untuk menguji autentikasi via Cloudflare D1."
         inputLabel="Email Akun (opsional)"
         inputPlaceholder="owner@toko.id"
         confirmText="Kirim Instruksi Pemulihan"

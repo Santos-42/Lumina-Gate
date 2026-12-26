@@ -6,7 +6,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { ConsentSkeleton } from '@/components/ui/Skeletons';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 
 function promoPill(status: ConsentStatus) {
   const map: Record<ConsentStatus, { label: string; cls: string }> = {
@@ -122,7 +122,11 @@ export default function ConsentPage() {
       showToast(res.message, 'info');
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal mereset demo.', 'error');
+      if (err instanceof ApiError && (err.status === 403 || err.code === 'RESET_DEMO_DISABLED')) {
+        showToast('Reset otomatis dikunci pada mode produksi ketat (ALLOW_DEMO_LOGIN=false).', 'info');
+      } else {
+        showToast(err instanceof Error ? err.message : 'Gagal mereset demo.', 'error');
+      }
     } finally {
       setBusyKey(null);
     }

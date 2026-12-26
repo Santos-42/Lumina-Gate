@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Check,
@@ -13,11 +13,18 @@ import {
   X,
 } from 'lucide-react';
 import { shortHash } from '@shared/policy-engine/router';
-import type { UserRole } from '@shared/policy-engine/types';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { SectionBlend } from '@/components/landing/SectionBlend';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+
+const PLATFORM_LINKS = [
+  { to: '/intent-studio', label: 'Intent Studio' },
+  { to: '/inbox', label: 'Inbox Tinjauan' },
+  { to: '/observabilitas', label: 'Observabilitas' },
+  { to: '/ledger', label: 'Scope Ledger' },
+  { to: '/consent', label: 'Consent Pelanggan' },
+] as const;
 
 interface InfoModalDoc {
   title: string;
@@ -118,14 +125,14 @@ const INFO_DOCS: Record<string, InfoModalDoc> = {
 };
 
 export function SiteFooter() {
-  const { user, runtimeMode, summary, loginDemo } = useAuth();
+  const { user, runtimeMode, summary } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
 
   const [copied, setCopied] = useState(false);
   const [digestEmail, setDigestEmail] = useState('');
   const [activeDocKey, setActiveDocKey] = useState<string | null>(null);
-  const [demoBusy, setDemoBusy] = useState<'none' | UserRole>('none');
 
   const chainHeadShort = summary?.chainHeadShort ?? '';
   const isFrozen = summary?.operationalStatus ? summary.operationalStatus !== 'operasional' : false;
@@ -157,17 +164,20 @@ export function SiteFooter() {
     showToast(`Terima kasih! Ringkasan rilis & audit akan dikirim ke ${cleaned}.`, 'ok');
   }
 
-  async function handleQuickSwitch(role: UserRole) {
-    setDemoBusy(role);
-    try {
-      await loginDemo(role);
-      showToast(`Masuk cepat sebagai ${role}.`, 'ok');
-      navigate(role === 'Staf' ? '/inbox' : '/intent-studio');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal masuk mode demo.', 'error');
-    } finally {
-      setDemoBusy('none');
+  function handleQuickEntry(preset: 'owner' | 'staf') {
+    if (user) {
+      navigate('/inbox');
+      return;
     }
+    navigate(`/login?preset=${preset}`);
+  }
+
+  function handlePlatformNavigate(targetPath: string) {
+    if (user) {
+      navigate(targetPath);
+      return;
+    }
+    navigate(`/login?preset=owner&next=${encodeURIComponent(targetPath)}`);
   }
 
   return (
@@ -202,19 +212,29 @@ export function SiteFooter() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link
-                to="/login"
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#0B0D12] hover:bg-secondary-container font-label text-label-md transition-colors"
+              <motion.div
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                className="inline-flex"
               >
-                <span>Coba Demo Interaktif</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-              <Link
-                to="/register"
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/[0.03] text-white hover:bg-white/[0.09] font-label text-label-md transition-colors"
+                <Link
+                  to="/login"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#0B0D12] hover:bg-secondary-container hover:-translate-y-0.5 font-label text-label-md transition-[transform,background-color] duration-200 ease-out"
+                >
+                  <span>Coba Demo Interaktif</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </motion.div>
+              <motion.div
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                className="inline-flex"
               >
-                <span>Daftar Akun Toko</span>
-              </Link>
+                <Link
+                  to="/register"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/[0.03] text-white hover:bg-white/[0.09] hover:-translate-y-0.5 font-label text-label-md transition-[transform,border-color,background-color] duration-200 ease-out"
+                >
+                  <span>Daftar Akun Toko</span>
+                </Link>
+              </motion.div>
             </div>
           </div>
 
@@ -252,14 +272,15 @@ export function SiteFooter() {
                     placeholder="email@toko.id"
                     className="flex-1 min-w-0 px-3.5 py-2 rounded-full border border-white/[0.1] bg-[#11141C] text-white placeholder:text-slate-500 font-body text-body-sm focus:border-secondary-container focus:ring-0"
                   />
-                  <button
+                  <motion.button
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                     type="submit"
                     aria-label="Kirim pendaftaran ringkasan rilis"
                     className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-label-sm transition-colors shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Kirim</span>
-                  </button>
+                  </motion.button>
                 </div>
               </form>
 
@@ -322,38 +343,24 @@ export function SiteFooter() {
                 +
               </span>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 lg:gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(215px,1.25fr)] gap-8 lg:gap-6">
                 {/* Platform */}
                 <div className="flex flex-col gap-3">
                   <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-slate-400">
                     Platform
                   </h3>
                   <ul className="flex flex-col gap-2.5 font-body text-body-sm">
-                    <li>
-                      <Link to="/intent-studio" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Intent Studio
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/inbox" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Inbox Tinjauan
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/observabilitas" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Observabilitas
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/ledger" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Scope Ledger
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/consent" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Consent Pelanggan
-                      </Link>
-                    </li>
+                    {PLATFORM_LINKS.map((item) => (
+                      <li key={item.to}>
+                        <button
+                          type="button"
+                          onClick={() => handlePlatformNavigate(item.to)}
+                          className="inline-flex items-center gap-1.5 text-left text-slate-200 hover:text-secondary-container transition-colors"
+                        >
+                          <span>{item.label}</span>
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 </div>
 
@@ -450,29 +457,29 @@ export function SiteFooter() {
                     </div>
                   </div>
 
-                  <Link
-                    to="/ledger"
-                    className="min-h-[36px] inline-flex items-center justify-center px-3 py-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] text-white hover:border-cobalt-bright font-label text-label-sm transition-colors"
+                  <motion.button
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                    type="button"
+                    onClick={() => handlePlatformNavigate('/ledger')}
+                    className="min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] text-white hover:border-cobalt-bright font-label text-label-sm whitespace-nowrap transition-colors"
                   >
-                    Verifikasi Ledger
-                  </Link>
+                    <span>Verifikasi Ledger</span>
+                  </motion.button>
 
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
-                      disabled={demoBusy !== 'none'}
-                      onClick={() => void handleQuickSwitch('Owner')}
-                      className="min-h-[34px] px-2 py-1 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-[11px] transition-colors"
+                      onClick={() => handleQuickEntry('owner')}
+                      className="min-h-[34px] inline-flex items-center justify-center px-2.5 py-1.5 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-[11px] whitespace-nowrap transition-colors"
                     >
-                      {demoBusy === 'Owner' ? '...' : 'Masuk Owner'}
+                      Masuk Owner
                     </button>
                     <button
                       type="button"
-                      disabled={demoBusy !== 'none'}
-                      onClick={() => void handleQuickSwitch('Staf')}
-                      className="min-h-[34px] px-2 py-1 rounded-full border border-white/[0.1] bg-white/[0.03] text-slate-200 hover:text-white font-label text-[11px] transition-colors"
+                      onClick={() => handleQuickEntry('staf')}
+                      className="min-h-[34px] inline-flex items-center justify-center px-2.5 py-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] text-slate-200 hover:text-white font-label text-[11px] whitespace-nowrap transition-colors"
                     >
-                      {demoBusy === 'Staf' ? '...' : 'Masuk Staf'}
+                      Masuk Staf
                     </button>
                   </div>
                 </div>
