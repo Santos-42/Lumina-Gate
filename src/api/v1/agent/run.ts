@@ -87,8 +87,8 @@ export async function handleAgentRun(
       423,
       'BLOCKED_PAUSED',
       system.killSwitchActive
-        ? 'Kill Switch aktif — agen dibekukan.'
-        : 'Agen auto-pause — Owner harus mengakui insiden terlebih dahulu.',
+        ? 'Kill Switch aktif: agen dibekukan.'
+        : 'Agen auto-pause: Owner harus mengakui insiden terlebih dahulu.',
     );
   }
 
@@ -172,7 +172,7 @@ export async function handleAgentRun(
       scoring_config: active.scoringConfig ?? null,
       forbid_raw_pii_to_llm: active.forbidRawPiiToLlm,
     },
-    rules: active.ruleText,
+    rules: maskFreeText(active.ruleText).masked,
   });
 
   const llmCtx = resolveLlmContext(env);
@@ -195,7 +195,7 @@ export async function handleAgentRun(
       attrCode: 'system',
       eventType: 'blocked',
       action: 'LLM_FAILED (agent)',
-      detailTitle: 'Gerbang B — Panggilan LLM Gagal',
+      detailTitle: 'Gerbang B: Panggilan LLM Gagal',
       verdict: `Gagal (${result.errorCode})`,
       verdictTone: 'tier3',
       diff: { removed: 'agent_draft: direncanakan', added: `error: ${result.errorCode}` },
@@ -619,7 +619,7 @@ async function finalizeDraft(params: {
         eventType: 'pre_action_check',
         action: `AGENT_DRAFT_${decision} (${draftItemId})`,
         detailTitle: draft.title,
-        verdict: `Tier ${outcome.tier} — ${decision}`,
+        verdict: `Tier ${outcome.tier} - ${decision}`,
         verdictTone: outcome.tier === 3 ? 'tier3' : 'tier2',
         diff: {
           removed: `usulan_agen: ${draft.type} (belum dieksekusi)`,

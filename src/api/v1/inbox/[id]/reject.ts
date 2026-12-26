@@ -1,3 +1,4 @@
+import { maskFreeText } from '../../../../../shared/policy-engine/privacy';
 import { requireAuth } from '../../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../../_lib/http';
 import { getStore, type EdgeStore } from '../../_lib/store';
@@ -33,7 +34,7 @@ export async function handleInboxReject(
   if (!item || item.status !== 'pending') {
     return errorResponse(404, 'ITEM_NOT_PENDING', 'Item tidak tersedia untuk ditolak.');
   }
-  if (item.effectiveTier === 3 && auth.session.user.role !== 'Owner') {
+  if ((item.baseTier === 3 || item.effectiveTier === 3) && auth.session.user.role !== 'Owner') {
     return errorResponse(
       403,
       'FORBIDDEN_TIER3_OWNER_ONLY',
@@ -41,10 +42,14 @@ export async function handleInboxReject(
     );
   }
 
-  const reason = String(parsed.data.reason ?? '').trim();
-  if (!reason) {
+  const rawReason = String(parsed.data.reason ?? '').trim();
+  if (!rawReason) {
     return errorResponse(400, 'MISSING_REASON', 'Alasan penolakan wajib diisi.');
   }
+  if (rawReason.length > 500) {
+    return errorResponse(400, 'REASON_TOO_LONG', 'Alasan penolakan maksimal 500 karakter.');
+  }
+  const reason = maskFreeText(rawReason).masked;
 
   const role = auth.session.user.role;
   const committed = await store.commitInboxResolution({

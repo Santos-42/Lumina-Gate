@@ -157,6 +157,11 @@ export interface CreateUserWithLedgerInput {
   ledger: AppendLedgerInput;
 }
 
+export interface CommitPolicyActivationInput {
+  policy: ActivatePolicyInput;
+  buildLedger: (created: PolicyVersion, prev: PolicyVersion) => AppendLedgerInput;
+}
+
 export interface EdgeStore {
   readonly mode: RuntimeMode;
   readonly hmacSecret: string;
@@ -177,6 +182,9 @@ export interface EdgeStore {
 
   getPolicies(): Promise<{ active: PolicyVersion; history: PolicyVersion[] }>;
   activatePolicy(input: ActivatePolicyInput): Promise<PolicyVersion>;
+  commitPolicyActivation(
+    input: CommitPolicyActivationInput
+  ): Promise<{ policy: PolicyVersion; entry: LedgerEntry }>;
 
   getInboxItems(): Promise<InboxItem[]>;
   getInboxItemById(id: string): Promise<InboxItem | null>;
@@ -839,6 +847,22 @@ export class MemoryEdgeStore implements EdgeStore {
     };
     this.state.policies.unshift(created);
     return { ...created, tools: { ...created.tools } };
+  }
+
+  async commitPolicyActivation(
+    input: CommitPolicyActivationInput
+  ): Promise<{ policy: PolicyVersion; entry: LedgerEntry }> {
+    await this.ensureInit();
+    const { active: prev } = await this.getPolicies();
+    const snapshot = this.state.policies.map((p) => ({ ...p, tools: { ...p.tools } }));
+    const created = await this.activatePolicy(input.policy);
+    try {
+      const entry = await this.appendLedger(input.buildLedger(created, prev));
+      return { policy: created, entry };
+    } catch (err) {
+      this.state.policies = snapshot;
+      throw err;
+    }
   }
 
   async getSupplierRollingAggregate(
@@ -2100,6 +2124,84 @@ class D1EdgeStore implements EdgeStore {
         ),
     ]);
     return created;
+  }
+
+  async commitPolicyActivation(
+    input: CommitPolicyActivationInput
+  ): Promise<{ policy: PolicyVersion; entry: LedgerEntry }> {
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const { active: prevActive } = await this.getPolicies();
+      const maxRow = await this.db
+        .prepare('SELECT COALESCE(MAX(version_num), 3) AS max_num FROM policy_versions')
+        .first<{ max_num: number }>();
+      const nextNum = (maxRow?.max_num ?? 3) + 1;
+      const nextVersion = `v${nextNum}`;
+      const now = new Date();
+      const scoringConfig = normalizeScoringConfig(
+        input.policy.scoringConfig ?? prevActive.scoringConfig
+      );
+      const created: PolicyVersion = {
+        version: nextVersion,
+        actor: input.policy.actor,
+        activatedAtIso: now.toISOString(),
+        timestampLabel: formatJakartaShortTimestamp(now),
+        dateLabel: formatJakartaDate(now).toUpperCase(),
+        ruleText: input.policy.ruleText,
+        tools: { ...input.policy.tools },
+        minStockTrigger: input.policy.minStockTrigger,
+        maxPoTier2Idr: input.policy.maxPoTier2Idr,
+        aggregationWindowDays: 7,
+        requirePromoConsent: input.policy.requirePromoConsent,
+        forbidRawPiiToLlm: true,
+        tier3TtlHours: input.policy.tier3TtlHours,
+        scoringConfig,
+        status: 'Aktif',
+      };
+      const prepared = await this.prepareLedger(input.buildLedger(created, prevActive));
+      try {
+        await this.db.batch([
+          this.db.prepare("UPDATE policy_versions SET status = 'Arsip' WHERE status = 'Aktif'"),
+          this.db
+            .prepare(
+              `INSERT INTO policy_versions (
+                version, version_num, actor, activated_at, timestamp_label, date_label,
+                rule_text, tool_read_stock, tool_draft_po, tool_draft_customer_msg,
+                min_stock_trigger, max_po_tier2_idr, aggregation_window_days,
+                require_promo_consent, forbid_raw_pii_to_llm, tier3_ttl_hours, scoring_config_json, status
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Aktif')`
+            )
+            .bind(
+              created.version,
+              nextNum,
+              created.actor,
+              created.activatedAtIso,
+              created.timestampLabel,
+              created.dateLabel,
+              created.ruleText,
+              created.tools.readStock ? 1 : 0,
+              created.tools.draftPO ? 1 : 0,
+              created.tools.draftCustomerMsg ? 1 : 0,
+              created.minStockTrigger,
+              created.maxPoTier2Idr,
+              created.aggregationWindowDays,
+              created.requirePromoConsent ? 1 : 0,
+              created.forbidRawPiiToLlm ? 1 : 0,
+              created.tier3TtlHours,
+              JSON.stringify(created.scoringConfig ?? normalizeScoringConfig(undefined))
+            ),
+          bindLedgerInsert(this.db.prepare(LEDGER_INSERT_SQL), prepared),
+        ]);
+        return { policy: created, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) {
+          throw err;
+        }
+        await sleepMs(25 * attempt);
+      }
+    }
+    throw new Error('Gagal mengaktifkan kebijakan dan menulis ledger setelah percobaan ulang.');
   }
 
   async getSupplierRollingAggregate(

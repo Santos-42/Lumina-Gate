@@ -180,3 +180,39 @@ export function computeHamiltonPercentages(counts: number[]): number[] {
   }
   return floored;
 }
+
+export const SAFE_INTERNAL_PATHS = new Set<string>([
+  '/',
+  '/intent-studio',
+  '/inbox',
+  '/observabilitas',
+  '/ledger',
+  '/consent',
+]);
+
+/**
+ * Validasi parameter `next` terhadap Open Redirect (CWE-601).
+ * Hanya menerima path internal SPA pada allowlist tanpa karakter kontrol,
+ * backslash, skema URL, authority `@`, atau traversal `..`.
+ */
+export function resolveSafeNextPath(search: string, fallback: string): string {
+  const raw = new URLSearchParams(search).get('next')?.trim() ?? '';
+  if (!raw) return fallback;
+  if (/[\u0000-\u001F\u007F]/.test(raw)) return fallback;
+  if (raw.includes('\\')) return fallback;
+  if (!raw.startsWith('/') || raw.startsWith('//')) return fallback;
+  if (/^\/+@/.test(raw)) return fallback;
+  if (/^\/+[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw)) return fallback;
+  if (/%2f|%5c|%00|%0a|%0d/i.test(raw)) return fallback;
+  if (raw.includes('..')) return fallback;
+
+  try {
+    const parsed = new URL(raw, 'https://lumina.internal');
+    if (parsed.origin !== 'https://lumina.internal') return fallback;
+    if (parsed.username !== '' || parsed.password !== '') return fallback;
+    if (!SAFE_INTERNAL_PATHS.has(parsed.pathname)) return fallback;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
+}

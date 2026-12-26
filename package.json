@@ -8,6 +8,7 @@
     "build": "npm --prefix Frontend run build",
     "typecheck": "tsc --noEmit && npm --prefix Frontend run typecheck",
     "test": "vitest run",
+    "test:e2e": "node scripts/e2e-verify.mjs",
     "db:init:local": "wrangler d1 execute DB --local --file=./db/schema.sql",
     "db:seed:local": "wrangler d1 execute DB --local --file=./db/seed.sql",
     "db:setup:local": "npm run db:init:local && npm run db:seed:local",
@@ -34,7 +35,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
     "typescript": "^7.1.2",
-    "vitest": "^3.2.7",
+    "vitest": "^5.1.2",
     "wrangler": "^4.176.2"
   }
 }

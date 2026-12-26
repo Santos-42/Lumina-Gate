@@ -2,18 +2,35 @@ import { errorResponse } from './http';
 import type { Env } from './types';
 
 const memoryBuckets = new Map<string, { count: number; expiresAt: number }>();
+const loginFailureBuckets = new Map<string, { count: number; expiresAt: number }>();
+
+const LOGIN_LOCKOUT_MAX_FAILURES = 5;
+const LOGIN_LOCKOUT_WINDOW_SECONDS = 15 * 60;
 
 function pruneExpiredMemoryBuckets(nowMs: number): void {
-  if (memoryBuckets.size < 256) return;
-  for (const [key, entry] of memoryBuckets.entries()) {
-    if (entry.expiresAt <= nowMs) {
-      memoryBuckets.delete(key);
+  if (memoryBuckets.size >= 256) {
+    for (const [key, entry] of memoryBuckets.entries()) {
+      if (entry.expiresAt <= nowMs) {
+        memoryBuckets.delete(key);
+      }
+    }
+  }
+  if (loginFailureBuckets.size >= 256) {
+    for (const [key, entry] of loginFailureBuckets.entries()) {
+      if (entry.expiresAt <= nowMs) {
+        loginFailureBuckets.delete(key);
+      }
     }
   }
 }
 
+export function resetLoginLockoutsForTest(): void {
+  loginFailureBuckets.clear();
+}
+
 export function resetInMemoryRateLimitsForTest(): void {
   memoryBuckets.clear();
+  loginFailureBuckets.clear();
 }
 
 function resolveClientIp(request: Request, env?: Env): string {
@@ -94,4 +111,76 @@ export async function enforceAuthRateLimit(
   windowSeconds = 60
 ): Promise<Response | null> {
   return enforceRateLimit(request, env, scope, { limit, windowSeconds });
+}
+
+function lockoutKey(email: string): string {
+  return `lockout:login:${email.trim().toLowerCase()}`;
+}
+
+export async function checkLoginLockout(
+  email: string,
+  env: Env | undefined
+): Promise<Response | null> {
+  const key = lockoutKey(email);
+  const kv = env?.KV;
+  let count = 0;
+  if (kv) {
+    const raw = await kv.get(key);
+    count = raw ? parseInt(raw, 10) || 0 : 0;
+  } else {
+    const nowMs = Date.now();
+    pruneExpiredMemoryBuckets(nowMs);
+    const existing = loginFailureBuckets.get(key);
+    count = existing && existing.expiresAt > nowMs ? existing.count : 0;
+  }
+  if (count >= LOGIN_LOCKOUT_MAX_FAILURES) {
+    return errorResponse(
+      429,
+      'ACCOUNT_LOCKED',
+      'Akun terkunci sementara karena terlalu banyak percobaan sandi gagal. Coba lagi dalam 15 menit.',
+      { 'Retry-After': String(LOGIN_LOCKOUT_WINDOW_SECONDS) }
+    );
+  }
+  return null;
+}
+
+export async function recordFailedLogin(
+  email: string,
+  env: Env | undefined
+): Promise<number> {
+  const key = lockoutKey(email);
+  const kv = env?.KV;
+  if (kv) {
+    const raw = await kv.get(key);
+    const next = (raw ? parseInt(raw, 10) || 0 : 0) + 1;
+    await kv.put(key, String(next), { expirationTtl: LOGIN_LOCKOUT_WINDOW_SECONDS });
+    return next;
+  }
+  const nowMs = Date.now();
+  pruneExpiredMemoryBuckets(nowMs);
+  const existing = loginFailureBuckets.get(key);
+  const current = existing && existing.expiresAt > nowMs ? existing.count : 0;
+  const next = current + 1;
+  loginFailureBuckets.set(key, {
+    count: next,
+    expiresAt: nowMs + LOGIN_LOCKOUT_WINDOW_SECONDS * 1000,
+  });
+  return next;
+}
+
+export async function clearLoginLockout(
+  email: string,
+  env: Env | undefined
+): Promise<void> {
+  const key = lockoutKey(email);
+  const kv = env?.KV;
+  if (kv) {
+    if (typeof kv.delete === 'function') {
+      await kv.delete(key);
+    } else {
+      await kv.put(key, '0', { expirationTtl: 60 });
+    }
+    return;
+  }
+  loginFailureBuckets.delete(key);
 }

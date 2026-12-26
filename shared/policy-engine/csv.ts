@@ -1,12 +1,16 @@
 import type { LedgerEntry } from './types';
 
 // SEC-03 fix: cegah CSV Formula Injection pada Excel / LibreOffice / Google Sheets
-const FORMULA_PREFIXES = new Set(['=', '+', '-', '@', '\t', '\r']);
+const FORMULA_PREFIXES = new Set(['=', '+', '-', '@', '\t', '\r', '\n']);
 
 export function sanitizeCsvCell(value: unknown): string {
   const raw = String(value ?? '').replace(/\0/g, '');
   const firstChar = raw.charAt(0);
-  const neutralized = firstChar && FORMULA_PREFIXES.has(firstChar) ? `'${raw}` : raw;
+  const firstNonSpace = raw.trimStart().charAt(0);
+  const needsPrefix =
+    (firstChar !== '' && FORMULA_PREFIXES.has(firstChar)) ||
+    (firstNonSpace !== '' && FORMULA_PREFIXES.has(firstNonSpace));
+  const neutralized = needsPrefix ? `'${raw}` : raw;
   const escaped = neutralized.replace(/"/g, '""');
   return `"${escaped}"`;
 }

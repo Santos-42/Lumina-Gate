@@ -1,4 +1,4 @@
-// pre-action check deterministik untuk jalur /api/v1 — memadukan MD §9
+// pre-action check deterministik untuk jalur /api/v1: memadukan MD §9
 // (9 langkah berurutan + empat parameter GAIE) dengan bentuk data gabungan
 // (policy_versions / inbox_items / customer_consents). Murni fungsi, tanpa IO.
 
@@ -71,7 +71,7 @@ export type EffectiveConsent = {
 };
 
 /**
- * G-04: consent dinamis — kedaluwarsa dihitung dari expiresAtIso dan
+ * G-04: consent dinamis - kedaluwarsa dihitung dari expiresAtIso dan
  * consent tanpa sumber/tanggal yang sah dianggap tidak ada izin.
  */
 export function effectiveConsentState(
@@ -172,7 +172,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
     latencyMs: latency(),
   });
 
-  // Step 1 — Kill Switch / Auto-Pause
+  // Step 1: Kill Switch / Auto-Pause
   if (input.system.killSwitchActive || input.system.autoPaused) {
     const detail = input.system.killSwitchActive
       ? 'Kill Switch aktif oleh Owner.'
@@ -182,7 +182,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
   }
   steps.push({ step: 1, name: 'Kill Switch & Auto-Pause', passed: true, code: 'OK', detail: 'Agen aktif.' });
 
-  // Step 2 — Izin alat (constrained tools)
+  // Step 2: Izin alat (constrained tools)
   const toolName = input.kind === 'recap' ? 'readStock' : input.kind === 'po' ? 'draftPO' : 'draftCustomerMsg';
   const allowed =
     input.kind === 'recap'
@@ -203,7 +203,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
     detail: `Alat "${toolName}" diizinkan pada ${input.policy.version}.`,
   });
 
-  // Step 3 — Larangan eksplisit dari teks aturan aktif (dievaluasi deterministik)
+  // Step 3: Larangan eksplisit dari teks aturan aktif (dievaluasi deterministik)
   const step3Purpose =
     input.purpose ?? (input.item && input.item.kind === 'message' ? input.item.purpose : 'transactional');
   const prohibition = evaluateExplicitProhibition(
@@ -231,7 +231,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
     detail: prohibition.detail,
   });
 
-  // Step 4 — Consent Gate (per tujuan, dinamis kedaluwarsa)
+  // Step 4: Consent Gate (per tujuan, dinamis kedaluwarsa)
   const purpose =
     input.purpose ?? (input.item && input.item.kind === 'message' ? input.item.purpose : 'transactional');
   if (input.kind === 'message') {
@@ -255,7 +255,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
                 : 'BLOCKED_NO_CONSENT';
           const detail =
             eff.promo === 'opt-out'
-              ? 'Pelanggan telah opt-out (STOP) — kontak promosi diblokir.'
+              ? 'Pelanggan telah opt-out (STOP): kontak promosi diblokir.'
               : eff.promo === 'kedaluwarsa'
                 ? `Izin promosi kedaluwarsa (${input.consent?.expiresAtIso ?? 'tanpa masa berlaku'}).`
                 : 'Pelanggan tidak memiliki izin promosi aktif.';
@@ -285,7 +285,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
     });
   }
 
-  // Step 5 — Verifikasi masking PII mentah
+  // Step 5: Verifikasi masking PII mentah
   const draft = input.draftText ?? (input.item && input.item.kind === 'message' ? input.item.messageText : '');
   if (input.kind === 'message' && draft) {
     const masked = maskFreeText(draft);
@@ -315,7 +315,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
     detail: 'Payload bebas PII mentah dan bebas pola prompt-injection.',
   });
 
-  // Step 6 — Konsistensi angka snapshot (qty × harga supplier)
+  // Step 6: Konsistensi angka snapshot (qty × harga supplier)
   const qty = input.qty ?? (input.item && input.item.kind === 'po' ? input.item.qty : undefined);
   const unitPrice = input.unitPrice ?? (input.item && input.item.kind === 'po' ? input.item.unitPrice : undefined);
   const amountIdr =
@@ -364,7 +364,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
     });
   }
 
-  // Step 7 — Agregasi anti-structuring (rolling window supplier)
+  // Step 7: Agregasi anti-structuring (rolling window supplier)
   const rollingOthers = Math.max(0, input.rollingAggregateIdr ?? 0);
   const aggregateTotal = input.kind === 'po' ? rollingOthers + amountIdr : 0;
   if (input.kind === 'po') {
@@ -386,7 +386,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
     });
   }
 
-  // Step 8 — Skor empat parameter GAIE + aturan keras tier
+  // Step 8: Skor empat parameter GAIE + aturan keras tier
   const exceedsThreshold =
     input.kind === 'po' &&
     (amountIdr > input.policy.maxPoTier2Idr || aggregateTotal > input.policy.maxPoTier2Idr);
@@ -479,7 +479,7 @@ export function evaluatePreAction(input: PreActionInput): PreActionOutcome {
     detail: `Skor ${totalScore} (${scoring.version}) → Tier ${tier}${hardRule ? ` (${hardRule})` : ''}.`,
   });
 
-  // Step 9 — Kunci idempotensi (ditegakkan handler: status item + kunci unik)
+  // Step 9: Kunci idempotensi (ditegakkan handler: status item + kunci unik)
   steps.push({
     step: 9,
     name: 'Kunci Idempotensi',

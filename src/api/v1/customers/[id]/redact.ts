@@ -3,7 +3,7 @@ import { errorResponse, jsonResponse } from '../../_lib/http';
 import { getStore } from '../../_lib/store';
 import type { PagesContext } from '../../_lib/types';
 
-// G-04 / UU PDP: redaksi-poros — PII internal diganti token mati tanpa
+// G-04 / UU PDP: redaksi-poros - PII internal diganti token mati tanpa
 // merusak rantai audit. Hanya Owner. Ledger tetap append-only.
 export async function handleRedactCustomer(
   request: Request,

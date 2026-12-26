@@ -55,10 +55,16 @@ app.all('/api/v1/*', async (c) => {
     const store = getStore(c.env);
     return await dispatchApiRequest(c.req.raw, store, c.env);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Terjadi kesalahan internal server.';
-    const isConfigError = /LEDGER_HMAC_SECRET|Binding DB/i.test(message);
+    const rawMessage = err instanceof Error ? err.message : 'Terjadi kesalahan internal server.';
+    const isConfigError = /LEDGER_HMAC_SECRET|Binding DB/i.test(rawMessage);
+    const isProd = c.env.APP_ENV === 'production';
+    const safeMessage = isProd
+      ? isConfigError
+        ? 'Konfigurasi server belum lengkap.'
+        : 'Terjadi kesalahan internal server.'
+      : rawMessage;
     return c.json(
-      { ok: false, error: { code: isConfigError ? 'CONFIG_ERROR' : 'INTERNAL_ERROR', message } },
+      { ok: false, error: { code: isConfigError ? 'CONFIG_ERROR' : 'INTERNAL_ERROR', message: safeMessage } },
       500
     );
   }

@@ -1,4 +1,5 @@
 import { parseNaturalRule } from '../../../../shared/policy-engine/parser';
+import { maskFreeText } from '../../../../shared/policy-engine/privacy';
 import {
   COMPILE_PROMPT_VERSION,
   compileIntentNoDb,
@@ -52,12 +53,13 @@ export async function handleCompileIntent(
   });
 
   // Gate A (LLM): only when a key is configured. Without a key the honest
-  // deterministic preview is returned with llmUsed=false — never a hidden mock.
+  // deterministic preview is returned with llmUsed=false (never a hidden mock).
   if (!env || !isLlmKeyConfigured(env.LLM_API_KEY)) {
     return jsonResponse({ ok: true, compiled: deterministic, llmUsed: false });
   }
 
-  const llm = await compileIntentNoDb(env, ruleText, {
+  const maskedRuleText = maskFreeText(ruleText).masked;
+  const llm = await compileIntentNoDb(env, maskedRuleText, {
     thresholds: policyToIntentThresholds(active),
     permissions: uiToolsToMdTools(active.tools),
   });
@@ -82,7 +84,7 @@ export async function handleCompileIntent(
       attrCode: 'system',
       eventType: 'blocked',
       action: 'LLM_FAILED (intent)',
-      detailTitle: 'Gerbang A — Panggilan LLM Gagal',
+      detailTitle: 'Gerbang A: Panggilan LLM Gagal',
       verdict: `Gagal (${llm.errorCode})`,
       verdictTone: 'tier3',
       diff: { removed: 'llm_call: direncanakan', added: `error: ${llm.errorCode}` },

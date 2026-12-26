@@ -15,7 +15,7 @@ import {
   Play,
   User,
 } from 'lucide-react';
-import { shortHash } from '@shared/policy-engine/router';
+import { resolveSafeNextPath, shortHash } from '@shared/policy-engine/router';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { LuminaGateMotionCanvas } from '@/components/auth/LuminaGateMotionCanvas';
 import {
@@ -44,14 +44,6 @@ const DEMO_PRESETS = {
     label: 'Staf',
   },
 } as const;
-
-function resolveSafeNextPath(search: string, fallback: string): string {
-  const raw = new URLSearchParams(search).get('next')?.trim() ?? '';
-  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
-    return raw;
-  }
-  return fallback;
-}
 
 function computePasswordStrength(password: string): {
   score: 0 | 1 | 2 | 3 | 4;
