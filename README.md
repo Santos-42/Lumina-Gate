@@ -25,7 +25,7 @@ Setiap usulan tindakan agen AI wajib melewati **9-Step Pre-Action Gate** determi
 - **Backend:** TypeScript + Hono di Cloudflare Workers (`src/`, entrypoint `src/app.ts`), prefix API `/api/v1/*`, sesi cookie `HttpOnly`, RBAC `Owner` vs `Staf` di server, middleware 6 security headers + `Cache-Control: no-store`.
 - **Frontend:** React 19 + Vite + Tailwind CSS di `Frontend/` via `@cloudflare/vite-plugin`, font self-hosted `@fontsource/*` (`Space Grotesk`, `Inter`, `JetBrains Mono`), 0 CDN eksternal.
 - **Data & Edge:** Cloudflare D1 (`db/schema.sql`, `db/seed.sql` lokal, `npm run cf:seed:prod` untuk produksi), Cloudflare KV (rate-limit), dan kode kebijakan bersama di `shared/policy-engine/`.
-- **LLM:** OpenAI-compatible endpoint (default `meta/muse-ember-1.1`). Tanpa `LLM_API_KEY`, Gerbang A berjalan deterministik (`llmUsed: false`) dan Gerbang B melaporkan `503` secara jujur tanpa mock tersembunyi.
+- **LLM:** OpenAI-compatible endpoint (default `mistralai/mistral-5-nano`). Tanpa `LLM_API_KEY`, Gerbang A berjalan deterministik (`llmUsed: false`) dan Gerbang B melaporkan `503` secara jujur tanpa mock tersembunyi.
 
 ## Akun Uji & Kebijakan Autentikasi (Opsi B: Produksi Ketat + Autofill)
 

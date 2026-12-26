@@ -4,8 +4,9 @@
 import type { EdgeStore } from '../api/v1/_lib/store';
 import type { Env } from '../api/v1/_lib/types';
 
-const INPUT_USD_PER_M = 0.07;
-const OUTPUT_USD_PER_M = 0.35;
+// Harga Mistral 5 Nano per 1M token (OpenRouter, Des 2026): $0.042 input / $0.120 output.
+const INPUT_USD_PER_M = 0.042;
+const OUTPUT_USD_PER_M = 0.12;
 
 export interface LlmCallOutcome {
   ok: boolean;

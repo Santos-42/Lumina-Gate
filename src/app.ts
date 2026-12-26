@@ -44,7 +44,7 @@ app.get('/api/health', async (c) => {
     service: 'lumina-gate',
     simulation: true,
     db_ok: Boolean(c.env.DB),
-    llm_model: c.env.LLM_MODEL || 'meta/muse-ember-1.1',
+    llm_model: c.env.LLM_MODEL || 'mistralai/mistral-5-nano',
     llm_key_configured: isLlmKeyConfigured(c.env.LLM_API_KEY),
   });
 });

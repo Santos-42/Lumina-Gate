@@ -100,7 +100,7 @@ export async function runAgentDraft(
     rules: string;
   },
 ): Promise<AgentDraftResult> {
-  const modelId = (env.LLM_MODEL || 'meta/muse-ember-1.1').trim();
+  const modelId = (env.LLM_MODEL || 'mistralai/mistral-5-nano').trim();
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started);
 

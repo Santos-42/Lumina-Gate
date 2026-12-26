@@ -92,7 +92,7 @@ export async function handleInboxQty(
     gate_latency_ms: Math.max(1, Math.round(outcome.latencyMs)),
     item_id: item.id,
     rule_version: active.version,
-    model_id: item.modelId ?? 'meta/muse-ember-1.1',
+    model_id: item.modelId ?? 'mistralai/mistral-5-nano',
     prompt_version: item.promptVersion ?? 'seed-draft/v3',
   };
 
@@ -119,7 +119,7 @@ export async function handleInboxQty(
       decision: 'BLOCKED',
       reason: outcome.reason,
       amountIdr: nextAmount,
-      modelId: item.modelId ?? 'meta/muse-ember-1.1',
+      modelId: item.modelId ?? 'mistralai/mistral-5-nano',
       promptVersion: item.promptVersion ?? 'seed-draft/v3',
     });
     const status = blockCode === 'BLOCKED_PAUSED' ? 423 : 400;
@@ -160,7 +160,7 @@ export async function handleInboxQty(
       decision: 'EDITED',
       reason: outcome.reason,
       amountIdr: nextAmount,
-      modelId: item.modelId ?? 'meta/muse-ember-1.1',
+      modelId: item.modelId ?? 'mistralai/mistral-5-nano',
       promptVersion: item.promptVersion ?? 'seed-draft/v3',
     },
   });

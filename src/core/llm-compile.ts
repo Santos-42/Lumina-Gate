@@ -90,7 +90,7 @@ export async function compileIntentNoDb(
   rawText: string,
   fallback: { thresholds: IntentThresholds; permissions: ToolPermissions },
 ): Promise<CompileIntentResult> {
-  const modelId = (env.LLM_MODEL || 'meta/muse-ember-1.1').trim();
+  const modelId = (env.LLM_MODEL || 'mistralai/mistral-5-nano').trim();
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started);
 

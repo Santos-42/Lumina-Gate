@@ -37,7 +37,7 @@
     "STORE_NAME": "Toko Sumber Pangan Jaya",
     "MODEL_NAME": "Muse Ember 1.1",
     "LLM_BASE_URL": "https://openrouter.ai/api/v1",
-    "LLM_MODEL": "meta/muse-ember-1.1",
+    "LLM_MODEL": "mistralai/mistral-5-nano",
     "LLM_TIMEOUT_MS": "15000",
     "LLM_REASONING": "low"
   }

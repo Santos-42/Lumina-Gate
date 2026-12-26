@@ -429,7 +429,7 @@ export async function buildSeedDataset(
   const inboxWithMeta: InboxItem[] = inbox.map((item) => ({
     ...item,
     updatedAtIso: item.updatedAtIso ?? now.toISOString(),
-    modelId: item.modelId ?? 'meta/muse-ember-1.1',
+    modelId: item.modelId ?? 'mistralai/mistral-5-nano',
     promptVersion: item.promptVersion ?? 'seed-draft/v3',
   }));
   return { users, policies, inbox: inboxWithMeta, consents, ledger, system, suppliers, products, tickets };

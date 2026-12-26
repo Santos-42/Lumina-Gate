@@ -9,7 +9,7 @@ import { DEFAULT_GAIE_SCORING_CONFIG } from '../shared/policy-engine/scoring';
 
 const fakeEnv = {
   LLM_API_KEY: 'test-key-12345678',
-  LLM_MODEL: 'meta/muse-ember-1.1',
+  LLM_MODEL: 'mistralai/mistral-5-nano',
   LLM_BASE_URL: 'https://openrouter.ai/api/v1',
   LLM_TIMEOUT_MS: '5000',
   LLM_REASONING: 'low',
@@ -275,7 +275,7 @@ describe('Gerbang B end-to-end dengan fetch fake lokal (tanpa API key nyata)', (
     const agentEntry = entries.find((e) => e.actionId === body.drafts[0]?.itemRef?.id);
     expect(agentEntry).toBeTruthy();
     expect(agentEntry?.decision).toBe('TIER2');
-    expect(agentEntry?.modelId).toBe('meta/muse-ember-1.1');
+    expect(agentEntry?.modelId).toBe('mistralai/mistral-5-nano');
     expect(agentEntry?.promptVersion).toBe('ops-agent/v2');
     expect(agentEntry?.meta.risk_regulatory).toBeDefined();
     expect(agentEntry?.meta.scoring_version).toBe('gaie-v1');
@@ -283,7 +283,7 @@ describe('Gerbang B end-to-end dengan fetch fake lokal (tanpa API key nyata)', (
     // Telemetri nyata LLM: provider, effort, tokens, model.
     const telemetry = await store.getTelemetry();
     expect(telemetry.llmCallsByModel).toHaveLength(1);
-    expect(telemetry.llmCallsByModel[0]?.modelId).toBe('meta/muse-ember-1.1');
+    expect(telemetry.llmCallsByModel[0]?.modelId).toBe('mistralai/mistral-5-nano');
     expect(telemetry.llmCallsByModel[0]?.provider).toBe('openrouter.ai');
     expect(telemetry.llmCallsByModel[0]?.reasoningEffort).toBe('low');
     expect(telemetry.llmCallsByModel[0]?.tokensIn).toBe(120);
@@ -334,7 +334,7 @@ describe('Keamanan, ledger metadata, ekspor, D-3, dan rolling window', () => {
     expect(row?.decision).toBe('APPROVED');
     expect(row?.reason).toBeTruthy();
     expect(row?.amountIdr).toBe(180 * 48000);
-    expect(row?.modelId).toBe('meta/muse-ember-1.1');
+    expect(row?.modelId).toBe('mistralai/mistral-5-nano');
     expect(row?.promptVersion).toBe('seed-draft/v3');
     expect(row?.payloadMaskedJson).toBeTruthy();
     expect(row?.meta.risk_regulatory).toBe(3);
@@ -458,3 +458,90 @@ describe('Keamanan, ledger metadata, ekspor, D-3, dan rolling window', () => {
 // Silence unused type imports (used in helper casts)
 export type _PolicyRef = PolicyVersion;
 export const _scoringRef = DEFAULT_GAIE_SCORING_CONFIG;
+
+
+describe('Konfigurasi default LLM Mistral 5 Nano', () => {
+  it('memakai mistralai/mistral-5-nano dan reasoning low saat env tidak menyetel model/effort', async () => {
+    const store = createIsolatedMemoryStore();
+    await store.appendLedger({
+      attribution: 'Sistem',
+      attrCode: 'system',
+      eventType: 'pre_action_check',
+      action: 'noop',
+      detailTitle: 'noop',
+      verdict: 'noop',
+      verdictTone: 'tier1',
+      diff: { removed: '', added: '' },
+    });
+    let body = '';
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async (_url, init) => {
+      body = String(init?.body ?? '');
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  structured: {
+                    allowed_actions: ['read_inventory'],
+                    blocked_actions: [],
+                    po_approval_policy: 'tier2_up_to_threshold_tier3_above',
+                    summary: 'ok',
+                  },
+                  thresholds: {
+                    po_tier2_max_idr: 5000000,
+                    rolling_window_days: 7,
+                    tier3_ttl_hours: 24,
+                    auto_pause_after_consecutive_blocks: 3,
+                    promo_requires_consent: true,
+                    allow_external_send: false,
+                  },
+                  permissions: {
+                    read_inventory: true,
+                    get_sales_velocity: true,
+                    check_customer_consent_status: true,
+                    draft_purchase_order: true,
+                    draft_customer_message: true,
+                    send_external_message: false,
+                  },
+                  ambiguities: [],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+    try {
+      const res = await compileIntentNoDb(
+        { LLM_API_KEY: 'test-key-12345678', LLM_BASE_URL: 'https://openrouter.ai/api/v1' } as Env,
+        'Pantau stok di bawah 10 unit maksimal Rp5.000.000.',
+        {
+          thresholds: {
+            po_tier2_max_idr: 5000000,
+            rolling_window_days: 7,
+            tier3_ttl_hours: 24,
+            auto_pause_after_consecutive_blocks: 3,
+            promo_requires_consent: true,
+            allow_external_send: false,
+          },
+          permissions: {
+            read_inventory: true,
+            get_sales_velocity: true,
+            check_customer_consent_status: true,
+            draft_purchase_order: true,
+            draft_customer_message: true,
+            send_external_message: false,
+          },
+        }
+      );
+      expect(res.ok).toBe(true);
+      const payload = JSON.parse(body) as { model: string; reasoning?: { effort?: string } };
+      expect(payload.model).toBe('mistralai/mistral-5-nano');
+      expect(payload.reasoning?.effort).toBe('low');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

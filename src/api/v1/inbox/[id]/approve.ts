@@ -93,7 +93,7 @@ export async function handleInboxApprove(
       decision: 'BLOCKED_FORBIDDEN_RBAC',
       reason: 'Tier 3 hanya boleh disetujui oleh Owner.',
       amountIdr: item.kind === 'po' ? item.subtotalIdr : null,
-      modelId: item.modelId ?? 'meta/muse-ember-1.1',
+      modelId: item.modelId ?? 'mistralai/mistral-5-nano',
       promptVersion: item.promptVersion ?? 'seed-draft/v3',
     });
     return errorResponse(
@@ -164,7 +164,7 @@ export async function handleInboxApprove(
     rollingAggregateIdr,
     snapshotUnitPrice: product?.supplierCostIdr ?? null,
   });
-  const ledgerModelId = item.modelId ?? 'meta/muse-ember-1.1';
+  const ledgerModelId = item.modelId ?? 'mistralai/mistral-5-nano';
   const ledgerPromptVersion = item.promptVersion ?? 'seed-draft/v3';
   const riskMeta = {
     risk_regulatory: outcome.risk.regulatory_impact.score,

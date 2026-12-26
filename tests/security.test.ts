@@ -763,7 +763,7 @@ describe('Integritas Kriptografis Ledger SHA-256 + HMAC (SEC-02 & BUG-09)', () =
         {
           LLM_API_KEY: 'sk-test-key-12345',
           LLM_BASE_URL: 'https://openrouter.ai/api/v1',
-          LLM_MODEL: 'meta/muse-ember-1.1',
+          LLM_MODEL: 'mistralai/mistral-5-nano',
         }
       );
       expect(res.status).toBe(200);
