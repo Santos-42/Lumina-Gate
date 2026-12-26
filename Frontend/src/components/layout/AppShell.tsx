@@ -79,7 +79,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
   const [viewportWidth, setViewportWidth] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
-  const [compactWidth, setCompactWidth] = useState(408);
+  const [measuredCompactWidth, setMeasuredCompactWidth] = useState(420);
   const [navHovered, setNavHovered] = useState(false);
   const [navFocused, setNavFocused] = useState(false);
   const [inTopZone, setInTopZone] = useState(false);
@@ -103,7 +103,16 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
   const hoverGraceTimerRef = useRef<number | null>(null);
   const topZoneRef = useRef(false);
 
-  const expandedWidth = Math.min(1180, Math.max(960, viewportWidth - 32));
+  const safeExpandedWidth = Math.min(1180, Math.max(920, viewportWidth - 32));
+  const safeCompactWidth = Math.max(
+    360,
+    Math.min(
+      540,
+      Number.isFinite(measuredCompactWidth) && measuredCompactWidth >= 300
+        ? measuredCompactWidth
+        : 420
+    )
+  );
 
   const measureControlButton = useCallback((el?: HTMLButtonElement | null) => {
     const target = el ?? controlBtnRef.current;
@@ -147,9 +156,9 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
     const el = compactMeasureRef.current;
     if (!el || typeof window === 'undefined') return;
     const updateWidth = () => {
-      const measured = Math.ceil(el.scrollWidth || el.getBoundingClientRect().width);
-      if (measured > 0) {
-        setCompactWidth(Math.min(Math.max(measured, 340), expandedWidth));
+      const measured = Math.ceil(el.scrollWidth);
+      if (Number.isFinite(measured) && measured >= 300) {
+        setMeasuredCompactWidth(measured);
       }
     };
     updateWidth();
@@ -157,7 +166,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
     const ro = new ResizeObserver(updateWidth);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [expandedWidth, pathname, summary?.pendingTotal, summary?.operationalStatus, user?.name, user?.role]);
+  }, [safeExpandedWidth, pathname, summary?.pendingTotal, summary?.operationalStatus, user?.name, user?.role]);
 
   useEffect(() => {
     function handleScroll() {
@@ -286,6 +295,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
     if (!controlOpen && !mobileMenuOpen) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
         setControlOpen(false);
         setMobileMenuOpen(false);
       }
@@ -300,10 +311,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
         setControlOpen(false);
       }
     }
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     document.addEventListener('mousedown', onPointerDown);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
       document.removeEventListener('mousedown', onPointerDown);
     };
   }, [controlOpen, mobileMenuOpen]);
@@ -585,11 +596,11 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
               aria-label="Menu Utama Ruang Kerja"
               data-nav-mode={navCompact ? 'compact' : 'expanded'}
               initial={false}
-              animate={{ width: navCompact ? compactWidth : expandedWidth }}
+              animate={{ width: navCompact ? safeCompactWidth : safeExpandedWidth }}
               transition={
                 prefersReducedMotion
                   ? { duration: 0.01 }
-                  : { duration: 0.38, ease: EASE_EDITORIAL }
+                  : { duration: 0.36, ease: EASE_EDITORIAL }
               }
               onMouseEnter={() => {
                 if (hoverGraceTimerRef.current !== null) {
@@ -617,24 +628,29 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   setNavFocused(false);
                 }
               }}
-              className={`relative h-[56px] rounded-full overflow-hidden pointer-events-auto bg-white/[0.86] backdrop-blur-2xl backdrop-saturate-150 border border-white/90 ring-1 ring-slate-900/[0.08] transition-shadow duration-300 ${
+              className={`relative isolate h-[56px] rounded-full overflow-hidden pointer-events-auto bg-white/[0.86] backdrop-blur-2xl backdrop-saturate-150 border border-white/90 ring-1 ring-slate-900/[0.08] ${
                 scrolled
                   ? 'shadow-[0_18px_42px_-12px_rgba(15,23,42,0.20),inset_0_1px_0_rgba(255,255,255,0.98)]'
                   : 'shadow-[0_14px_38px_-12px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)]'
               }`}
             >
-              {/* Lapisan 1: Expanded Layer (lebar tetap terpusat agar elemen tidak pernah bertabrakan) */}
+              {/* Lapisan 1: Expanded Layer (stacking & pointer-events terkunci satu pintu di wrapper) */}
               <div
-                className="absolute inset-y-0 left-1/2 -translate-x-1/2"
-                style={{ width: expandedWidth }}
+                aria-hidden={navCompact}
+                style={{ width: safeExpandedWidth }}
+                className={`absolute inset-y-0 left-1/2 -translate-x-1/2 ${
+                  navCompact
+                    ? 'z-0 pointer-events-none [&_*]:pointer-events-none'
+                    : 'z-20 pointer-events-auto'
+                }`}
               >
                 <motion.div
                   data-nav-layer="expanded"
                   initial={false}
                   animate={
                     navCompact
-                      ? { opacity: 0, scale: 0.985 }
-                      : { opacity: 1, scale: 1 }
+                      ? { opacity: 0, scale: 0.985, transitionEnd: { visibility: 'hidden' } }
+                      : { opacity: 1, scale: 1, visibility: 'visible' }
                   }
                   transition={
                     prefersReducedMotion
@@ -643,10 +659,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                         ? { duration: 0.11, delay: 0, ease: [0.4, 0, 1, 1] }
                         : { duration: 0.24, delay: 0.11, ease: EASE_EDITORIAL }
                   }
-                  aria-hidden={navCompact}
-                  className={`h-full w-full flex items-center justify-between gap-3 px-4 whitespace-nowrap ${
-                    navCompact ? 'pointer-events-none' : 'pointer-events-auto'
-                  }`}
+                  className="h-full w-full flex items-center justify-between gap-3 px-4 whitespace-nowrap"
                 >
                   {/* Zona Kiri: Brand */}
                   <div className="flex items-center gap-2.5 shrink-0">
@@ -659,8 +672,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     </Link>
                   </div>
 
-                  {/* Zona Tengah: Glass Nav Track + Frosted Glass Elevated Pill */}
-                  <div className="flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.045] backdrop-blur-md border border-slate-900/[0.06] shrink-0">
+                  {/* Zona Tengah: Glass Nav Track + Frosted Glass Elevated Pill (tanpa nested backdrop-blur) */}
+                  <div className="flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.045] border border-slate-900/[0.06] shrink-0">
                     {NAV_ITEMS.map((item) => {
                       const Icon = item.icon;
                       const isActive = pathname.startsWith(item.to);
@@ -795,16 +808,23 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 </motion.div>
               </div>
 
-              {/* Lapisan 2: Compact Layer (terpusat intrinsik, masuk setelah expanded memudar) */}
-              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-max">
+              {/* Lapisan 2: Compact Layer (terkunci 0% pointer-events saat non-aktif) */}
+              <div
+                aria-hidden={!navCompact}
+                className={`absolute inset-y-0 left-1/2 -translate-x-1/2 w-max ${
+                  navCompact
+                    ? 'z-20 pointer-events-auto'
+                    : 'z-0 pointer-events-none [&_*]:pointer-events-none'
+                }`}
+              >
                 <motion.div
                   ref={compactMeasureRef}
                   data-nav-layer="compact"
                   initial={false}
                   animate={
                     navCompact
-                      ? { opacity: 1, scale: 1 }
-                      : { opacity: 0, scale: 0.97 }
+                      ? { opacity: 1, scale: 1, visibility: 'visible' }
+                      : { opacity: 0, scale: 0.97, transitionEnd: { visibility: 'hidden' } }
                   }
                   transition={
                     prefersReducedMotion
@@ -813,10 +833,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                         ? { duration: 0.22, delay: 0.13, ease: EASE_EDITORIAL }
                         : { duration: 0.1, delay: 0, ease: [0.4, 0, 1, 1] }
                   }
-                  aria-hidden={!navCompact}
-                  className={`h-full w-max flex items-center justify-center gap-3 px-4 whitespace-nowrap ${
-                    navCompact ? 'pointer-events-auto' : 'pointer-events-none'
-                  }`}
+                  className="h-full w-max flex items-center justify-center gap-3 px-4 whitespace-nowrap"
                 >
                   <Link
                     to="/"
