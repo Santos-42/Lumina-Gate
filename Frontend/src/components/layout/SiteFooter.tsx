@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Check,
@@ -128,6 +128,7 @@ export function SiteFooter() {
   const { user, runtimeMode, summary } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
 
   const [copied, setCopied] = useState(false);
   const [digestEmail, setDigestEmail] = useState('');
@@ -211,19 +212,29 @@ export function SiteFooter() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link
-                to="/login"
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#0B0D12] hover:bg-secondary-container font-label text-label-md transition-colors"
+              <motion.div
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                className="inline-flex"
               >
-                <span>Coba Demo Interaktif</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-              <Link
-                to="/register"
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/[0.03] text-white hover:bg-white/[0.09] font-label text-label-md transition-colors"
+                <Link
+                  to="/login"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#0B0D12] hover:bg-secondary-container hover:-translate-y-0.5 font-label text-label-md transition-[transform,background-color] duration-200 ease-out"
+                >
+                  <span>Coba Demo Interaktif</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </motion.div>
+              <motion.div
+                whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                className="inline-flex"
               >
-                <span>Daftar Akun Toko</span>
-              </Link>
+                <Link
+                  to="/register"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/[0.03] text-white hover:bg-white/[0.09] hover:-translate-y-0.5 font-label text-label-md transition-[transform,border-color,background-color] duration-200 ease-out"
+                >
+                  <span>Daftar Akun Toko</span>
+                </Link>
+              </motion.div>
             </div>
           </div>
 
@@ -261,14 +272,15 @@ export function SiteFooter() {
                     placeholder="email@toko.id"
                     className="flex-1 min-w-0 px-3.5 py-2 rounded-full border border-white/[0.1] bg-[#11141C] text-white placeholder:text-slate-500 font-body text-body-sm focus:border-secondary-container focus:ring-0"
                   />
-                  <button
+                  <motion.button
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                     type="submit"
                     aria-label="Kirim pendaftaran ringkasan rilis"
                     className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-label-sm transition-colors shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Kirim</span>
-                  </button>
+                  </motion.button>
                 </div>
               </form>
 
@@ -445,13 +457,14 @@ export function SiteFooter() {
                     </div>
                   </div>
 
-                  <button
+                  <motion.button
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                     type="button"
                     onClick={() => handlePlatformNavigate('/ledger')}
                     className="min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] text-white hover:border-cobalt-bright font-label text-label-sm whitespace-nowrap transition-colors"
                   >
                     <span>Verifikasi Ledger</span>
-                  </button>
+                  </motion.button>
 
                   <div className="grid grid-cols-2 gap-1.5">
                     <button

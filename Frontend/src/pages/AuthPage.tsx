@@ -11,12 +11,13 @@ import {
   Loader2,
   Lock,
   Mail,
+  Pause,
+  Play,
   User,
 } from 'lucide-react';
 import { shortHash } from '@shared/policy-engine/router';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { LuminaGateMotionCanvas } from '@/components/auth/LuminaGateMotionCanvas';
-import { LuminaProductReel } from '@/components/auth/LuminaProductReel';
 import {
   GitHubLogoSvg,
   GoogleLogoSvg,
@@ -26,6 +27,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { useLenisScroll } from '@/hooks/useLenisScroll';
 import { EASE_EDITORIAL, SPRING_SLIDER } from '@/lib/motion';
 
 const REMEMBER_EMAIL_KEY = 'lumina_gate_remember_email';
@@ -70,12 +72,15 @@ function computePasswordStrength(password: string): {
 }
 
 export default function AuthPage() {
+  useLenisScroll(true);
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { loginWithCredentials, registerAccount, runtimeMode, summary } = useAuth();
   const { showToast } = useToast();
   const prefersReducedMotion = useReducedMotion();
   const loginSubmitRef = useRef<HTMLButtonElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [reducedMotionPlaying, setReducedMotionPlaying] = useState(false);
 
   const [mode, setMode] = useState<'login' | 'register'>(
     pathname === '/register' ? 'register' : 'login'
@@ -572,30 +577,48 @@ export default function AuthPage() {
         {/* === DESKTOP DOUBLE SLIDER (>= md) === */}
         <div className="hidden md:block relative w-full max-w-5xl min-h-[630px] rounded-2xl border border-slate-200/90 bg-white shadow-2xl overflow-hidden">
           <div className="grid grid-cols-2 min-h-[630px]">
-            {/* Kiri: Form Masuk (aktif saat !isRegister) */}
-            <div
+            {/* Kiri: Form Masuk (memudar cepat sebelum panel gelap melintas) */}
+            <motion.div
               aria-hidden={isRegister}
               inert={isRegister ? true : undefined}
-              className={`p-8 lg:p-10 flex flex-col justify-center transition-opacity duration-200 ${
-                isRegister ? 'opacity-20 pointer-events-none' : 'opacity-100'
+              initial={false}
+              animate={isRegister ? { opacity: 0, x: -10 } : { opacity: 1, x: 0 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : isRegister
+                    ? { duration: 0.14, ease: EASE_EDITORIAL }
+                    : { duration: 0.28, delay: 0.12, ease: EASE_EDITORIAL }
+              }
+              className={`p-8 lg:p-10 flex flex-col justify-center ${
+                isRegister ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
             >
               {loginFormContent}
-            </div>
+            </motion.div>
 
-            {/* Kanan: Form Daftar (aktif saat isRegister) */}
-            <div
+            {/* Kanan: Form Daftar (memudar cepat sebelum panel gelap melintas) */}
+            <motion.div
               aria-hidden={!isRegister}
               inert={!isRegister ? true : undefined}
-              className={`p-8 lg:p-10 flex flex-col justify-center transition-opacity duration-200 ${
-                !isRegister ? 'opacity-20 pointer-events-none' : 'opacity-100'
+              initial={false}
+              animate={!isRegister ? { opacity: 0, x: 10 } : { opacity: 1, x: 0 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : !isRegister
+                    ? { duration: 0.14, ease: EASE_EDITORIAL }
+                    : { duration: 0.28, delay: 0.12, ease: EASE_EDITORIAL }
+              }
+              className={`p-8 lg:p-10 flex flex-col justify-center ${
+                !isRegister ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
             >
               {registerFormContent}
-            </div>
+            </motion.div>
           </div>
 
-          {/* Overlay Geser Spring Halus dengan Retina Product Motion Stage */}
+          {/* Overlay Geser Spring Halus dengan Studio Product Video */}
           <motion.div
             initial={false}
             animate={{ x: isRegister ? '0%' : '100%' }}
@@ -638,7 +661,7 @@ export default function AuthPage() {
                       initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                      transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
                       className="font-display text-[21px] lg:text-[23px] font-semibold text-white leading-[1.22] tracking-[-0.02em] text-balance"
                     >
                       {isRegister
@@ -648,18 +671,74 @@ export default function AuthPage() {
                   </AnimatePresence>
                 </div>
 
-                {/* Tengah: Retina Product Motion Stage (native React + SVG + GPU Framer Motion) */}
-                <LuminaProductReel summary={summary} />
+                {/* Tengah: Studio Product Explainer Video menyatu penuh pada #0B0E14 */}
+                <div className="relative w-full my-auto flex items-center justify-center">
+                  <div
+                    className="relative w-full overflow-hidden bg-[#0B0E14]"
+                    style={{
+                      WebkitMaskImage:
+                        'radial-gradient(ellipse 93% 90% at 50% 50%, #000 74%, transparent 100%)',
+                      maskImage:
+                        'radial-gradient(ellipse 93% 90% at 50% 50%, #000 74%, transparent 100%)',
+                    }}
+                  >
+                    {prefersReducedMotion && !reducedMotionPlaying ? (
+                      <img
+                        src="/media/lumina-gate-reel-poster.webp"
+                        alt="Alur 3 gerbang Lumina Gate: Masking Privasi 0 PII, Pre-Action Gate 14 ms, dan Scope Ledger SHA-256 utuh"
+                        width={1200}
+                        height={900}
+                        className="w-full aspect-[4/3] object-cover block select-none"
+                      />
+                    ) : (
+                      <video
+                        ref={videoRef}
+                        src="/media/lumina-gate-reel.mp4"
+                        poster="/media/lumina-gate-reel-poster.webp"
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="metadata"
+                        controlsList="nodownload noplaybackrate"
+                        disablePictureInPicture
+                        aria-label="Video alur 3 gerbang Lumina Gate: Masking Privasi 0 PII, Pre-Action Gate 14 ms, dan Scope Ledger SHA-256 utuh"
+                        className="w-full aspect-[4/3] object-cover block select-none"
+                      />
+                    )}
+                  </div>
+                </div>
 
-                {/* Bawah: 1 Strip Info Singkat + Tombol CTA Utama */}
+                {/* Bawah: 1 Strip Info Singkat + Tombol Putar (Reduced Motion) + Tombol CTA Utama */}
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] font-mono text-[11px]">
                     <span className="text-secondary-container tabular-nums">
                       {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
                     </span>
-                    <span className="text-slate-200 truncate">
-                      {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : 'SHA-256'}
-                    </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      {prefersReducedMotion ? (
+                        <button
+                          type="button"
+                          onClick={() => setReducedMotionPlaying((v) => !v)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-white/20 bg-white/[0.06] text-white hover:bg-white/15 transition-colors font-label text-[10px]"
+                        >
+                          {reducedMotionPlaying ? (
+                            <>
+                              <Pause className="w-3 h-3" aria-hidden="true" />
+                              <span>Jeda</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-3 h-3" aria-hidden="true" />
+                              <span>Putar</span>
+                            </>
+                          )}
+                        </button>
+                      ) : null}
+                      <span className="text-slate-200 truncate">
+                        {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : 'SHA-256'}
+                      </span>
+                    </div>
                   </div>
 
                   <motion.button
@@ -740,10 +819,10 @@ export default function AuthPage() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={mode}
-                initial={{ opacity: 0, x: isRegister ? 18 : -18, filter: 'blur(3px)' }}
-                animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, x: isRegister ? -18 : 18, filter: 'blur(3px)' }}
-                transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? 10 : -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? -10 : 10 }}
+                transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
               >
                 {isRegister ? registerFormContent : loginFormContent}
               </motion.div>

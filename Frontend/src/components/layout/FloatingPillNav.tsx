@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
-import { SPRING_TACTILE } from '@/lib/motion';
+import { SPRING_NAV } from '@/lib/motion';
 
 interface NavSection {
   id: string;
@@ -25,6 +25,7 @@ const SCROLL_THRESHOLD_PX = 72;
  * Saat hover atau fokus masuk, timer dibatalkan dan navbar mengembang seketika.
  */
 export function FloatingPillNav() {
+  const prefersReducedMotion = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [hoveredOrFocused, setHoveredOrFocused] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -94,7 +95,7 @@ export function FloatingPillNav() {
       <motion.nav
         ref={navRef}
         layout
-        transition={SPRING_TACTILE}
+        transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV}
         aria-label="Navigasi Utama Landing Page"
         onMouseEnter={() => {
           clearCollapseTimer();
@@ -169,8 +170,8 @@ export function FloatingPillNav() {
                   >
                     {isActive ? (
                       <motion.span
-                        layoutId="landing-nav-pill"
-                        transition={SPRING_TACTILE}
+                        layoutId="navActivePill"
+                        transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV}
                         className="absolute inset-0 rounded-full bg-white shadow-sm border border-slate-200/70"
                         aria-hidden="true"
                       />
@@ -225,20 +226,25 @@ export function FloatingPillNav() {
             ) : null}
           </AnimatePresence>
 
-          <Link
-            to="/login"
-            className="group min-h-[36px] inline-flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary transition-colors whitespace-nowrap"
+          <motion.div
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+            className="inline-flex"
           >
-            <span className="font-label text-label-sm">
-              {collapsed ? 'Demo' : 'Buka Demo'}
-            </span>
-            <span className="w-6 h-6 rounded-full bg-white text-obsidian flex items-center justify-center">
-              <ArrowRight
-                className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </span>
-          </Link>
+            <Link
+              to="/login"
+              className="group min-h-[36px] inline-flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary transition-colors whitespace-nowrap"
+            >
+              <span className="font-label text-label-sm">
+                {collapsed ? 'Demo' : 'Buka Demo'}
+              </span>
+              <span className="w-6 h-6 rounded-full bg-white text-obsidian flex items-center justify-center">
+                <ArrowRight
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </span>
+            </Link>
+          </motion.div>
         </div>
       </motion.nav>
     </div>

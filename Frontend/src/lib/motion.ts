@@ -9,6 +9,12 @@ export const VIEWPORT_ONCE = {
   amount: 0.18,
 } as const;
 
+export const SPRING_NAV = {
+  type: 'spring' as const,
+  stiffness: 300,
+  damping: 30,
+};
+
 export const SPRING_TACTILE = {
   type: 'spring' as const,
   stiffness: 360,
@@ -18,7 +24,13 @@ export const SPRING_TACTILE = {
 
 export const SPRING_SLIDER = {
   type: 'spring' as const,
-  stiffness: 250,
+  stiffness: 280,
   damping: 32,
   mass: 0.9,
 };
+
+export const PAGE_TRANSITION = {
+  enterDuration: 0.24,
+  exitDuration: 0.16,
+  ease: EASE_EDITORIAL,
+} as const;

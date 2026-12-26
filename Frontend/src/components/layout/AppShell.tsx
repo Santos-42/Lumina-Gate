@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
   BadgeCheck,
@@ -24,6 +24,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { api, ApiError, type HealthResponse } from '@/lib/api';
+import { EASE_EDITORIAL, SPRING_NAV } from '@/lib/motion';
 
 interface AppShellProps {
   children: ReactNode;
@@ -43,6 +44,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const prefersReducedMotion = useReducedMotion();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'none' | 'reset' | 'kill-on' | 'kill-off'>('none');
@@ -194,8 +196,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
               >
                 {isActive ? (
                   <motion.span
-                    layoutId="sidebar-active-nav"
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    layoutId="workspaceNavActive"
+                    transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV}
                     className="absolute inset-0 rounded-full bg-obsidian"
                     aria-hidden="true"
                   />
@@ -467,9 +469,13 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
 
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 6 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.01 }
+                : { duration: 0.22, ease: EASE_EDITORIAL }
+            }
           >
             {children}
           </motion.div>
