@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +11,8 @@ import {
   Loader2,
   Lock,
   Mail,
+  Pause,
+  Play,
   User,
 } from 'lucide-react';
 import { shortHash } from '@shared/policy-engine/router';
@@ -31,6 +33,14 @@ import { useToast } from '@/context/ToastContext';
 
 const REMEMBER_EMAIL_KEY = 'lumina_gate_remember_email';
 
+function resolveSafeNextPath(search: string, fallback: string): string {
+  const raw = new URLSearchParams(search).get('next')?.trim() ?? '';
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
+    return raw;
+  }
+  return fallback;
+}
+
 function computePasswordStrength(password: string): {
   score: 0 | 1 | 2 | 3 | 4;
   label: string;
@@ -50,11 +60,14 @@ function computePasswordStrength(password: string): {
 }
 
 export default function AuthPage() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { loginWithCredentials, registerAccount, loginWithOAuth, loginDemo, runtimeMode, summary } =
     useAuth();
   const { showToast } = useToast();
+  const prefersReducedMotion = useReducedMotion();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoPlaying, setVideoPlaying] = useState(!prefersReducedMotion);
 
   const [mode, setMode] = useState<'login' | 'register'>(
     pathname === '/register' ? 'register' : 'login'
@@ -99,7 +112,18 @@ export default function AuthPage() {
     setRegError('');
     const targetPath = nextMode === 'register' ? '/register' : '/login';
     if (pathname !== targetPath) {
-      navigate(targetPath, { replace: true });
+      navigate(`${targetPath}${search}`, { replace: true });
+    }
+  }
+
+  function handleToggleVideo() {
+    const el = videoRef.current;
+    if (!el) return;
+    if (el.paused) {
+      void el.play().then(() => setVideoPlaying(true)).catch(() => {});
+    } else {
+      el.pause();
+      setVideoPlaying(false);
     }
   }
 
@@ -125,7 +149,7 @@ export default function AuthPage() {
         // abaikan error penyimpanan lokal
       }
       showToast(`Berhasil masuk sebagai ${user.role}.`, 'ok');
-      navigate(user.role === 'Staf' ? '/inbox' : '/intent-studio');
+      navigate(resolveSafeNextPath(search, user.role === 'Staf' ? '/inbox' : '/intent-studio'));
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Gagal masuk ke sistem.');
     } finally {
@@ -139,7 +163,7 @@ export default function AuthPage() {
     try {
       const user = await loginDemo(role);
       showToast(`Sesi demo aktif sebagai ${user.role}.`, 'ok');
-      navigate(role === 'Staf' ? '/inbox' : '/intent-studio');
+      navigate(resolveSafeNextPath(search, role === 'Staf' ? '/inbox' : '/intent-studio'));
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal memulai sesi demo.';
       setLoginError(msg);
@@ -187,7 +211,7 @@ export default function AuthPage() {
         password: regPassword,
       });
       showToast(`Akun ${user.role} untuk ${user.storeName} berhasil dibuat.`, 'ok');
-      navigate(user.role === 'Staf' ? '/inbox' : '/intent-studio');
+      navigate(resolveSafeNextPath(search, user.role === 'Staf' ? '/inbox' : '/intent-studio'));
     } catch (err) {
       setRegError(err instanceof Error ? err.message : 'Pendaftaran akun gagal.');
     } finally {
@@ -207,7 +231,7 @@ export default function AuthPage() {
       const res = await loginWithOAuth(payload);
       setOauthProvider(null);
       showToast(res.message, 'ok');
-      navigate(res.user.role === 'Staf' ? '/inbox' : '/intent-studio');
+      navigate(resolveSafeNextPath(search, res.user.role === 'Staf' ? '/inbox' : '/intent-studio'));
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Autentikasi OAuth gagal.';
       setLoginError(msg);
@@ -574,7 +598,7 @@ export default function AuthPage() {
             </div>
           </div>
 
-          {/* Overlay Geser Spring Halus dengan Pemisah Bersih di Sisi Gelap */}
+          {/* Overlay Geser Spring Halus dengan Video Explainer Bersih */}
           <motion.div
             initial={false}
             animate={{ x: isRegister ? '0%' : '100%' }}
@@ -582,23 +606,6 @@ export default function AuthPage() {
             className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden bg-[#0B0E14] text-white shadow-[0_24px_60px_-24px_rgba(11,14,20,0.45)]"
           >
             <div className="relative h-full w-full overflow-hidden">
-              <LuminaGateMotionCanvas className="absolute inset-0 z-0 w-full h-full" />
-              <div
-                className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-b from-[#0B0E14]/75 via-[#0B0E14]/50 to-[#0B0E14]/90"
-                aria-hidden="true"
-              />
-              {/* Limpahan cahaya kobalt-teal lembut murni di sisi gelap */}
-              <div
-                className={`pointer-events-none absolute inset-y-0 w-14 z-10 ${
-                  isRegister ? 'right-0' : 'left-0'
-                }`}
-                style={{
-                  background: isRegister
-                    ? 'linear-gradient(270deg, rgba(37,99,235,0.2) 0%, rgba(134,242,228,0.07) 45%, rgba(11,14,20,0) 100%)'
-                    : 'linear-gradient(90deg, rgba(37,99,235,0.2) 0%, rgba(134,242,228,0.07) 45%, rgba(11,14,20,0) 100%)',
-                }}
-                aria-hidden="true"
-              />
               {/* Hairline struktural tepi pertemuan */}
               <div
                 className={`pointer-events-none absolute inset-y-0 w-px z-20 bg-gradient-to-b from-white/10 via-[#86F2E4]/45 to-white/10 ${
@@ -606,70 +613,107 @@ export default function AuthPage() {
                 }`}
                 aria-hidden="true"
               />
-              <div className="relative z-20 h-full p-8 lg:p-10 flex flex-col items-center justify-between text-center">
-                <div className="w-full flex items-center justify-between gap-2">
-                  <LuminaGateWordmark variant="dark" size="md" />
-                  <span className="font-mono text-[11px] px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-secondary-container">
-                    {runtimeMode === 'cloudflare-d1' ? 'D1 EDGE' : 'LOKAL EDGE'}
-                  </span>
+              <div className="relative z-20 h-full p-7 lg:p-8 flex flex-col justify-between gap-4 text-left">
+                {/* Atas: Wordmark + Judul Ringkas 1-2 Baris */}
+                <div className="flex flex-col gap-3">
+                  <div className="w-full flex items-center justify-between gap-2">
+                    <LuminaGateWordmark variant="dark" size="md" />
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.08em] px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 text-secondary-container">
+                      <span className="w-1.5 h-1.5 rounded-full bg-secondary-container" aria-hidden="true" />
+                      {summary?.runtimeMode === 'cloudflare-d1' || runtimeMode === 'cloudflare-d1'
+                        ? 'D1 EDGE'
+                        : 'LOKAL EDGE'}
+                    </span>
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    <motion.h2
+                      key={mode}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                      className="font-display text-[21px] lg:text-[23px] font-semibold text-white leading-[1.22] tracking-[-0.02em] text-balance"
+                    >
+                      {isRegister
+                        ? 'Kembali ke ruang kendali gerbang Anda.'
+                        : 'Cara Lumina Gate menjaga setiap aksi agen AI.'}
+                    </motion.h2>
+                  </AnimatePresence>
                 </div>
 
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={mode}
-                    initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
-                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                    exit={{ opacity: 0, y: -12, filter: 'blur(4px)' }}
-                    transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}
-                    className="flex flex-col items-center gap-4 max-w-sm"
-                  >
-                    <span className="uppercase tracking-[0.14em] text-[11px] font-semibold text-secondary-container">
-                      {isRegister ? 'Sudah Terdaftar?' : 'Baru di Lumina Gate?'}
+                {/* Tengah: Video Explainer Murni (0 tulisan/badge menumpuk di atas video) */}
+                <div className="flex flex-col gap-2">
+                  <div className="w-full rounded-2xl border border-white/10 bg-[#07090E] overflow-hidden shadow-2xl">
+                    <video
+                      ref={videoRef}
+                      src="/media/lumina-gate-explainer.mp4"
+                      autoPlay={!prefersReducedMotion}
+                      loop
+                      muted
+                      playsInline
+                      preload="metadata"
+                      onPlay={() => setVideoPlaying(true)}
+                      onPause={() => setVideoPlaying(false)}
+                      aria-label="Video alur kerja Lumina Gate: Usulan Agen, Privacy Proxy 0 PII, Pre-Action Gate 3-Tier, dan Scope Ledger SHA-256"
+                      className="w-full aspect-[12/7] block object-cover"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <span className="font-mono text-[10.5px] text-slate-400">
+                      Alur 4 Tahap · 16 dtk · Loop otomatis
                     </span>
-                    <h2 className="font-headline text-headline-lg text-white leading-tight text-balance">
-                      {isRegister
-                        ? 'Selamat datang kembali di gerbang keputusan Anda.'
-                        : 'Kejelasan penuh di setiap langkah agen AI Anda.'}
-                    </h2>
-                    <p className="font-body text-body-md text-slate-200 leading-relaxed">
-                      {isRegister
-                        ? 'Masuk untuk meninjau antrean Tier 2 & Tier 3, memverifikasi rantai Scope Ledger, atau mengendalikan Kill Switch.'
-                        : 'Daftarkan akun pengelola UMKM baru dengan kontrol aturan deterministik, 0 PII ke model, dan audit SHA-256.'}
-                    </p>
-
-                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                      <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-mono-sm text-secondary-container tabular-nums">
-                        {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
-                      </span>
-                      <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 font-mono text-mono-sm text-white">
-                        {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : 'SHA-256'}
-                      </span>
-                    </div>
-
-                    <motion.button
-                      whileTap={{ scale: 0.97 }}
+                    <button
                       type="button"
-                      onClick={() => switchMode(isRegister ? 'login' : 'register')}
-                      className="mt-2 min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-obsidian backdrop-blur-sm text-white font-label text-label-md transition-colors"
+                      onClick={handleToggleVideo}
+                      aria-label={videoPlaying ? 'Jeda video explainer' : 'Putar video explainer'}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white hover:border-white/25 font-mono text-[10px] transition-colors"
                     >
-                      {isRegister ? (
+                      {videoPlaying ? (
                         <>
-                          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                          <span>Masuk ke Ruang Kerja</span>
+                          <Pause className="w-3 h-3" aria-hidden="true" />
+                          <span>Jeda</span>
                         </>
                       ) : (
                         <>
-                          <span>Daftar Akun Toko</span>
-                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                          <Play className="w-3 h-3" aria-hidden="true" />
+                          <span>Putar</span>
                         </>
                       )}
-                    </motion.button>
-                  </motion.div>
-                </AnimatePresence>
+                    </button>
+                  </div>
+                </div>
 
-                <p className="font-body text-body-sm text-slate-300">
-                  Gerbang deterministik 3-Tier · Selaras UU PDP No. 27/2022
-                </p>
+                {/* Bawah: 1 Strip Info Singkat + Tombol CTA Utama */}
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] font-mono text-[11px]">
+                    <span className="text-secondary-container tabular-nums">
+                      {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
+                    </span>
+                    <span className="text-slate-200 truncate">
+                      {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : 'SHA-256'}
+                    </span>
+                  </div>
+
+                  <motion.button
+                    whileTap={{ scale: 0.98 }}
+                    type="button"
+                    onClick={() => switchMode(isRegister ? 'login' : 'register')}
+                    className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-[#0B0E14] backdrop-blur-sm text-white font-label text-label-md transition-colors"
+                  >
+                    {isRegister ? (
+                      <>
+                        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                        <span>Masuk ke Workspace</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Daftar Akun Toko</span>
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </>
+                    )}
+                  </motion.button>
+                </div>
               </div>
             </div>
           </motion.div>

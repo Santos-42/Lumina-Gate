@@ -7,6 +7,7 @@ import {
   Copy,
   Github,
   Linkedin,
+  Loader2,
   Mail,
   Send,
   ShieldCheck,
@@ -18,6 +19,15 @@ import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { SectionBlend } from '@/components/landing/SectionBlend';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { ApiError } from '@/lib/api';
+
+const PLATFORM_LINKS = [
+  { to: '/intent-studio', label: 'Intent Studio' },
+  { to: '/inbox', label: 'Inbox Tinjauan' },
+  { to: '/observabilitas', label: 'Observabilitas' },
+  { to: '/ledger', label: 'Scope Ledger' },
+  { to: '/consent', label: 'Consent Pelanggan' },
+] as const;
 
 interface InfoModalDoc {
   title: string;
@@ -126,6 +136,7 @@ export function SiteFooter() {
   const [digestEmail, setDigestEmail] = useState('');
   const [activeDocKey, setActiveDocKey] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState<'none' | UserRole>('none');
+  const [navBusyPath, setNavBusyPath] = useState<string | null>(null);
 
   const chainHeadShort = summary?.chainHeadShort ?? '';
   const isFrozen = summary?.operationalStatus ? summary.operationalStatus !== 'operasional' : false;
@@ -167,6 +178,31 @@ export function SiteFooter() {
       showToast(err instanceof Error ? err.message : 'Gagal masuk mode demo.', 'error');
     } finally {
       setDemoBusy('none');
+    }
+  }
+
+  async function handlePlatformNavigate(targetPath: string) {
+    if (user) {
+      navigate(targetPath);
+      return;
+    }
+    setNavBusyPath(targetPath);
+    try {
+      await loginDemo('Owner');
+      showToast('Masuk demo Owner otomatis untuk membuka ruang kerja.', 'ok');
+      navigate(targetPath);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) {
+        showToast('Masuk cepat nonaktif di mode ini. Silakan masuk terlebih dahulu.', 'info');
+      } else {
+        showToast(
+          err instanceof Error ? err.message : 'Silakan masuk terlebih dahulu untuk membuka halaman ini.',
+          'info'
+        );
+      }
+      navigate(`/login?next=${encodeURIComponent(targetPath)}`);
+    } finally {
+      setNavBusyPath(null);
     }
   }
 
@@ -322,38 +358,28 @@ export function SiteFooter() {
                 +
               </span>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 lg:gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(215px,1.25fr)] gap-8 lg:gap-6">
                 {/* Platform */}
                 <div className="flex flex-col gap-3">
                   <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-slate-400">
                     Platform
                   </h3>
                   <ul className="flex flex-col gap-2.5 font-body text-body-sm">
-                    <li>
-                      <Link to="/intent-studio" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Intent Studio
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/inbox" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Inbox Tinjauan
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/observabilitas" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Observabilitas
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/ledger" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Scope Ledger
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/consent" className="text-slate-200 hover:text-secondary-container transition-colors">
-                        Consent Pelanggan
-                      </Link>
-                    </li>
+                    {PLATFORM_LINKS.map((item) => (
+                      <li key={item.to}>
+                        <button
+                          type="button"
+                          disabled={navBusyPath !== null || demoBusy !== 'none'}
+                          onClick={() => void handlePlatformNavigate(item.to)}
+                          className="inline-flex items-center gap-1.5 text-left text-slate-200 hover:text-secondary-container transition-colors"
+                        >
+                          <span>{item.label}</span>
+                          {navBusyPath === item.to ? (
+                            <Loader2 className="w-3 h-3 animate-spin text-secondary-container" aria-hidden="true" />
+                          ) : null}
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 </div>
 
@@ -450,27 +476,32 @@ export function SiteFooter() {
                     </div>
                   </div>
 
-                  <Link
-                    to="/ledger"
-                    className="min-h-[36px] inline-flex items-center justify-center px-3 py-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] text-white hover:border-cobalt-bright font-label text-label-sm transition-colors"
+                  <button
+                    type="button"
+                    disabled={navBusyPath !== null || demoBusy !== 'none'}
+                    onClick={() => void handlePlatformNavigate('/ledger')}
+                    className="min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] text-white hover:border-cobalt-bright font-label text-label-sm whitespace-nowrap transition-colors"
                   >
-                    Verifikasi Ledger
-                  </Link>
+                    {navBusyPath === '/ledger' ? (
+                      <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                    ) : null}
+                    <span>Verifikasi Ledger</span>
+                  </button>
 
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
-                      disabled={demoBusy !== 'none'}
+                      disabled={demoBusy !== 'none' || navBusyPath !== null}
                       onClick={() => void handleQuickSwitch('Owner')}
-                      className="min-h-[34px] px-2 py-1 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-[11px] transition-colors"
+                      className="min-h-[34px] inline-flex items-center justify-center px-2.5 py-1.5 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-[11px] whitespace-nowrap transition-colors"
                     >
                       {demoBusy === 'Owner' ? '...' : 'Masuk Owner'}
                     </button>
                     <button
                       type="button"
-                      disabled={demoBusy !== 'none'}
+                      disabled={demoBusy !== 'none' || navBusyPath !== null}
                       onClick={() => void handleQuickSwitch('Staf')}
-                      className="min-h-[34px] px-2 py-1 rounded-full border border-white/[0.1] bg-white/[0.03] text-slate-200 hover:text-white font-label text-[11px] transition-colors"
+                      className="min-h-[34px] inline-flex items-center justify-center px-2.5 py-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] text-slate-200 hover:text-white font-label text-[11px] whitespace-nowrap transition-colors"
                     >
                       {demoBusy === 'Staf' ? '...' : 'Masuk Staf'}
                     </button>

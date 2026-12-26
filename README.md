@@ -27,11 +27,12 @@ Setiap usulan tindakan agen AI wajib melewati **9-Step Pre-Action Gate** determi
 - **Data & Edge:** Cloudflare D1 (`db/schema.sql`, `db/seed.sql` lokal, `npm run cf:seed:prod` untuk produksi), Cloudflare KV (rate-limit), dan kode kebijakan bersama di `shared/policy-engine/`.
 - **LLM:** OpenAI-compatible endpoint (default `meta/muse-ember-1.1`). Tanpa `LLM_API_KEY`, Gerbang A berjalan deterministik (`llmUsed: false`) dan Gerbang B melaporkan `503` secara jujur tanpa mock tersembunyi.
 
-## Akun Demo (Mode Lokal / Sandbox)
+## Akun Demo (Opsi A Masa Penjurian & Mode Lokal)
 
 - **Owner:** `owner@sumberpangan.id` / `OwnerDemo#Pass`
 - **Staf:** `staf@sumberpangan.id` / `StafDemo#Pass`
-- Tombol **Demo Cepat** (`Owner` / `Staf`) di pojok kanan atas halaman `/login` aktif apabila `ALLOW_DEMO_LOGIN="true"` (dinonaktifkan otomatis di produksi ketika `ALLOW_DEMO_LOGIN="false"`).
+- **Kebijakan Opsi A (`ALLOW_DEMO_LOGIN="true"`):** Selama masa penjurian lomba, Worker demo mengaktifkan `ALLOW_DEMO_LOGIN="true"` di `wrangler.jsonc` agar juri dapat mencoba 1-klik **Demo Cepat** (`Owner`/`Staf`), tautan 1-klik kolom `PLATFORM` di footer, dan **Reset Demo** sambil tetap menjaga login email+sandi dan registrasi `Staf` aktif di D1. Untuk mengaktifkan mode produksi ketat, cukup ubah env `ALLOW_DEMO_LOGIN="false"` tanpa mengubah kode.
+- **Pengembangan Lokal:** Salin contoh di `.env.example` ke file `.dev.vars` (gitignored) dengan `APP_ENV="development"`, `ALLOW_DEMO_LOGIN="true"`, dan `LEDGER_HMAC_SECRET` lokal agar `npm run dev` langsung berjalan.
 
 ## Menjalankan Lokal (1 Perintah)
 
