@@ -191,34 +191,34 @@ export function SiteFooter() {
             aria-hidden="true"
           />
 
-        <div className="max-w-7xl mx-auto px-5 sm:px-page-margin pt-12 sm:pt-14 pb-8 flex flex-col">
+        <div className="max-w-7xl mx-auto px-4 sm:px-page-margin pt-10 sm:pt-14 pb-8 flex flex-col">
           {/* Band 1: Integrated Top Band (menyatu langsung pada permukaan #0B0D12) */}
-          <div className="pb-10 border-b border-white/[0.07] flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+          <div className="pb-8 sm:pb-10 border-b border-white/[0.07] flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
             <div className="flex flex-col gap-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.09] w-fit">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.09] w-fit max-w-full">
                 <span
-                  className={`w-1.5 h-1.5 rounded-full ${isFrozen ? 'bg-tier-3' : 'bg-secondary-container'}`}
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${isFrozen ? 'bg-tier-3' : 'bg-secondary-container'}`}
                   aria-hidden="true"
                 />
-                <span className="font-mono text-[11px] text-slate-200 tabular-nums">
+                <span className="font-mono text-[11px] text-slate-200 tabular-nums truncate">
                   {isFrozen ? 'Mode Beku Aktif' : 'Operasional'} · {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
                 </span>
               </div>
-              <h2 className="font-headline text-headline-md sm:text-headline-lg text-white tracking-[-0.02em] text-balance">
+              <h2 className="font-headline text-2xl sm:text-headline-lg text-white tracking-[-0.02em] text-balance">
                 Siap menjaga setiap keputusan agen AI di toko Anda?
               </h2>
               <p className="font-body text-body-sm text-slate-400">
                 Uji alur pengawasan 3-Tier secara langsung atau daftarkan ruang kerja UMKM Anda dalam hitungan detik.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 w-full sm:w-auto">
               <motion.div
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                className="inline-flex"
+                className="inline-flex w-full sm:w-auto"
               >
                 <Link
                   to="/login"
-                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#0B0D12] hover:bg-secondary-container hover:-translate-y-0.5 font-label text-label-md transition-[transform,background-color] duration-200 ease-out"
+                  className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#0B0D12] hover:bg-secondary-container hover:-translate-y-0.5 font-label text-label-md transition-[transform,background-color] duration-200 ease-out"
                 >
                   <span>Coba Demo Interaktif</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -226,11 +226,11 @@ export function SiteFooter() {
               </motion.div>
               <motion.div
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                className="inline-flex"
+                className="inline-flex w-full sm:w-auto"
               >
                 <Link
                   to="/register"
-                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/[0.03] text-white hover:bg-white/[0.09] hover:-translate-y-0.5 font-label text-label-md transition-[transform,border-color,background-color] duration-200 ease-out"
+                  className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-white/20 bg-white/[0.03] text-white hover:bg-white/[0.09] hover:-translate-y-0.5 font-label text-label-md transition-[transform,border-color,background-color] duration-200 ease-out"
                 >
                   <span>Daftar Akun Toko</span>
                 </Link>

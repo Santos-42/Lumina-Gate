@@ -5,6 +5,7 @@ import {
   Ban,
   Check,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Copy,
   Loader2,
@@ -33,6 +34,7 @@ interface DraftIntentState {
 export default function IntentStudioPage() {
   const { user, refreshSummary } = useAuth();
   const { showToast } = useToast();
+  const [mobileJsonOpen, setMobileJsonOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const systemRevision = useWorkspaceRevision();
   const isOwner = user?.role === 'Owner';
@@ -611,9 +613,9 @@ export default function IntentStudioPage() {
             </div>
           </section>
 
-          {/* Modern Dark JSON Code Editor (#0B0E14) */}
+          {/* Modern Dark JSON Code Editor (#0B0E14) - Collapsible di Mobile (< xl) agar CTA Terapkan langsung terjangkau */}
           <section className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] text-on-obsidian overflow-hidden shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)] flex flex-col">
-            <div className="px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between gap-2">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-secondary-container shrink-0" aria-hidden="true" />
                 <span className="font-mono text-[12px] text-white truncate">
@@ -625,29 +627,43 @@ export default function IntentStudioPage() {
                   </span>
                 ) : null}
               </div>
-              <button
-                type="button"
-                onClick={() => void handleCopyJson()}
-                aria-label="Salin skema aturan JSON"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/10 text-slate-200 font-mono text-[11px] transition-colors shrink-0"
-              >
-                {copiedJson ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-secondary-container" aria-hidden="true" />
-                    <span>Tersalin</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Salin</span>
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileJsonOpen((v) => !v)}
+                  aria-expanded={mobileJsonOpen}
+                  className="xl:hidden min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/15 bg-white/[0.05] text-slate-200 font-label text-[11px]"
+                >
+                  <span>{mobileJsonOpen ? 'Tutup JSON' : 'Lihat JSON'}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${mobileJsonOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyJson()}
+                  aria-label="Salin skema aturan JSON"
+                  className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/10 text-slate-200 font-mono text-[11px] transition-colors shrink-0"
+                >
+                  {copiedJson ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-secondary-container" aria-hidden="true" />
+                      <span>Tersalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Salin</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             <div
               data-lenis-scroll-box="true"
-              className="p-4 overflow-x-auto max-h-[340px] overflow-y-auto lg-scroll-dark font-mono text-[12px] leading-relaxed"
+              className={`${mobileJsonOpen ? 'block' : 'hidden xl:block'} p-4 overflow-x-auto max-h-[300px] sm:max-h-[340px] overflow-y-auto lg-scroll-dark font-mono text-[12px] leading-relaxed`}
             >
               {draftJsonLines.map((line, idx) => {
                 const changed = baselineJsonLines[idx] !== line;

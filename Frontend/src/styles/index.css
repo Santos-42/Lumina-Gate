@@ -52,6 +52,14 @@
   min-width: 0;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Scrollbar halus */
 ::-webkit-scrollbar {
   width: 8px;

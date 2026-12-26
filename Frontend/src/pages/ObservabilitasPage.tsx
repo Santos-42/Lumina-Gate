@@ -123,33 +123,33 @@ export default function ObservabilitasPage() {
             <Activity className="w-4 h-4 text-white/80" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div>
-            <p className="font-headline text-display-lg tabular-nums">
+            <p className="font-headline text-4xl sm:text-display-lg tabular-nums">
               {formatNum(data.total)}
             </p>
             <p className="font-body text-body-sm mt-1 text-white/85">
               100% tercatat di Scope Ledger ({data.ledgerEntryCount} entri rantai aktif di server)
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3.5 pt-4 border-t border-white/20 text-body-sm">
-            <div>
+          <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/20 text-body-sm">
+            <div className="min-w-0">
               <p className="text-white/75 text-[11px]">Model Aktif</p>
-              <p className="font-mono font-medium mt-0.5 truncate">{data.modelName}</p>
+              <p className="font-mono text-xs sm:text-sm font-medium mt-0.5 truncate">{data.modelName}</p>
             </div>
-            <div>
-              <p className="text-white/75 text-[11px]">Latensi Gate (p50 / p95)</p>
-              <p className="font-mono font-medium tabular-nums mt-0.5">
+            <div className="min-w-0">
+              <p className="text-white/75 text-[11px]">Latensi Gate (p50/p95)</p>
+              <p className="font-mono text-xs sm:text-sm font-medium tabular-nums mt-0.5 truncate">
                 {data.gateLatencyP50} ms / {data.gateLatencyP95} ms
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-white/75 text-[11px]">Token (In / Out)</p>
-              <p className="font-mono font-medium tabular-nums mt-0.5">
+              <p className="font-mono text-xs sm:text-sm font-medium tabular-nums mt-0.5 truncate">
                 {formatNum(data.tokensIn)} / {formatNum(data.tokensOut)}
               </p>
             </div>
-            <div>
-              <p className="text-white/75 text-[11px]">Error · Retry · Biaya LLM</p>
-              <p className="font-mono font-medium tabular-nums mt-0.5">
+            <div className="min-w-0">
+              <p className="text-white/75 text-[11px]">Error · Retry · Biaya</p>
+              <p className="font-mono text-xs sm:text-sm font-medium tabular-nums mt-0.5 truncate">
                 {data.llmErrors} err · {data.llmRetries} retry · ${data.llmCostUsd.toFixed(4).replace(/0$/, '')}
               </p>
             </div>
@@ -180,10 +180,10 @@ export default function ObservabilitasPage() {
             </span>
           </div>
 
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_228px] gap-5 items-center">
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_228px] gap-4 sm:gap-5 items-center">
             <div>
-              <p className="font-headline text-display-lg text-white tabular-nums">{data.p1}%</p>
-              <p className="font-body text-body-md text-slate-400 mt-1.5 max-w-md leading-relaxed">
+              <p className="font-headline text-4xl sm:text-display-lg text-white tabular-nums">{data.p1}%</p>
+              <p className="font-body text-body-sm sm:text-body-md text-slate-400 mt-1.5 max-w-md leading-relaxed">
                 Rekap internal reversibel selesai tanpa intervensi manusia, dilengkapi opsi Undo deterministik.
               </p>
             </div>
@@ -266,7 +266,7 @@ export default function ObservabilitasPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {bars.map((b, idx) => (
             <div
               key={b.label}

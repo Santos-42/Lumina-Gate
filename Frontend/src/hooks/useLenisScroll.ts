@@ -5,13 +5,16 @@ export function useLenisScroll(enabled = true): void {
   useEffect(() => {
     if (!enabled) return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
-    if (prefersReduced || isCoarsePointer) return;
+    const isTouchMobile =
+      window.matchMedia('(pointer: coarse)').matches ||
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && window.innerWidth < 1024);
+    if (prefersReduced || isTouchMobile) return;
 
     const lenis = new Lenis({
       lerp: 0.085,
       wheelMultiplier: 0.95,
       smoothWheel: true,
+      syncTouch: false,
       autoResize: true,
       prevent: (node) => node.hasAttribute('data-lenis-overlay-lock'),
       virtualScroll: ({ deltaX, deltaY, event }) => {

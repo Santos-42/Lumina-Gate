@@ -500,55 +500,86 @@ export default function InboxPage() {
               </span>
             </div>
 
-            <div className="overflow-x-auto pb-1 lg-scroll-dark">
-              <div className="grid grid-cols-5 gap-2 min-w-[680px]">
-                {GATE_STEPS.map((step, idx) => {
-                  const isCurrent = gateOutcome !== 'idle' && idx === gateStage;
-                  const isPassed = gateOutcome !== 'idle' && idx < gateStage;
-                  const isSelected = activePipelineIdx === idx;
-                  const toneCls = isCurrent
-                    ? gateOutcome === 'blocked'
-                      ? 'bg-tier-3/20 border-tier-3 text-white'
-                      : gateOutcome === 'warn'
-                        ? 'bg-tier-2/20 border-amber-400/70 text-white'
-                        : 'bg-cobalt-bright/25 border-secondary-container text-white'
-                    : isPassed
-                      ? 'bg-secondary/20 border-secondary-container/40 text-secondary-container'
-                      : isSelected
-                        ? 'bg-white/[0.06] border-white/25 text-white'
-                        : 'bg-white/[0.02] border-white/[0.08] text-slate-300 hover:border-white/20';
+            {/* Mobile Horizontal Pill Stepper (< md) - Zero 680px Overflow */}
+            <div className="md:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {GATE_STEPS.map((step, idx) => {
+                const isCurrent = gateOutcome !== 'idle' && idx === gateStage;
+                const isPassed = gateOutcome !== 'idle' && idx < gateStage;
+                const isSelected = activePipelineIdx === idx;
+                const toneCls = isCurrent
+                  ? gateOutcome === 'blocked'
+                    ? 'bg-tier-3/25 border-tier-3 text-white'
+                    : gateOutcome === 'warn'
+                      ? 'bg-tier-2/25 border-amber-400/70 text-white'
+                      : 'bg-cobalt-bright/30 border-secondary-container text-white'
+                  : isPassed
+                    ? 'bg-secondary/20 border-secondary-container/40 text-secondary-container'
+                    : isSelected
+                      ? 'bg-white/[0.10] border-white/30 text-white'
+                      : 'bg-white/[0.03] border-white/[0.09] text-slate-300';
 
-                  return (
-                    <button
-                      key={step.code}
-                      type="button"
-                      onClick={() => setInspectedStage(idx)}
-                      className={`relative text-left rounded-xl border px-3 py-2.5 transition-colors flex flex-col gap-1 ${toneCls}`}
-                    >
-                      <div className="flex items-center justify-between gap-1 font-mono text-[10px]">
-                        <span className="opacity-80">{step.code}</span>
-                        {isPassed ? (
-                          <Check className="w-3.5 h-3.5 text-secondary-container" aria-hidden="true" />
-                        ) : isCurrent ? (
-                          <span
-                            className={`w-2 h-2 rounded-full ${
-                              gateOutcome === 'blocked'
-                                ? 'bg-tier-3'
-                                : gateOutcome === 'warn'
-                                  ? 'bg-amber-400'
-                                  : 'bg-secondary-container'
-                            }`}
-                            aria-hidden="true"
-                          />
-                        ) : null}
-                      </div>
-                      <span className="font-label text-[12px] leading-snug whitespace-nowrap">
-                        {step.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                return (
+                  <button
+                    key={`mob-${step.code}`}
+                    type="button"
+                    onClick={() => setInspectedStage(idx)}
+                    className={`min-h-[36px] shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] whitespace-nowrap transition-colors ${toneCls}`}
+                  >
+                    <span className="opacity-80">{step.code}</span>
+                    <span className="font-label text-[11px]">{step.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop 5-Column Pipeline Grid (>= md) */}
+            <div className="hidden md:grid md:grid-cols-5 gap-2">
+              {GATE_STEPS.map((step, idx) => {
+                const isCurrent = gateOutcome !== 'idle' && idx === gateStage;
+                const isPassed = gateOutcome !== 'idle' && idx < gateStage;
+                const isSelected = activePipelineIdx === idx;
+                const toneCls = isCurrent
+                  ? gateOutcome === 'blocked'
+                    ? 'bg-tier-3/20 border-tier-3 text-white'
+                    : gateOutcome === 'warn'
+                      ? 'bg-tier-2/20 border-amber-400/70 text-white'
+                      : 'bg-cobalt-bright/25 border-secondary-container text-white'
+                  : isPassed
+                    ? 'bg-secondary/20 border-secondary-container/40 text-secondary-container'
+                    : isSelected
+                      ? 'bg-white/[0.06] border-white/25 text-white'
+                      : 'bg-white/[0.02] border-white/[0.08] text-slate-300 hover:border-white/20';
+
+                return (
+                  <button
+                    key={step.code}
+                    type="button"
+                    onClick={() => setInspectedStage(idx)}
+                    className={`relative text-left rounded-xl border px-3 py-2.5 transition-colors flex flex-col gap-1 ${toneCls}`}
+                  >
+                    <div className="flex items-center justify-between gap-1 font-mono text-[10px]">
+                      <span className="opacity-80">{step.code}</span>
+                      {isPassed ? (
+                        <Check className="w-3.5 h-3.5 text-secondary-container" aria-hidden="true" />
+                      ) : isCurrent ? (
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            gateOutcome === 'blocked'
+                              ? 'bg-tier-3'
+                              : gateOutcome === 'warn'
+                                ? 'bg-amber-400'
+                                : 'bg-secondary-container'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </div>
+                    <span className="font-label text-[12px] leading-snug whitespace-nowrap">
+                      {step.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className="px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-[12px]">
@@ -580,27 +611,27 @@ export default function InboxPage() {
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-3 flex flex-col-reverse sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
               {/* Grup Utilitas Sekunder */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                 <motion.button
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                   type="button"
                   onClick={handleOpenStockDrawer}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200/90 bg-slate-50/80 text-on-surface font-label text-label-sm hover:bg-slate-100 transition-colors"
+                  className="min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl border border-slate-200/90 bg-slate-50/80 text-on-surface font-label text-label-sm hover:bg-slate-100 transition-colors"
                 >
-                  <Package className="w-4 h-4 text-primary" aria-hidden="true" />
-                  <span>Atur Stok Simulasi</span>
+                  <Package className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <span className="truncate">Atur Stok</span>
                 </motion.button>
                 <motion.button
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                   type="button"
                   disabled={busyId !== null}
                   onClick={() => void handleExpireCheck()}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200/90 bg-white text-slate-600 font-label text-label-sm hover:bg-slate-50 transition-colors"
+                  className="min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl border border-slate-200/90 bg-white text-slate-600 font-label text-label-sm hover:bg-slate-50 transition-colors"
                 >
-                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Cek TTL Kedaluwarsa</span>
+                  <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Cek TTL</span>
                 </motion.button>
                 {data.system.lastTier1Action ? (
                   <motion.button
@@ -608,22 +639,22 @@ export default function InboxPage() {
                     type="button"
                     disabled={busyId !== null}
                     onClick={() => void handleSimulate('undo-tier1')}
-                    className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200/90 bg-white text-on-surface font-label text-label-sm hover:bg-slate-50 transition-colors"
+                    className="col-span-2 sm:col-span-1 min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200/90 bg-white text-on-surface font-label text-label-sm hover:bg-slate-50 transition-colors"
                   >
-                    <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Undo2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Undo Tier 1 (#{data.system.lastTier1Action.rowNo})</span>
                   </motion.button>
                 ) : null}
               </div>
 
               {/* Grup Aksi Primer */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                 <motion.button
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                   type="button"
                   disabled={isFrozen || busyId !== null}
                   onClick={() => void handleAgentRun()}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-colors ${
+                  className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-colors ${
                     isFrozen
                       ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                       : 'bg-[#0B0E14] text-white hover:bg-primary'
@@ -642,7 +673,7 @@ export default function InboxPage() {
                   type="button"
                   disabled={isFrozen || busyId !== null}
                   onClick={() => void handleSimulate('daily-monitoring')}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-colors ${
+                  className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-colors ${
                     isFrozen
                       ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                       : 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary'
@@ -1409,11 +1440,11 @@ export default function InboxPage() {
                   data-lenis-prevent
                   data-lenis-overlay-lock="true"
                   data-drawer-open="true"
-                  initial={{ x: '100%' }}
-                  animate={{ x: 0 }}
-                  exit={{ x: '100%' }}
-                  transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-                  className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-surface-container-lowest border-l border-outline-variant shadow-2xl flex flex-col"
+                  initial={{ y: '100%' }}
+                  animate={{ y: 0 }}
+                  exit={{ y: '100%' }}
+                  transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                  className="fixed inset-x-0 bottom-0 h-[85dvh] rounded-t-3xl md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-full md:max-w-md md:rounded-none z-50 bg-surface-container-lowest border-t md:border-t-0 md:border-l border-outline-variant shadow-2xl flex flex-col pb-[env(safe-area-inset-bottom)]"
                 >
                   <div className="p-5 border-b border-outline-variant flex items-start justify-between gap-3">
                     <div>

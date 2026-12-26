@@ -105,7 +105,7 @@ export function FloatingPillNav() {
     SECTIONS.find((s) => s.id === activeSection)?.label ?? 'Produk';
 
   return (
-    <div className="fixed top-4 left-0 right-0 z-40 flex justify-center px-4 pointer-events-none">
+    <div className="fixed top-3 sm:top-4 left-0 right-0 z-40 flex justify-center px-3 sm:px-4 pointer-events-none">
       <motion.nav
         ref={navRef}
         layout
@@ -134,8 +134,8 @@ export function FloatingPillNav() {
             ? '0 14px 36px -12px rgba(15, 17, 21, 0.18), 0 4px 12px -4px rgba(15, 17, 21, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92)'
             : '0 8px 24px -10px rgba(15, 17, 21, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95)',
         }}
-        className={`pointer-events-auto flex items-center rounded-full border border-slate-200/80 bg-white/85 backdrop-blur-xl transition-colors duration-state-change ${
-          collapsed ? 'gap-3 pl-4 pr-1.5 py-1.5' : 'gap-3 sm:gap-4 pl-5 pr-2 py-1.5'
+        className={`pointer-events-auto max-w-[calc(100vw-1.5rem)] flex items-center rounded-full border border-slate-200/80 bg-white/[0.88] backdrop-blur-xl transition-colors duration-state-change ${
+          collapsed ? 'gap-2.5 sm:gap-3 pl-3.5 sm:pl-4 pr-1.5 py-1.5' : 'gap-2.5 sm:gap-4 pl-3.5 sm:pl-5 pr-1.5 sm:pr-2 py-1.5'
         }`}
       >
         {/* Brand: Tipografi murni Light-Slit Wordmark tanpa kotak background */}
@@ -246,10 +246,11 @@ export function FloatingPillNav() {
           >
             <Link
               to="/login"
-              className="group min-h-[36px] inline-flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary transition-colors whitespace-nowrap"
+              className="group min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary transition-colors whitespace-nowrap"
             >
               <span className="font-label text-label-sm">
-                {collapsed ? 'Demo' : 'Buka Demo'}
+                <span className="sm:hidden">Masuk</span>
+                <span className="hidden sm:inline">{collapsed ? 'Demo' : 'Buka Demo'}</span>
               </span>
               <span className="w-6 h-6 rounded-full bg-white text-obsidian flex items-center justify-center">
                 <ArrowRight
