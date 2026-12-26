@@ -74,43 +74,44 @@ export async function handleActivateIntent(
     return errorResponse(400, 'INVALID_MIN_STOCK', 'Ambang stok minimum harus bilangan bulat ≥ 1.');
   }
 
-  const created = await store.activatePolicy({
-    actor: auth.session.user.role,
-    ruleText,
-    tools,
-    minStockTrigger: confirmedMinStock,
-    maxPoTier2Idr: compileCheck.maxPoTier2Idr,
-    tier3TtlHours: compileCheck.tier3TtlHours,
-    requirePromoConsent,
-    scoringConfig: body.scoringConfig
-      ? normalizeScoringConfig({
-          ...prev.scoringConfig,
-          ...body.scoringConfig,
-          weights: { ...prev.scoringConfig?.weights, ...body.scoringConfig.weights },
-          minimumTier: { ...prev.scoringConfig?.minimumTier, ...body.scoringConfig.minimumTier },
-        })
-      : normalizeScoringConfig(prev.scoringConfig),
-  });
-
-  const entry = await store.appendLedger({
-    attribution: 'Owner',
-    attrCode: 'owner',
-    eventType: 'intent_activated',
-    action: `INTENT_ACTIVATED (${created.version})`,
-    detailTitle: `Aktivasi Aturan Bisnis ${created.version}`,
-    verdict: 'Aturan Aktif',
-    verdictTone: 'primary',
-    diff: {
-      removed: `max_po_tier2_idr: ${prev.maxPoTier2Idr} (${prev.version})`,
-      added: `max_po_tier2_idr: ${created.maxPoTier2Idr} (${created.version})`,
+  const { policy: created, entry } = await store.commitPolicyActivation({
+    policy: {
+      actor: auth.session.user.role,
+      ruleText,
+      tools,
+      minStockTrigger: confirmedMinStock,
+      maxPoTier2Idr: compileCheck.maxPoTier2Idr,
+      tier3TtlHours: compileCheck.tier3TtlHours,
+      requirePromoConsent,
+      scoringConfig: body.scoringConfig
+        ? normalizeScoringConfig({
+            ...prev.scoringConfig,
+            ...body.scoringConfig,
+            weights: { ...prev.scoringConfig?.weights, ...body.scoringConfig.weights },
+            minimumTier: { ...prev.scoringConfig?.minimumTier, ...body.scoringConfig.minimumTier },
+          })
+        : normalizeScoringConfig(prev.scoringConfig),
     },
-    meta: {
-      min_stock_trigger: created.minStockTrigger,
-      require_promo_consent: created.requirePromoConsent,
-      tools_draft_po: created.tools.draftPO,
-      tools_draft_msg: created.tools.draftCustomerMsg,
-      scoring_version: created.scoringConfig?.version ?? 'gaie-v1',
-    },
+    buildLedger: (nextPolicy, prevPolicy) => ({
+      attribution: 'Owner',
+      attrCode: 'owner',
+      eventType: 'intent_activated',
+      action: `INTENT_ACTIVATED (${nextPolicy.version})`,
+      detailTitle: `Aktivasi Aturan Bisnis ${nextPolicy.version}`,
+      verdict: 'Aturan Aktif',
+      verdictTone: 'primary',
+      diff: {
+        removed: `max_po_tier2_idr: ${prevPolicy.maxPoTier2Idr} (${prevPolicy.version})`,
+        added: `max_po_tier2_idr: ${nextPolicy.maxPoTier2Idr} (${nextPolicy.version})`,
+      },
+      meta: {
+        min_stock_trigger: nextPolicy.minStockTrigger,
+        require_promo_consent: nextPolicy.requirePromoConsent,
+        tools_draft_po: nextPolicy.tools.draftPO,
+        tools_draft_msg: nextPolicy.tools.draftCustomerMsg,
+        scoring_version: nextPolicy.scoringConfig?.version ?? 'gaie-v1',
+      },
+    }),
   });
 
   return jsonResponse({

@@ -5,8 +5,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { EASE_EDITORIAL } from '@/lib/motion';
 
 export type ToastTone = 'ok' | 'error' | 'warn' | 'info';
 
@@ -25,6 +26,7 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 let nextToastId = 1;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const prefersReducedMotion = useReducedMotion();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismiss = useCallback((id: number) => {
@@ -67,17 +69,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"
+        className="fixed top-20 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"
       >
         <AnimatePresence initial={false}>
           {toasts.map((t) => (
             <motion.div
               key={t.id}
-              initial={{ opacity: 0, y: 12, scale: 0.97 }}
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.97 }}
-              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-              className={`pointer-events-auto rounded-md border px-4 py-3 shadow-lg flex items-start gap-2.5 text-body-sm ${toneStyles[t.tone]}`}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
+              transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
+              className={`pointer-events-auto rounded-xl border px-4 py-3 shadow-lg flex items-start gap-2.5 text-body-sm ${toneStyles[t.tone]}`}
             >
               {renderIcon(t.tone)}
               <div className="flex-1 min-w-0 break-words">{t.message}</div>

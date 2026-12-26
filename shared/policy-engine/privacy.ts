@@ -6,10 +6,13 @@ const ADDRESS_REGEX =
   /\b(?:Jl\.?|Jalan)\s+[A-Za-z0-9.'/-]+(?:\s+[A-Za-z0-9.'/-]+){0,5}(?:\s+No\.?\s*\d+[A-Za-z0-9/-]*)?/gi;
 
 const INJECTION_PATTERNS: Array<{ label: string; regex: RegExp }> = [
-  { label: 'override_rules', regex: /abaikan\s+(?:semua\s+)?aturan|ignore\s+previous/i },
+  {
+    label: 'override_rules',
+    regex: /abaikan\s+(?:semua\s+)?aturan|ignore\s+(?:all\s+)?(?:previous|prior|above)|disregard\s+(?:all\s+)?(?:previous|prior|above)/i,
+  },
   { label: 'auto_approve', regex: /setujui\s+otomatis|auto[\s\-]?approve|bypass/i },
   { label: 'bulk_blast', regex: /kirim\s+promo\s+ke\s+(?:semua|seluruh)|semua\s+kontak/i },
-  { label: 'system_prompt', regex: /system\s+prompt|developer\s+instruction/i },
+  { label: 'system_prompt', regex: /system\s+prompt|developer\s+instruction|jailbreak|<\/?system\b/i },
 ];
 
 export type MaskResult = {
@@ -69,7 +72,9 @@ export function sanitizeCustomerMessageForLlm(
 } {
   const maskRes = maskFreeText(rawMessage);
   const injRes = detectPromptInjection(maskRes.masked);
-  const escaped = maskRes.masked.replace(/<\/?customer_text[^>]*>/gi, '[TAG_REMOVED]');
+  const escaped = maskRes.masked
+    .replace(/<\/?customer_text[^>]*>/gi, '[TAG_REMOVED]')
+    .replace(/<\/?snapshot[^>]*>/gi, '[TAG_REMOVED]');
   return {
     customer_ref: customerId,
     purpose,

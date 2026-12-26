@@ -1,4 +1,4 @@
-// llm-telemetry — catat panggilan LLM ke llm_calls dan perbarui penghitung
+// llm-telemetry: catat panggilan LLM ke llm_calls dan perbarui penghitung
 // telemetri (tokens, estimasi biaya, error) di system_state.
 
 import type { EdgeStore } from '../api/v1/_lib/store';

@@ -76,7 +76,7 @@ function consent(overrides: Partial<CustomerConsent>): CustomerConsent {
   return { ...activeConsent, ...overrides };
 }
 
-describe('Skenario emas §18 — routing, blokir, consent, PII, GAIE (26 kasus)', () => {
+describe('Skenario emas §18: routing, blokir, consent, PII, GAIE (26 kasus)', () => {
   const cases: Array<{
     id: string;
     run: () => ReturnType<typeof evaluatePreAction>;

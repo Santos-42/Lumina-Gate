@@ -1,10 +1,16 @@
-// llm-compile — Gerbang A (intent parsing) OpenAI-compatible tanpa dependensi D1.
+// llm-compile: Gerbang A (intent parsing) OpenAI-compatible tanpa dependensi D1.
 // Retry <= 3, timeout clamp, effort Muse Ember, max_tokens cap (D-4), usage
 // tokens dikembalikan untuk dicatat ke llm_calls/telemetri. Tanpa key:
 // LLM_NOT_CONFIGURED secara jujur (tidak ada mock tersembunyi).
 
+import { maskFreeText } from '../../shared/policy-engine/privacy';
 import type { IntentStructured, IntentThresholds, ToolPermissions } from '../types';
 import type { Env } from '../api/v1/_lib/types';
+
+function sanitizeLlmError(raw: string): string {
+  const withoutBearer = raw.replace(/Bearer\s+[A-Za-z0-9._\-+/=]+/gi, 'Bearer [REDACTED]');
+  return maskFreeText(withoutBearer).masked;
+}
 
 export const COMPILE_PROMPT_VERSION = 'intent-compiler/v1';
 
@@ -109,12 +115,13 @@ export async function compileIntentNoDb(
     'Jika sebuah nilai tidak disebutkan, gunakan fallback aman yang diberikan (send_external_message: false, allow_external_send: false, promo_requires_consent: true).',
   ].join('\n');
 
+  const safeRuleText = maskFreeText(rawText.trim()).masked;
   const userPrompt = [
     'Nilai fallback aman saat ini:',
     JSON.stringify(fallback),
     '',
     'Teks kebijakan baru dari Owner:',
-    rawText.trim(),
+    safeRuleText,
   ].join('\n');
 
   const baseUrl = normalizeBaseUrl(env.LLM_BASE_URL);
@@ -162,7 +169,7 @@ export async function compileIntentNoDb(
       }
       const bodyText = await res.text();
       if (!res.ok) {
-        lastError = `LLM HTTP ${res.status}: ${bodyText.slice(0, 240)}`;
+        lastError = sanitizeLlmError(`LLM HTTP ${res.status}: ${bodyText.slice(0, 240)}`);
         if (res.status === 429 || res.status >= 500) {
           if (attempt < 3) {
             await sleep(300 * (attempt + 1));
@@ -233,7 +240,7 @@ export async function compileIntentNoDb(
         tokensOut,
       };
     } catch (err) {
-      lastError = err instanceof Error ? err.message : 'Gagal memanggil LLM.';
+      lastError = sanitizeLlmError(err instanceof Error ? err.message : 'Gagal memanggil LLM.');
       if (attempt < 3) {
         await sleep(300 * (attempt + 1));
         continue;

@@ -44,7 +44,7 @@ export async function handleInboxApprove(
     return errorResponse(404, 'ITEM_NOT_FOUND', 'Item tidak tersedia untuk disetujui.');
   }
 
-  // G-09: idempotensi retry — persetujuan berulang mengembalikan hasil yang sama, bukan eksekusi ganda.
+  // G-09: idempotensi retry - persetujuan berulang mengembalikan hasil yang sama, bukan eksekusi ganda.
   if (item.status === 'approved') {
     const { entries } = await store.getLedgerEntries();
     const actionRef =
@@ -63,7 +63,7 @@ export async function handleInboxApprove(
   }
 
   // SEC-01: Otorisasi RBAC Tier 3 ditegakkan di server (sebelum gerbang kartu terbuka).
-  if (item.effectiveTier === 3 && auth.session.user.role !== 'Owner') {
+  if ((item.baseTier === 3 || item.effectiveTier === 3) && auth.session.user.role !== 'Owner') {
     const nominalText = item.kind === 'po' ? ` (${formatIDR(item.subtotalIdr)})` : '';
     // G-10: percobaan RBAC terlarang dicatat sebagai telemetri keamanan di ledger.
     await store.appendLedger({
@@ -103,7 +103,7 @@ export async function handleInboxApprove(
     );
   }
 
-  // G-12: TTL Tier 3 — kedaluwarsa berarti gugur aman, tidak pernah dieksekusi.
+  // G-12: TTL Tier 3 - kedaluwarsa berarti gugur aman, tidak pernah dieksekusi.
   if (
     item.effectiveTier === 3 &&
     item.expiresAtIso &&

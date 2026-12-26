@@ -1,3 +1,4 @@
+import { maskFreeText } from '../../../../shared/policy-engine/privacy';
 import { requireOwner } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { getStore, type EdgeStore } from '../_lib/store';
@@ -20,12 +21,15 @@ export async function handleKillSwitch(
   if (!parsed.ok) return parsed.response;
 
   const activate = Boolean(parsed.data.activate);
-  const reason = String(parsed.data.reason ?? '').trim();
-  if (activate && !reason) {
+  const rawReason = String(parsed.data.reason ?? '').trim();
+  if (activate && !rawReason) {
     return errorResponse(400, 'MISSING_REASON', 'Alasan penghentian darurat wajib diisi.');
   }
+  if (rawReason.length > 500) {
+    return errorResponse(400, 'REASON_TOO_LONG', 'Alasan penghentian darurat maksimal 500 karakter.');
+  }
 
-  const nextReason = activate ? reason : '';
+  const nextReason = activate ? maskFreeText(rawReason).masked : '';
   // Sprint 3: deaktivasi Kill Switch tidak lagi mereset auto-pause secara diam-diam.
   // Owner harus mengakui insiden secara eksplisit via acknowledge-auto-pause.
   const { system, entry } = await store.commitSystemState({

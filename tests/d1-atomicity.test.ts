@@ -202,7 +202,7 @@ describe('Sprint 3: D1 atomicity agent/open/expiry', () => {
     eventType: 'pre_action_check' as const,
     action: 'AGENT_DRAFT_TIER2 (ag-d1-test)',
     detailTitle: 'Draf Agen D1',
-    verdict: 'Tier 2 — TIER2',
+    verdict: 'Tier 2 - TIER2',
     verdictTone: 'tier2' as const,
     diff: { removed: 'usulan_agen', added: 'pre_action: item dibuat' },
     actionId: 'ag-d1-test',
@@ -264,6 +264,43 @@ describe('Sprint 3: D1 atomicity agent/open/expiry', () => {
         (e) => e.action === 'TIER3_EXPIRED (t3-mgr-2l)' && e.decision === 'EXPIRED_SAFE'
       )
     ).toBe(true);
+    expect((await store.verifyLedger()).valid).toBe(true);
+  });
+
+  it('commitPolicyActivation D1 atomik dan menghasilkan rantai HMAC valid', async () => {
+    const { store } = await createSeededD1Database();
+    const beforePolicies = await store.getPolicies();
+    const beforeLedger = (await store.getLedgerEntries()).totalCount;
+
+    const committed = await store.commitPolicyActivation({
+      policy: {
+        actor: 'Owner',
+        ruleText: 'Batas PO 6 juta dan wajib izin promosi.',
+        tools: beforePolicies.active.tools,
+        minStockTrigger: 12,
+        maxPoTier2Idr: 6_000_000,
+        tier3TtlHours: 24,
+        requirePromoConsent: true,
+      },
+      buildLedger: (created, prev) => ({
+        attribution: 'Owner',
+        attrCode: 'owner',
+        eventType: 'intent_activated',
+        action: `INTENT_ACTIVATED (${created.version})`,
+        detailTitle: `Aktivasi Aturan Bisnis ${created.version}`,
+        verdict: 'Aturan Aktif',
+        verdictTone: 'primary',
+        diff: {
+          removed: `max_po_tier2_idr: ${prev.maxPoTier2Idr}`,
+          added: `max_po_tier2_idr: ${created.maxPoTier2Idr}`,
+        },
+      }),
+    });
+
+    const afterPolicies = await store.getPolicies();
+    expect(afterPolicies.active.version).toBe(committed.policy.version);
+    expect(afterPolicies.active.maxPoTier2Idr).toBe(6_000_000);
+    expect((await store.getLedgerEntries()).totalCount).toBe(beforeLedger + 1);
     expect((await store.verifyLedger()).valid).toBe(true);
   });
 });

@@ -2,9 +2,18 @@ import { verifyPassword } from '../../../../shared/policy-engine/crypto';
 import type { SessionUser } from '../../../../shared/policy-engine/types';
 import { createSessionForUser, isValidRole } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
-import { enforceAuthRateLimit } from '../_lib/rate-limit';
+import {
+  checkLoginLockout,
+  clearLoginLockout,
+  enforceAuthRateLimit,
+  recordFailedLogin,
+} from '../_lib/rate-limit';
 import { getStore, type EdgeStore } from '../_lib/store';
 import { isDemoLoginEnabled, type Env, type PagesContext } from '../_lib/types';
+
+// Salt & hash dummy untuk menyamakan durasi PBKDF2 saat email tidak terdaftar (CWE-208).
+const DUMMY_SALT_HEX = '0123456789abcdef0123456789abcdef';
+const DUMMY_HASH_HEX = '0000000000000000000000000000000000000000000000000000000000000000';
 
 interface LoginBody {
   email?: string;
@@ -40,22 +49,29 @@ export async function handleLogin(
     }
     matchedUser = await store.findDemoUserByRole(body.demoRole);
   } else {
-    const email = String(body.email ?? '').trim();
+    const email = String(body.email ?? '').trim().toLowerCase();
     const password = String(body.password ?? '');
-    if (!email || !email.includes('@')) {
+    if (!email || !email.includes('@') || email.length > 254) {
       return errorResponse(400, 'INVALID_EMAIL', 'Masukkan alamat email pengelola yang valid.');
     }
     if (!password) {
       return errorResponse(400, 'MISSING_PASSWORD', 'Kata sandi wajib diisi.');
     }
+    const locked = await checkLoginLockout(email, env);
+    if (locked) return locked;
+
     const candidate = await store.findUserByEmail(email);
     if (!candidate) {
+      await verifyPassword(password, DUMMY_SALT_HEX, DUMMY_HASH_HEX);
+      await recordFailedLogin(email, env);
       return errorResponse(401, 'INVALID_CREDENTIALS', 'Email atau kata sandi tidak cocok.');
     }
     const ok = await verifyPassword(password, candidate.passwordSalt, candidate.passwordHash);
     if (!ok) {
+      await recordFailedLogin(email, env);
       return errorResponse(401, 'INVALID_CREDENTIALS', 'Email atau kata sandi tidak cocok.');
     }
+    await clearLoginLockout(email, env);
     matchedUser = candidate;
   }
 

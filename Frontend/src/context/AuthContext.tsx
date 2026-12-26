@@ -3,11 +3,15 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import type { PublicSummary, RuntimeMode, SessionUser, UserRole } from '@shared/policy-engine/types';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, AUTH_RESYNC_EVENT } from '@/lib/api';
+
+const AUTH_SYNC_CHANNEL = 'lumina-auth-sync';
+const AUTH_SYNC_STORAGE_KEY = 'lumina_auth_sync_ts';
 
 interface AuthContextValue {
   user: SessionUser | null;
@@ -42,6 +46,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [runtimeMode, setRuntimeMode] = useState<RuntimeMode>('mock-edge');
   const [summary, setSummary] = useState<PublicSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const lastFocusSyncRef = useRef<number>(0);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+
+  const broadcastAuthChange = useCallback(() => {
+    const now = Date.now();
+    try {
+      channelRef.current?.postMessage({ type: 'auth-changed', at: now });
+    } catch {
+      // abaikan jika BroadcastChannel tidak aktif
+    }
+    try {
+      window.localStorage.setItem(AUTH_SYNC_STORAGE_KEY, String(now));
+    } catch {
+      // abaikan error penyimpanan lokal
+    }
+  }, []);
 
   const refreshSummary = useCallback(async (): Promise<PublicSummary | null> => {
     try {
@@ -76,15 +96,73 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refreshSession();
   }, [refreshSession]);
 
+  useEffect(() => {
+    const syncDebounced = (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastFocusSyncRef.current < 500) return;
+      lastFocusSyncRef.current = now;
+      void refreshSession();
+    };
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        const ch = new BroadcastChannel(AUTH_SYNC_CHANNEL);
+        channelRef.current = ch;
+        ch.onmessage = () => {
+          syncDebounced(true);
+        };
+      } catch {
+        channelRef.current = null;
+      }
+    }
+
+    function handleStorage(e: StorageEvent) {
+      if (e.key === AUTH_SYNC_STORAGE_KEY) {
+        syncDebounced(true);
+      }
+    }
+
+    function handleFocus() {
+      syncDebounced(false);
+    }
+
+    function handleVisibility() {
+      if (!document.hidden) {
+        syncDebounced(false);
+      }
+    }
+
+    function handleAuthResync() {
+      syncDebounced(true);
+    }
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener(AUTH_RESYNC_EVENT, handleAuthResync);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener(AUTH_RESYNC_EVENT, handleAuthResync);
+      if (channelRef.current) {
+        channelRef.current.close();
+        channelRef.current = null;
+      }
+    };
+  }, [refreshSession]);
+
   const loginWithCredentials = useCallback(
     async (email: string, password: string): Promise<SessionUser> => {
       const res = await api.login({ email, password });
       setUser(res.user);
       setRuntimeMode(res.runtimeMode);
       await refreshSummary();
+      broadcastAuthChange();
       return res.user;
     },
-    [refreshSummary]
+    [broadcastAuthChange, refreshSummary]
   );
 
   const registerAccount = useCallback(
@@ -99,9 +177,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(res.user);
       setRuntimeMode(res.runtimeMode);
       await refreshSummary();
+      broadcastAuthChange();
       return res.user;
     },
-    [refreshSummary]
+    [broadcastAuthChange, refreshSummary]
   );
 
   const loginWithOAuth = useCallback(
@@ -116,9 +195,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(res.user);
       setRuntimeMode(res.runtimeMode);
       await refreshSummary();
+      broadcastAuthChange();
       return { user: res.user, message: res.message };
     },
-    [refreshSummary]
+    [broadcastAuthChange, refreshSummary]
   );
 
   const loginDemo = useCallback(
@@ -127,9 +207,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(res.user);
       setRuntimeMode(res.runtimeMode);
       await refreshSummary();
+      broadcastAuthChange();
       return res.user;
     },
-    [refreshSummary]
+    [broadcastAuthChange, refreshSummary]
   );
 
   const logout = useCallback(async (): Promise<void> => {
@@ -138,8 +219,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setUser(null);
       await refreshSummary();
+      broadcastAuthChange();
     }
-  }, [refreshSummary]);
+  }, [broadcastAuthChange, refreshSummary]);
 
   return (
     <AuthContext.Provider

@@ -1,4 +1,4 @@
-// intent-mapper — bridges the MD LLM outputs (IntentStructured/Thresholds/
+// intent-mapper: bridges the MD LLM outputs (IntentStructured/Thresholds/
 // ToolPermissions, snake_case) to/from the UI policy contracts
 // (PolicyVersion/ParsedRuleResult, camelCase). Kept dependency-free apart
 // from the shared types so both the compile handler and tests can use it.

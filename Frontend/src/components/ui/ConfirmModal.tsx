@@ -53,7 +53,10 @@ export function ConfirmModal({
   }, [open, defaultValue, inputLabel]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      window.dispatchEvent(new CustomEvent('lumina:lenis-resume'));
+      return;
+    }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape' && !busy) {
         onCancel();
@@ -82,6 +85,7 @@ export function ConfirmModal({
           aria-modal="true"
           aria-labelledby="gr-modal-title"
           data-lenis-prevent
+          data-lenis-overlay-lock="true"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

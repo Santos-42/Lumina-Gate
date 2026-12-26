@@ -63,11 +63,14 @@ export async function handleOAuthLogin(
   // P0 Hardening: abaikan role dari body request; akun OAuth sandbox baru selalu berstatus Staf.
   const assignedRole: UserRole = 'Staf';
 
-  if (!EMAIL_REGEX.test(email)) {
+  if (!EMAIL_REGEX.test(email) || email.length > 254) {
     return errorResponse(400, 'INVALID_EMAIL', 'Format alamat email penyedia tidak valid.');
   }
-  if (name.length < 2) {
-    return errorResponse(400, 'INVALID_NAME', 'Nama akun minimal 2 karakter.');
+  if (name.length < 2 || name.length > 120) {
+    return errorResponse(400, 'INVALID_NAME', 'Nama akun minimal 2 dan maksimal 120 karakter.');
+  }
+  if (storeName.length > 160) {
+    return errorResponse(400, 'INVALID_STORE_NAME', 'Nama usaha maksimal 160 karakter.');
   }
 
   const existing = await store.findUserByEmail(email);

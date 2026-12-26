@@ -88,6 +88,90 @@ export function buildClearSessionCookie(request: Request): string {
   return parts.join('; ');
 }
 
+const MUTATING_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
+
+/**
+ * Proteksi CSRF (CWE-352): validasi Origin / Referer / Sec-Fetch-Site untuk mutasi.
+ * Permintaan tanpa header browser (non-browser / unit test) tetap diizinkan.
+ */
+export function verifyCsrfOrigin(request: Request): Response | null {
+  const method = request.method.toUpperCase();
+  if (!MUTATING_METHODS.has(method)) return null;
+
+  let expectedOrigin: string;
+  try {
+    expectedOrigin = new URL(request.url).origin;
+  } catch {
+    return errorResponse(400, 'INVALID_REQUEST_URL', 'URL permintaan tidak valid.');
+  }
+
+  const secFetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    return errorResponse(
+      403,
+      'CSRF_ORIGIN_MISMATCH',
+      'Permintaan lintas-origin ditolak oleh proteksi CSRF.'
+    );
+  }
+
+  const originHeader = request.headers.get('origin');
+  if (originHeader !== null) {
+    const trimmed = originHeader.trim();
+    if (!trimmed || trimmed.toLowerCase() === 'null') {
+      return errorResponse(
+        403,
+        'CSRF_ORIGIN_MISMATCH',
+        'Permintaan lintas-origin ditolak oleh proteksi CSRF.'
+      );
+    }
+    try {
+      if (new URL(trimmed).origin !== expectedOrigin) {
+        return errorResponse(
+          403,
+          'CSRF_ORIGIN_MISMATCH',
+          'Permintaan lintas-origin ditolak oleh proteksi CSRF.'
+        );
+      }
+    } catch {
+      return errorResponse(
+        403,
+        'CSRF_ORIGIN_MISMATCH',
+        'Permintaan lintas-origin ditolak oleh proteksi CSRF.'
+      );
+    }
+    return null;
+  }
+
+  const refererHeader = request.headers.get('referer');
+  if (refererHeader !== null) {
+    const trimmed = refererHeader.trim();
+    if (!trimmed) {
+      return errorResponse(
+        403,
+        'CSRF_ORIGIN_MISMATCH',
+        'Permintaan lintas-origin ditolak oleh proteksi CSRF.'
+      );
+    }
+    try {
+      if (new URL(trimmed).origin !== expectedOrigin) {
+        return errorResponse(
+          403,
+          'CSRF_ORIGIN_MISMATCH',
+          'Permintaan lintas-origin ditolak oleh proteksi CSRF.'
+        );
+      }
+    } catch {
+      return errorResponse(
+        403,
+        'CSRF_ORIGIN_MISMATCH',
+        'Permintaan lintas-origin ditolak oleh proteksi CSRF.'
+      );
+    }
+  }
+
+  return null;
+}
+
 export async function readJsonBody<T>(
   request: Request,
   maxBytes = 64 * 1024
