@@ -500,7 +500,7 @@ export default function InboxPage() {
               </span>
             </div>
 
-            <div className="overflow-x-auto pb-1 lg-scroll-dark" data-lenis-prevent>
+            <div className="overflow-x-auto pb-1 lg-scroll-dark">
               <div className="grid grid-cols-5 gap-2 min-w-[680px]">
                 {GATE_STEPS.map((step, idx) => {
                   const isCurrent = gateOutcome !== 'idle' && idx === gateStage;
@@ -1407,6 +1407,7 @@ export default function InboxPage() {
                   aria-modal="true"
                   aria-labelledby="lg-stock-drawer-title"
                   data-lenis-prevent
+                  data-lenis-overlay-lock="true"
                   data-drawer-open="true"
                   initial={{ x: '100%' }}
                   animate={{ x: 0 }}
@@ -1444,7 +1445,7 @@ export default function InboxPage() {
                     </button>
                   </div>
 
-                  <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-3 lg-scroll-thin" data-lenis-prevent>
+                  <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-3 lg-scroll-thin" data-lenis-scroll-box="true">
                     {!isOwner ? (
                       <div className="p-3 rounded bg-tier-2-container text-on-tier-2-container font-body text-body-sm flex items-center gap-2">
                         <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />

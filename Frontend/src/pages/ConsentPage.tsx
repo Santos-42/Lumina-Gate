@@ -236,7 +236,7 @@ export default function ConsentPage() {
           </div>
 
           <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
-            <div className="overflow-x-auto lg-scroll-thin" data-lenis-prevent>
+            <div className="overflow-x-auto lg-scroll-thin">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] uppercase tracking-[0.06em] font-label text-slate-500">
                   <tr>

@@ -205,10 +205,17 @@ export function QuickGoPalette() {
   }, [query]);
 
   useEffect(() => {
+    setOpen(false);
+    setQuery('');
+    window.dispatchEvent(new CustomEvent('lumina:lenis-resume'));
+  }, [pathname]);
+
+  useEffect(() => {
     if (open) {
       window.requestAnimationFrame(() => searchRef.current?.focus());
     } else {
       setQuery('');
+      window.dispatchEvent(new CustomEvent('lumina:lenis-resume'));
     }
   }, [open]);
 
@@ -311,6 +318,7 @@ export function QuickGoPalette() {
           aria-label="Navigasi Cepat Lumina Gate"
           data-quick-go="true"
           data-lenis-prevent
+          data-lenis-overlay-lock="true"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -367,7 +375,7 @@ export function QuickGoPalette() {
             </div>
 
             {/* Daftar Aksi & Rute dengan Thin Dark Scrollbar */}
-            <div className="p-3.5 pb-5 overflow-y-auto flex flex-col gap-4 lg-scroll-dark" data-lenis-prevent>
+            <div className="p-3.5 pb-5 overflow-y-auto flex flex-col gap-4 lg-scroll-dark" data-lenis-scroll-box="true">
               {filteredActions.length === 0 ? (
                 <div className="py-10 text-center flex flex-col items-center gap-1.5">
                   <p className="font-label text-label-md text-slate-200">Tidak ada perintah yang cocok</p>

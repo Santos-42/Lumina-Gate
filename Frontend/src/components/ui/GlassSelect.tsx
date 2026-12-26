@@ -43,8 +43,16 @@ export function GlassSelect({
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : null;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      window.dispatchEvent(new CustomEvent('lumina:lenis-resume'));
+      return;
+    }
     function handleOutsideClick(e: MouseEvent) {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function handleOutsideWheel(e: WheelEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
@@ -57,9 +65,11 @@ export function GlassSelect({
       }
     }
     document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('wheel', handleOutsideWheel, { passive: true });
     document.addEventListener('keydown', handleEscape, true);
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('wheel', handleOutsideWheel);
       document.removeEventListener('keydown', handleEscape, true);
     };
   }, [open]);
@@ -145,12 +155,12 @@ export function GlassSelect({
             id={listId}
             role="listbox"
             aria-label={ariaLabel}
-            data-lenis-prevent
+            data-lenis-overlay-lock="true"
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.985 }}
             transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
-            className={`absolute z-50 mt-1.5 min-w-[210px] w-full max-h-64 overflow-y-auto lg-scroll-thin rounded-2xl border border-slate-200/85 bg-white/95 backdrop-blur-2xl p-1.5 shadow-[0_20px_48px_-16px_rgba(15,23,42,0.22)] ${
+            className={`absolute z-50 mt-1.5 min-w-[210px] w-full max-h-64 overflow-y-auto overscroll-contain lg-scroll-thin rounded-2xl border border-slate-200/85 bg-white/95 backdrop-blur-2xl p-1.5 shadow-[0_20px_48px_-16px_rgba(15,23,42,0.22)] ${
               align === 'right' ? 'right-0' : 'left-0'
             }`}
           >

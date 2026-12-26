@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Check,
   Copy,
@@ -20,6 +20,7 @@ import { LedgerSkeleton } from '@/components/ui/Skeletons';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { api, type LedgerListResponse } from '@/lib/api';
+import { EASE_EDITORIAL, SPRING_NAV } from '@/lib/motion';
 
 const ATTR_OPTIONS: GlassSelectOption[] = [
   { value: 'all', label: 'Semua Atribusi' },
@@ -39,6 +40,70 @@ const EVENT_OPTIONS: GlassSelectOption[] = [
   { value: 'kill_switch', label: 'Kill Switch Aktif', hint: 'Pembekuan darurat Owner' },
   { value: 'user_registered', label: 'Pendaftaran Akun', hint: 'Akun ruang kerja baru' },
   { value: 'oauth_login', label: 'Login SSO Eksternal', hint: 'Autentikasi pihak ketiga' },
+];
+
+const ACTION_TITLE_MAP: Record<string, string> = {
+  STOCK_SIMULATION_UPDATED: 'Pembaruan Stok Simulasi',
+  INTENT_ACTIVATED: 'Aktivasi Aturan Kebijakan',
+  POLICY_ACTIVATED: 'Aktivasi Aturan Kebijakan',
+  POLICY_UPDATED: 'Pembaruan Kebijakan',
+  CONSENT_REVOKED: 'Pencabutan Izin (Opt-Out)',
+  CONSENT_RENEWED: 'Pembaruan Izin Tertulis',
+  CUSTOMER_REDACTED: 'Redaksi Data Pelanggan',
+  TIER3_EXPIRED: 'Kedaluwarsa Tier 3 (Aman)',
+  AGENT_DRAFT_BLOCKED: 'Draf Agen Diblokir Gerbang',
+  AGENT_DRAFT_BLOCK: 'Draf Agen Diblokir Gerbang',
+  AGENT_DRAFT_TIER1: 'Draf Agen Lolos Tier 1',
+  AGENT_DRAFT_TIER2: 'Draf Agen Masuk Tinjauan Tier 2',
+  AGENT_DRAFT_TIER3: 'Draf Agen Eskalasi Tier 3',
+  PRE_ACTION_BLOCKED: 'Diblokir Gerbang Pra-Aksi',
+  TASK_ESCALATED_TIER3: 'Eskalasi ke Otorisasi Owner',
+  FORBIDDEN_RBAC: 'Akses RBAC Ditolak',
+  REVIEW_CARD_OPENED: 'Kartu Tinjauan Dibuka',
+  EDIT_QTY_BLOCKED: 'Ubah Kuantitas Diblokir',
+  EDIT_QTY: 'Penyesuaian Kuantitas',
+  USER_REGISTERED: 'Pendaftaran Akun Ruang Kerja',
+  OAUTH_SIGNED_IN: 'Masuk via SSO Eksternal',
+  AUTO_PAUSE_ACKNOWLEDGED: 'Pengakuan Auto-Pause Owner',
+  KILL_SWITCH_ACTIVATED: 'Aktivasi Kill Switch Darurat',
+  KILL_SWITCH_DEACTIVATED: 'Pemulihan dari Kill Switch',
+  LLM_FAILED: 'Fallback Parser Deterministik',
+};
+
+function formatLedgerAction(rawAction: string): { title: string; tag?: string } {
+  const trimmed = rawAction.trim();
+  const match = trimmed.match(/^([A-Z0-9_]+)(?:\s*\(([^)]+)\))?(?:\s*-\s*(.+))?$/);
+  const code = match?.[1];
+  if (code && code.includes('_')) {
+    const parenTag = match?.[2]?.trim();
+    const suffix = match?.[3]?.trim();
+    const mapped =
+      ACTION_TITLE_MAP[code] ??
+      code
+        .toLowerCase()
+        .split('_')
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ');
+    return {
+      title: suffix ? `${mapped}: ${suffix}` : mapped,
+      tag: parenTag || undefined,
+    };
+  }
+  return { title: trimmed };
+}
+
+function parseRiskScore(raw: unknown): number | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : null;
+}
+
+type DetailTabId = 'summary' | 'payload' | 'crypto';
+
+const DETAIL_TABS: Array<{ id: DetailTabId; label: string }> = [
+  { id: 'summary', label: 'Ringkasan' },
+  { id: 'payload', label: 'Payload' },
+  { id: 'crypto', label: 'Kriptografi' },
 ];
 
 function verdictBadgeClass(tone: LedgerEntry['verdictTone']): string {
@@ -70,6 +135,7 @@ export default function LedgerPage() {
   const [toDate, setToDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRowNo, setSelectedRowNo] = useState<number | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailTabId>('summary');
   const [verifying, setVerifying] = useState(false);
   const [exporting, setExporting] = useState<'none' | 'json' | 'csv'>('none');
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -373,10 +439,10 @@ export default function LedgerPage() {
         </div>
       </div>
 
-      {/* Layout 2 Kolom Lapang: Tabel + Sticky Dark Detail */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
+      {/* Layout 2 Kolom Lapang: Tabel + Sticky Dark Detail (Tanpa Kunci Scroll Lenis) */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_390px] gap-5 items-start">
         <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden min-w-0 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
-          <div className="overflow-x-auto lg-scroll-thin" data-lenis-prevent>
+          <div className="overflow-x-auto lg-scroll-thin">
             <table className="w-full text-left border-collapse">
               <thead className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] uppercase tracking-[0.06em] font-label text-slate-500">
                 <tr>
@@ -399,14 +465,16 @@ export default function LedgerPage() {
                 ) : (
                   visibleEntries.map((row) => {
                     const active = selectedRow?.rowNo === row.rowNo;
+                    const formatted = formatLedgerAction(row.action);
+                    const riskScore = parseRiskScore(row.meta.risk_total);
                     return (
                       <tr
                         key={row.rowNo}
                         onClick={() => setSelectedRowNo(row.rowNo)}
-                        className={`cursor-pointer transition-all duration-150 ${
+                        className={`cursor-pointer border-l-2 transition-colors duration-150 ${
                           active
-                            ? 'bg-cobalt-bright/[0.06] shadow-[inset_3px_0_0_#1D4ED8]'
-                            : 'hover:bg-slate-50 hover:shadow-[inset_2px_0_0_rgba(29,78,216,0.28)]'
+                            ? 'border-l-sky-500 bg-sky-50/55'
+                            : 'border-l-transparent hover:bg-slate-50/90'
                         }`}
                       >
                         <td className="px-3.5 py-3 font-mono text-[12px] whitespace-nowrap tabular-nums text-slate-600">
@@ -415,13 +483,18 @@ export default function LedgerPage() {
                         <td className="px-3.5 py-3 whitespace-nowrap text-slate-900 font-medium">
                           {row.attribution}
                         </td>
-                        <td className="px-3.5 py-3 font-label text-label-md text-slate-900 min-w-[190px]">
+                        <td className="px-3.5 py-3 font-label text-label-md text-slate-900 min-w-[210px]">
                           <button
                             type="button"
                             onClick={() => setSelectedRowNo(row.rowNo)}
-                            className="text-left hover:text-primary transition-colors"
+                            className="text-left hover:text-primary transition-colors inline-flex flex-wrap items-center gap-1.5"
                           >
-                            {row.action}
+                            <span>{formatted.title}</span>
+                            {formatted.tag ? (
+                              <span className="font-mono text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-slate-600">
+                                {formatted.tag}
+                              </span>
+                            ) : null}
                           </button>
                         </td>
                         <td className="px-3.5 py-3 font-mono text-[12px] text-slate-600 whitespace-nowrap">
@@ -436,9 +509,9 @@ export default function LedgerPage() {
                             >
                               {row.verdict}
                             </span>
-                            {row.decision || row.meta.risk_total !== undefined ? (
+                            {riskScore !== null ? (
                               <span className="font-mono text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
-                                {row.decision ?? '-'} · skor {String(row.meta.risk_total ?? '-')}
+                                skor {riskScore}/100
                               </span>
                             ) : null}
                           </div>
@@ -460,11 +533,8 @@ export default function LedgerPage() {
           </div>
         </div>
 
-        {/* Sticky Dark Detail Baris (#0B0E14) */}
-        <aside
-          data-lenis-prevent
-          className="xl:sticky xl:top-24 rounded-2xl bg-[#0B0E14] border border-white/[0.08] text-on-obsidian p-5 sm:p-6 flex flex-col gap-4 min-w-0 shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)] xl:max-h-[calc(100vh-7.5rem)] xl:overflow-y-auto lg-scroll-dark"
-        >
+        {/* Sticky Dark Detail Baris (#0B0E14) dengan 3 Tab Ringkas */}
+        <aside className="xl:sticky xl:top-24 rounded-2xl bg-[#0B0E14] border border-white/[0.08] text-on-obsidian p-5 sm:p-6 flex flex-col gap-4 min-w-0 shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)]">
           {selectedRow ? (
             <>
               <div className="flex items-start justify-between gap-2 pb-3 border-b border-white/[0.08]">
@@ -473,7 +543,7 @@ export default function LedgerPage() {
                     Detail Baris #{selectedRow.rowNo}
                   </span>
                   <h2 className="font-title text-title-lg text-white mt-1 leading-snug">
-                    {selectedRow.detailTitle}
+                    {formatLedgerAction(selectedRow.action).title}
                   </h2>
                 </div>
                 <span className="font-mono text-[11px] px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-300 shrink-0 tabular-nums">
@@ -481,108 +551,228 @@ export default function LedgerPage() {
                 </span>
               </div>
 
-              <div className="flex flex-col gap-2">
-                <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
-                  Diff Kolaborasi (Draf vs Keputusan)
-                </span>
-                <div className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[12px] flex flex-col gap-1.5 break-words">
-                  <p className="text-error-container">- {selectedRow.diff.removed}</p>
-                  <p className="text-secondary-container">+ {selectedRow.diff.added}</p>
-                </div>
+              {/* Tab Switcher 3-Bagian dengan layoutId */}
+              <div
+                role="tablist"
+                aria-label="Bagian detail baris ledger"
+                className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]"
+              >
+                {DETAIL_TABS.map((tab) => {
+                  const isActive = detailTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setDetailTab(tab.id)}
+                      className={`relative py-1.5 px-2 rounded-lg font-label text-xs transition-colors duration-150 ${
+                        isActive ? 'text-white font-semibold' : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {isActive ? (
+                        <motion.span
+                          layoutId="ledgerDetailTab"
+                          transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV}
+                          className="absolute inset-0 rounded-lg bg-white/[0.12] border border-white/[0.14]"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <span className="relative z-10">{tab.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              {selectedRow.reason ? (
-                <div className="flex flex-col gap-1.5">
-                  <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
-                    Alasan Routing
-                  </span>
-                  <p className="font-body text-body-sm text-slate-200 leading-relaxed">
-                    {selectedRow.reason}
-                  </p>
-                </div>
-              ) : null}
-
-              {selectedRow.payloadMaskedJson ? (
-                <div className="flex flex-col gap-1.5">
-                  <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
-                    Payload Termask
-                  </span>
-                  <pre
-                    data-lenis-prevent
-                    className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[11.5px] text-slate-200 overflow-x-auto max-h-40 leading-relaxed"
+              {/* Konten Tab Aktif */}
+              <AnimatePresence mode="wait" initial={false}>
+                {detailTab === 'summary' ? (
+                  <motion.div
+                    key="tab-summary"
+                    role="tabpanel"
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
+                    className="flex flex-col gap-3.5"
                   >
-                    {selectedRow.payloadMaskedJson}
-                  </pre>
-                </div>
-              ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-label text-[11px] ${verdictBadgeClass(
+                          selectedRow.verdictTone
+                        )}`}
+                      >
+                        {selectedRow.verdict}
+                      </span>
+                      <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-slate-300 truncate max-w-full">
+                        {selectedRow.action}
+                      </span>
+                    </div>
 
-              <div className="flex flex-col gap-1.5">
-                <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
-                  Metadata Reproduksi
+                    <div className="flex flex-col gap-1.5">
+                      <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
+                        Diff Kolaborasi (Draf vs Keputusan)
+                      </span>
+                      <div className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[12px] flex flex-col gap-1.5 break-words">
+                        <p className="text-error-container">- {selectedRow.diff.removed}</p>
+                        <p className="text-secondary-container">+ {selectedRow.diff.added}</p>
+                      </div>
+                    </div>
+
+                    {selectedRow.reason ? (
+                      <div className="flex flex-col gap-1.5">
+                        <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
+                          Alasan Routing
+                        </span>
+                        <p className="font-body text-body-sm text-slate-200 leading-relaxed">
+                          {selectedRow.reason}
+                        </p>
+                      </div>
+                    ) : null}
+                  </motion.div>
+                ) : detailTab === 'payload' ? (
+                  <motion.div
+                    key="tab-payload"
+                    role="tabpanel"
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
+                    className="flex flex-col gap-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                        <span className="px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-slate-300">
+                          Model: {selectedRow.modelId ?? String(selectedRow.meta.model ?? '-')}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-slate-300">
+                          Prompt: {selectedRow.promptVersion ?? String(selectedRow.meta.prompt_version ?? '-')}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleCopyHash(
+                            'json',
+                            JSON.stringify(
+                              {
+                                action: selectedRow.action,
+                                payloadMasked: selectedRow.payloadMaskedJson ?? null,
+                                meta: selectedRow.meta,
+                              },
+                              null,
+                              2
+                            )
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] text-slate-200 font-mono text-[11px] transition-colors shrink-0"
+                      >
+                        {copiedField === 'json' ? (
+                          <Check className="w-3.5 h-3.5 text-secondary-container" strokeWidth={1.75} aria-hidden="true" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        )}
+                        <span>{copiedField === 'json' ? 'Tersalin' : 'Salin JSON'}</span>
+                      </button>
+                    </div>
+
+                    {selectedRow.payloadMaskedJson ? (
+                      <div className="flex flex-col gap-1.5">
+                        <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
+                          Payload Termask (0 PII)
+                        </span>
+                        <pre
+                          data-lenis-scroll-box="true"
+                          className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[11.5px] text-slate-200 overflow-auto max-h-36 lg-scroll-dark leading-relaxed"
+                        >
+                          {selectedRow.payloadMaskedJson}
+                        </pre>
+                      </div>
+                    ) : null}
+
+                    <div className="flex flex-col gap-1.5">
+                      <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
+                        Metadata Reproduksi
+                      </span>
+                      <pre
+                        data-lenis-scroll-box="true"
+                        className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[11.5px] text-slate-200 overflow-auto max-h-48 lg-scroll-dark leading-relaxed"
+                      >
+                        {JSON.stringify(selectedRow.meta, null, 2)}
+                      </pre>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="tab-crypto"
+                    role="tabpanel"
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
+                    className="flex flex-col gap-2.5 font-mono text-[12px]"
+                  >
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+                      <span className="text-slate-400 shrink-0">prev_hash</span>
+                      <span className="text-slate-200 truncate">{shortHash(selectedRow.prevHash)}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+                      <span className="text-slate-400 shrink-0">entry_hash</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-secondary-container truncate">{shortHash(selectedRow.entryHash)}</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyHash('sha256', selectedRow.entryHash)}
+                          aria-label="Salin hash SHA-256"
+                          className="p-1 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors shrink-0"
+                        >
+                          {copiedField === 'sha256' ? (
+                            <Check className="w-3.5 h-3.5 text-secondary-container" strokeWidth={1.75} aria-hidden="true" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+                      <span className="text-slate-400 shrink-0">hmac_sig</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-slate-200 truncate">{shortHash(selectedRow.hmacSignature)}</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyHash('hmac', selectedRow.hmacSignature)}
+                          aria-label="Salin tanda tangan HMAC"
+                          className="p-1 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors shrink-0"
+                        >
+                          {copiedField === 'hmac' ? (
+                            <Check className="w-3.5 h-3.5 text-secondary-container" strokeWidth={1.75} aria-hidden="true" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-slate-400 font-body mt-1">
+                      Verifikasi terakhir: {data.lastChainVerifiedAt}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Penanda Ringkas Status Kriptografi (selalu terlihat di semua tab) */}
+              <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2 font-mono text-[11px]">
+                <span className="inline-flex items-center gap-1.5 text-secondary-container">
+                  {data.chainTampered ? (
+                    <ShieldAlert className="w-3.5 h-3.5 text-tier-3" strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck className="w-3.5 h-3.5 text-secondary-container" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>{data.chainTampered ? 'SHA-256 + HMAC Bermasalah' : 'SHA-256 + HMAC Utuh'}</span>
                 </span>
-                <p className="font-mono text-[11px] text-slate-300">
-                  Model: {selectedRow.modelId ?? String(selectedRow.meta.model ?? '-')} · Prompt:{' '}
-                  {selectedRow.promptVersion ?? String(selectedRow.meta.prompt_version ?? '-')}
-                </p>
-                <pre
-                  data-lenis-prevent
-                  className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[11.5px] text-slate-200 overflow-x-auto max-h-48 leading-relaxed"
-                >
-                  {JSON.stringify(selectedRow.meta, null, 2)}
-                </pre>
-              </div>
-
-              <div className="flex flex-col gap-2 pt-3 border-t border-white/[0.08] font-mono text-[12px]">
-                <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
-                  Rantai Kriptografis Server
-                </span>
-
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                  <span className="text-slate-400 shrink-0">prev</span>
-                  <span className="text-slate-200 truncate">{shortHash(selectedRow.prevHash)}</span>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                  <span className="text-slate-400 shrink-0">sha256</span>
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-secondary-container truncate">{shortHash(selectedRow.entryHash)}</span>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyHash('sha256', selectedRow.entryHash)}
-                      aria-label="Salin hash SHA-256"
-                      className="p-1 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors shrink-0"
-                    >
-                      {copiedField === 'sha256' ? (
-                        <Check className="w-3.5 h-3.5 text-secondary-container" aria-hidden="true" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                  <span className="text-slate-400 shrink-0">hmac</span>
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-slate-200 truncate">{shortHash(selectedRow.hmacSignature)}</span>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyHash('hmac', selectedRow.hmacSignature)}
-                      aria-label="Salin tanda tangan HMAC"
-                      className="p-1 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors shrink-0"
-                    >
-                      {copiedField === 'hmac' ? (
-                        <Check className="w-3.5 h-3.5 text-secondary-container" aria-hidden="true" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-slate-400 font-body mt-1">
-                  Verifikasi terakhir: {data.lastChainVerifiedAt}
-                </p>
+                <span className="text-slate-400 truncate">{shortHash(selectedRow.entryHash)}</span>
               </div>
             </>
           ) : (

@@ -12,8 +12,42 @@ export function useLenisScroll(enabled = true): void {
       lerp: 0.085,
       wheelMultiplier: 0.95,
       smoothWheel: true,
-      prevent: (node) => Boolean(node.closest('[data-lenis-prevent]')),
+      autoResize: true,
+      prevent: (node) => node.hasAttribute('data-lenis-overlay-lock'),
+      virtualScroll: ({ deltaX, deltaY, event }) => {
+        const target = event.target instanceof HTMLElement ? event.target : null;
+        if (!target) return true;
+
+        if (target.closest('[data-lenis-overlay-lock="true"]')) {
+          return false;
+        }
+
+        const scrollBox = target.closest('[data-lenis-scroll-box="true"]') as HTMLElement | null;
+        if (scrollBox && Math.abs(deltaY) > Math.abs(deltaX)) {
+          const hasVerticalOverflow = scrollBox.scrollHeight > scrollBox.clientHeight + 2;
+          if (hasVerticalOverflow) {
+            const atTop = deltaY < 0 && scrollBox.scrollTop <= 0;
+            const atBottom =
+              deltaY > 0 &&
+              scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 1;
+            if (!atTop && !atBottom) {
+              return false;
+            }
+          }
+        }
+
+        return true;
+      },
     });
+
+    function handleResume() {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      lenis.start();
+      lenis.resize();
+    }
+
+    window.addEventListener('lumina:lenis-resume', handleResume);
 
     let rafId = 0;
     function raf(time: number): void {
@@ -23,6 +57,7 @@ export function useLenisScroll(enabled = true): void {
     rafId = window.requestAnimationFrame(raf);
 
     return () => {
+      window.removeEventListener('lumina:lenis-resume', handleResume);
       window.cancelAnimationFrame(rafId);
       lenis.destroy();
     };

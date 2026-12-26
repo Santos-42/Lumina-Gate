@@ -646,7 +646,7 @@ export default function IntentStudioPage() {
             </div>
 
             <div
-              data-lenis-prevent
+              data-lenis-scroll-box="true"
               className="p-4 overflow-x-auto max-h-[340px] overflow-y-auto lg-scroll-dark font-mono text-[12px] leading-relaxed"
             >
               {draftJsonLines.map((line, idx) => {

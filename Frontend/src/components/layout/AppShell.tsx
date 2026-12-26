@@ -78,6 +78,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
   const [farScrolled, setFarScrolled] = useState(false);
   const [navHovered, setNavHovered] = useState(false);
   const [navFocused, setNavFocused] = useState(false);
+  const [inTopZone, setInTopZone] = useState(false);
+  const [pageControlFocused, setPageControlFocused] = useState(false);
   const [navCompact, setNavCompact] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [controlOpen, setControlOpen] = useState(false);
@@ -93,6 +95,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
   const controlBtnRef = useRef<HTMLButtonElement | null>(null);
   const controlPopoverRef = useRef<HTMLDivElement | null>(null);
   const idleTimerRef = useRef<number | null>(null);
+  const topZoneRef = useRef(false);
 
   const measureControlButton = useCallback((el?: HTMLButtonElement | null) => {
     const target = el ?? controlBtnRef.current;
@@ -131,11 +134,53 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
   }, []);
 
   useEffect(() => {
+    function handlePointerMove(e: MouseEvent) {
+      const nearTop = e.clientY < 108;
+      if (nearTop !== topZoneRef.current) {
+        topZoneRef.current = nearTop;
+        setInTopZone(nearTop);
+        if (nearTop) {
+          setNavCompact(false);
+        }
+      }
+    }
+    function isInteractiveFilterOrInput(el: Element | null): boolean {
+      if (!(el instanceof HTMLElement)) return false;
+      const tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
+        return true;
+      }
+      if (el.getAttribute('aria-expanded') === 'true' || el.getAttribute('role') === 'listbox') {
+        return true;
+      }
+      return false;
+    }
+    function handleFocusChange() {
+      setPageControlFocused(isInteractiveFilterOrInput(document.activeElement));
+    }
+    window.addEventListener('mousemove', handlePointerMove, { passive: true });
+    document.addEventListener('focusin', handleFocusChange);
+    document.addEventListener('focusout', handleFocusChange);
+    return () => {
+      window.removeEventListener('mousemove', handlePointerMove);
+      document.removeEventListener('focusin', handleFocusChange);
+      document.removeEventListener('focusout', handleFocusChange);
+    };
+  }, []);
+
+  useEffect(() => {
     setMobileMenuOpen(false);
     setControlOpen(false);
     setNavCompact(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
+    window.dispatchEvent(new CustomEvent('lumina:lenis-resume'));
   }, [pathname]);
+
+  useEffect(() => {
+    if (!controlOpen && !mobileMenuOpen && modalMode === 'none') {
+      window.dispatchEvent(new CustomEvent('lumina:lenis-resume'));
+    }
+  }, [controlOpen, mobileMenuOpen, modalMode]);
 
   useEffect(() => {
     if (idleTimerRef.current !== null) {
@@ -143,17 +188,30 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
       idleTimerRef.current = null;
     }
 
+    const hasBlockingOverlay = () =>
+      Boolean(
+        document.querySelector('[data-quick-go="true"], [role="dialog"], [role="listbox"]')
+      );
+
     const keepExpanded =
-      navHovered || navFocused || controlOpen || mobileMenuOpen || modalMode !== 'none';
+      navHovered ||
+      navFocused ||
+      inTopZone ||
+      pageControlFocused ||
+      controlOpen ||
+      mobileMenuOpen ||
+      modalMode !== 'none';
 
     if (keepExpanded) {
       setNavCompact(false);
       return;
     }
 
-    const delayMs = farScrolled ? 2800 : 4500;
+    const delayMs = farScrolled ? 3500 : 6000;
     idleTimerRef.current = window.setTimeout(() => {
-      setNavCompact(true);
+      if (!topZoneRef.current && !hasBlockingOverlay()) {
+        setNavCompact(true);
+      }
     }, delayMs);
 
     return () => {
@@ -162,7 +220,17 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
         idleTimerRef.current = null;
       }
     };
-  }, [navHovered, navFocused, controlOpen, mobileMenuOpen, modalMode, farScrolled, pathname]);
+  }, [
+    navHovered,
+    navFocused,
+    inTopZone,
+    pageControlFocused,
+    controlOpen,
+    mobileMenuOpen,
+    modalMode,
+    farScrolled,
+    pathname,
+  ]);
 
   useEffect(() => {
     if (!controlOpen) return;
@@ -300,7 +368,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
   }
 
   const glassSurfaceClass =
-    'bg-white/[0.84] backdrop-blur-2xl backdrop-saturate-150 border border-white/80 ring-1 ring-slate-900/[0.08] shadow-[0_12px_36px_-10px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)]';
+    'bg-white/[0.86] backdrop-blur-2xl backdrop-saturate-150 border border-white/85 ring-1 ring-slate-900/[0.08] shadow-[0_14px_38px_-12px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)]';
 
   const controlPopoverPortal =
     typeof document !== 'undefined'
@@ -313,6 +381,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 aria-label="Control Center Ruang Kerja"
                 data-control-popover="true"
                 data-lenis-prevent
+                data-lenis-overlay-lock="true"
                 style={{ top: popoverPos.top, right: popoverPos.right }}
                 initial={
                   prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }
@@ -473,10 +542,17 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
       <div className="min-h-screen bg-[#F7F8FA] text-on-surface flex flex-col">
         {/* Fixed Floating Glass Top Navbar (Zero CLS saat morphing idle-compact <-> expanded) */}
         <header className="fixed top-3 inset-x-0 z-40 px-4 sm:px-6 pointer-events-none">
-          {/* Desktop Floating Glass Capsule dengan Idle-Compact */}
+          {/* Desktop Single-Shell Fluid Morph Glass Capsule (Zero blink / zero unmount) */}
           <div className="hidden lg:flex justify-center">
-            <div
+            <motion.nav
+              aria-label="Menu Utama Ruang Kerja"
               data-nav-mode={navCompact ? 'compact' : 'expanded'}
+              layout
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.01 }
+                  : { layout: { type: 'spring', stiffness: 320, damping: 34, mass: 0.9 } }
+              }
               onMouseEnter={() => {
                 setNavHovered(true);
                 setNavCompact(false);
@@ -491,7 +567,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   setNavFocused(false);
                 }
               }}
-              className={`pointer-events-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${glassSurfaceClass} ${
+              className={`pointer-events-auto flex items-center justify-between gap-2.5 ${glassSurfaceClass} ${
                 navCompact
                   ? 'w-fit rounded-full px-3 py-1.5'
                   : scrolled
@@ -499,130 +575,79 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     : 'w-full max-w-[1360px] rounded-2xl px-4 py-2'
               }`}
             >
-              <AnimatePresence mode="wait" initial={false}>
-                {navCompact ? (
-                  <motion.div
-                    key="compact-nav"
-                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0.05 }
-                        : { duration: 0.18, ease: EASE_EDITORIAL }
-                    }
-                    className="flex items-center gap-2.5"
+              {/* Zona Kiri: Brand permanen + Pill Nama Toko */}
+              <motion.div
+                layout="position"
+                className="flex items-center gap-2.5 min-w-0 shrink-0"
+              >
+                <Link
+                  to="/"
+                  className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
+                >
+                  <LuminaGateWordmark variant="light" size="sm" />
+                </Link>
+                {!navCompact ? (
+                  <span
+                    title={storeName}
+                    className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/[0.04] border border-slate-900/[0.06] font-label text-[11px] text-slate-600 max-w-[185px]"
                   >
-                    <Link
-                      to="/"
-                      className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
-                    >
-                      <LuminaGateWordmark variant="light" size="sm" />
-                    </Link>
+                    <Store
+                      className="w-3 h-3 shrink-0 text-primary"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{storeName}</span>
+                  </span>
+                ) : (
+                  <span className="h-4 w-px bg-slate-900/10" aria-hidden="true" />
+                )}
+              </motion.div>
 
-                    <span className="h-4 w-px bg-slate-900/10" aria-hidden="true" />
-
-                    <button
+              {/* Zona Tengah: Morph kontinu antara 5 Tab dan Pill Aktif Ringkas (tanpa mode=wait) */}
+              <motion.div
+                layout="position"
+                className="relative flex items-center justify-center overflow-hidden"
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {navCompact ? (
+                    <motion.button
+                      key="compact-active-pill"
                       type="button"
                       onClick={() => setNavCompact(false)}
                       title="Klik atau arahkan kursor untuk menampilkan semua menu"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/[0.045] border border-slate-900/[0.06] font-label text-label-sm text-slate-900 hover:bg-slate-900/[0.08] transition-colors"
+                      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0.01 }
+                          : { duration: 0.2, ease: EASE_EDITORIAL }
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/[0.045] border border-slate-900/[0.06] font-label text-label-sm text-slate-900 hover:bg-slate-900/[0.08] transition-colors whitespace-nowrap"
                     >
                       <ActiveNavIcon
                         className="w-3.5 h-3.5 text-cobalt-bright shrink-0"
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                      <span className="whitespace-nowrap">{activeNav.label}</span>
+                      <span>{activeNav.label}</span>
                       {pendingCount > 0 ? (
                         <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-tier-3 text-white font-mono text-[10px] tabular-nums">
                           {pendingCount}
                         </span>
                       ) : null}
-                    </button>
-
-                    <span className="h-4 w-px bg-slate-900/10" aria-hidden="true" />
-
-                    <span
-                      className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-700 tabular-nums"
-                      title={
-                        isFrozen
-                          ? 'Eksekusi agen dibekukan'
-                          : `DB OK · ${summary?.gateLatencyP50 ?? 14} ms`
+                    </motion.button>
+                  ) : (
+                    <motion.div
+                      key="expanded-tabs"
+                      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0.01 }
+                          : { duration: 0.2, ease: EASE_EDITORIAL }
                       }
-                    >
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          isFrozen || health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>{isFrozen ? (killSwitchActive ? 'KS' : 'AP') : 'DB'}</span>
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={openQuickPalette}
-                      aria-label="Buka navigasi cepat (Command K)"
-                      title="Navigasi Cepat (⌘K)"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-150"
-                    >
-                      <Search className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-                      <kbd className="font-mono text-[10px] text-slate-700 leading-none">⌘K</kbd>
-                    </button>
-
-                    <button
-                      type="button"
-                      ref={controlBtnRef}
-                      aria-expanded={controlOpen}
-                      aria-haspopup="menu"
-                      aria-label="Buka Control Center dan akun"
-                      onClick={(e) => toggleControlPopover(e.currentTarget)}
-                      className="w-7 h-7 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold text-white shadow-sm hover:opacity-95 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
-                      style={{
-                        backgroundColor: isOwner ? '#1D4ED8' : '#0284C7',
-                      }}
-                    >
-                      {initials}
-                    </button>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="expanded-nav"
-                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.99 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.99 }}
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0.05 }
-                        : { duration: 0.18, ease: EASE_EDITORIAL }
-                    }
-                    className="flex items-center justify-between gap-2.5"
-                  >
-                    {/* Zona Kiri: Brand + Pill Nama Toko */}
-                    <div className="flex items-center gap-2.5 min-w-0 shrink-0">
-                      <Link
-                        to="/"
-                        className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
-                      >
-                        <LuminaGateWordmark variant="light" size="sm" />
-                      </Link>
-                      <span
-                        title={storeName}
-                        className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/[0.04] border border-slate-900/[0.06] font-label text-[11px] text-slate-600 max-w-[185px]"
-                      >
-                        <Store
-                          className="w-3 h-3 shrink-0 text-primary"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{storeName}</span>
-                      </span>
-                    </div>
-
-                    {/* Zona Tengah: Glass Nav Track + Frosted Glass Elevated Pill */}
-                    <nav
-                      aria-label="Menu Utama Ruang Kerja"
                       className="flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.045] backdrop-blur-md border border-slate-900/[0.06]"
                     >
                       {NAV_ITEMS.map((item) => {
@@ -670,90 +695,142 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                           </NavLink>
                         );
                       })}
-                    </nav>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
 
-                    {/* Zona Kanan: Telemetri + Command Palette + Control Center */}
-                    <div className="flex items-center gap-2 shrink-0">
-                      {isFrozen ? (
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-tier-3/40 bg-tier-3-container text-tier-3 font-mono text-[11px] font-semibold tabular-nums"
-                          title="Eksekusi agen sedang dibekukan"
-                        >
-                          <span className="w-2 h-2 rounded-full bg-tier-3" aria-hidden="true" />
-                          <span>{killSwitchActive ? 'KILL SWITCH' : 'AUTO-PAUSE'}</span>
-                        </span>
-                      ) : (
-                        <span
-                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200/80 bg-white/85 font-mono text-[11px] text-slate-700 tabular-nums"
-                          title="Status database dan latensi gerbang p50"
-                        >
-                          <span className="inline-flex items-center gap-1.5">
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
-                              }`}
-                              aria-hidden="true"
-                            />
-                            <span>{health?.db_ok === false ? 'DB OFF' : 'DB OK'}</span>
-                          </span>
-                          <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
-                          <span className="text-primary font-medium">
-                            {summary?.gateLatencyP50 ?? 14} ms
-                          </span>
-                        </span>
-                      )}
+              {/* Zona Kanan: Telemetri + Command Palette + Control Center (permanen terpasang) */}
+              <motion.div
+                layout="position"
+                className="flex items-center gap-2 shrink-0"
+              >
+                {navCompact ? (
+                  <>
+                    <span className="h-4 w-px bg-slate-900/10" aria-hidden="true" />
+                    <span
+                      className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-700 tabular-nums"
+                      title={
+                        isFrozen
+                          ? 'Eksekusi agen dibekukan'
+                          : `DB OK · ${summary?.gateLatencyP50 ?? 14} ms`
+                      }
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          isFrozen || health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{isFrozen ? (killSwitchActive ? 'KS' : 'AP') : 'DB'}</span>
+                    </span>
+                  </>
+                ) : isFrozen ? (
+                  <span
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-tier-3/40 bg-tier-3-container text-tier-3 font-mono text-[11px] font-semibold tabular-nums"
+                    title="Eksekusi agen sedang dibekukan"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-tier-3" aria-hidden="true" />
+                    <span>{killSwitchActive ? 'KILL SWITCH' : 'AUTO-PAUSE'}</span>
+                  </span>
+                ) : (
+                  <span
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200/80 bg-white/85 font-mono text-[11px] text-slate-700 tabular-nums"
+                    title="Status database dan latensi gerbang p50"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{health?.db_ok === false ? 'DB OFF' : 'DB OK'}</span>
+                    </span>
+                    <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
+                    <span className="text-primary font-medium">
+                      {summary?.gateLatencyP50 ?? 14} ms
+                    </span>
+                  </span>
+                )}
 
-                      <motion.button
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                        type="button"
-                        onClick={openQuickPalette}
-                        aria-label="Buka navigasi cepat (Command K)"
-                        title="Navigasi Cepat (⌘K atau Esc)"
-                        className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
-                      >
-                        <Search className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 text-slate-700 leading-none">
-                          ⌘K
-                        </kbd>
-                      </motion.button>
+                <motion.button
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                  type="button"
+                  onClick={openQuickPalette}
+                  aria-label="Buka navigasi cepat (Command K)"
+                  title="Navigasi Cepat (⌘K atau Esc)"
+                  className={
+                    navCompact
+                      ? 'inline-flex items-center gap-1 px-2 py-1 rounded-full border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-150'
+                      : 'min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2'
+                  }
+                >
+                  <Search
+                    className={navCompact ? 'w-3 h-3' : 'w-3.5 h-3.5'}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <kbd
+                    className={
+                      navCompact
+                        ? 'font-mono text-[10px] text-slate-700 leading-none'
+                        : 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 text-slate-700 leading-none'
+                    }
+                  >
+                    ⌘K
+                  </kbd>
+                </motion.button>
 
-                      <motion.button
-                        ref={controlBtnRef}
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                        type="button"
-                        aria-expanded={controlOpen}
-                        aria-haspopup="menu"
-                        aria-label="Buka Control Center dan akun"
-                        onClick={(e) => toggleControlPopover(e.currentTarget)}
-                        className={`min-h-[36px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2 ${
+                <motion.button
+                  ref={controlBtnRef}
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                  type="button"
+                  aria-expanded={controlOpen}
+                  aria-haspopup="menu"
+                  aria-label="Buka Control Center dan akun"
+                  onClick={(e) => toggleControlPopover(e.currentTarget)}
+                  className={
+                    navCompact
+                      ? 'w-7 h-7 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold text-white shadow-sm hover:opacity-95 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2'
+                      : `min-h-[36px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2 ${
                           controlOpen
                             ? 'border-sky-400/60 bg-white shadow-sm'
                             : 'border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300'
+                        }`
+                  }
+                  style={
+                    navCompact
+                      ? { backgroundColor: isOwner ? '#1D4ED8' : '#0284C7' }
+                      : undefined
+                  }
+                >
+                  {navCompact ? (
+                    initials
+                  ) : (
+                    <>
+                      <span
+                        className={`w-6 h-6 rounded-lg inline-flex items-center justify-center font-mono text-[11px] font-semibold ${
+                          isOwner ? 'bg-cobalt-bright text-white' : 'bg-secondary text-white'
                         }`}
                       >
-                        <span
-                          className={`w-6 h-6 rounded-lg inline-flex items-center justify-center font-mono text-[11px] font-semibold ${
-                            isOwner ? 'bg-cobalt-bright text-white' : 'bg-secondary text-white'
-                          }`}
-                        >
-                          {initials}
-                        </span>
-                        <span className="font-label text-label-sm text-slate-900">
-                          {user?.role ?? 'Tamu'}
-                        </span>
-                        <ChevronDown
-                          className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
-                            controlOpen ? 'rotate-180 text-primary' : ''
-                          }`}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                      </motion.button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                        {initials}
+                      </span>
+                      <span className="font-label text-label-sm text-slate-900">
+                        {user?.role ?? 'Tamu'}
+                      </span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
+                          controlOpen ? 'rotate-180 text-primary' : ''
+                        }`}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </>
+                  )}
+                </motion.button>
+              </motion.div>
+            </motion.nav>
           </div>
 
           {/* Mobile Floating Glass Bar (< lg) */}
@@ -817,6 +894,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
               {mobileMenuOpen ? (
                 <motion.div
                   data-lenis-prevent
+                  data-lenis-overlay-lock="true"
                   data-drawer-open="true"
                   initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}

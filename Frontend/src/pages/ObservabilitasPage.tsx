@@ -386,7 +386,7 @@ export default function ObservabilitasPage() {
               </div>
             </div>
           ) : (
-            <div className="overflow-x-auto lg-scroll-thin" data-lenis-prevent>
+            <div className="overflow-x-auto lg-scroll-thin">
               <table className="w-full text-left text-body-sm">
                 <thead className="font-label text-[11px] uppercase tracking-[0.06em] text-slate-500 border-b border-slate-200/80">
                   <tr>
