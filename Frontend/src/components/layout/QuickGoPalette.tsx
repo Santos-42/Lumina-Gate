@@ -318,14 +318,15 @@ export function QuickGoPalette() {
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
-          className="fixed inset-0 z-[65] flex items-start justify-center pt-[8vh] px-4 bg-slate-950/35 backdrop-blur-md"
+          className="fixed inset-0 z-[65] flex items-start justify-center pt-[8vh] px-4 bg-slate-950/50 backdrop-blur-md"
         >
           <motion.div
+            data-quick-go-panel="true"
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -8 }}
             transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-            className="w-full max-w-xl rounded-2xl bg-[#0B0E14]/78 backdrop-blur-2xl backdrop-saturate-150 text-white border border-white/[0.12] ring-1 ring-inset ring-white/[0.06] shadow-[0_32px_80px_-20px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col max-h-[82vh]"
+            className="w-full max-w-xl rounded-2xl bg-[#0B0E14]/[0.91] backdrop-blur-2xl backdrop-saturate-150 text-slate-50 border border-white/[0.14] ring-1 ring-inset ring-white/[0.08] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[82vh]"
           >
             {/* Header & Kotak Pencarian Cepat */}
             <div className="px-4 py-3 border-b border-white/[0.08] flex items-center gap-3 bg-white/[0.02]">
@@ -380,7 +381,7 @@ export function QuickGoPalette() {
                   if (groupItems.length === 0) return null;
                   return (
                     <div key={group} className="flex flex-col gap-1.5">
-                      <span className="uppercase tracking-[0.12em] text-[10px] font-semibold text-slate-400 px-3">
+                      <span className="uppercase tracking-[0.12em] text-[10px] font-semibold text-slate-400/90 px-3">
                         {group}
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -395,8 +396,8 @@ export function QuickGoPalette() {
                               onClick={() => executeAction(item)}
                               className={`text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all duration-150 ease-out ${
                                 isSelected
-                                  ? 'bg-white/[0.08] border border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-white'
-                                  : 'border border-transparent text-slate-200 hover:bg-white/[0.05]'
+                                  ? 'bg-white/[0.10] border border-sky-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] text-white'
+                                  : 'border border-transparent text-slate-200 hover:bg-white/[0.06] hover:text-white'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
@@ -408,7 +409,7 @@ export function QuickGoPalette() {
                                   {item.icon}
                                 </span>
                                 <div className="min-w-0">
-                                  <p className="font-label text-label-sm text-white leading-tight">
+                                  <p className="font-label text-label-sm text-slate-50 leading-tight">
                                     {item.label}
                                   </p>
                                   <p className="font-body text-[11px] text-slate-400 leading-snug mt-0.5">

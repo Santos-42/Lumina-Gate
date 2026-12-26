@@ -262,7 +262,7 @@ export default function LedgerPage() {
       </div>
 
       {/* Bar Filter Terstruktur 1 Baris Desktop */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 mb-5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)]">
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 mb-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
         <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5 flex-1">
             <GlassSelect
@@ -283,41 +283,48 @@ export default function LedgerPage() {
               className="w-full sm:w-52"
             />
 
-            {/* Styled Glass Date Range Pill */}
-            <div className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2.5 py-1 min-h-[38px] rounded-xl border border-slate-200/90 bg-slate-50/80 backdrop-blur-sm">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400 pl-0.5">
-                Tgl
+            {/* Input Tanggal Terpisah: Dari & Sampai */}
+            <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-3 py-2 min-h-[38px] text-xs text-slate-700 hover:border-slate-300 focus-within:border-sky-500/60 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all duration-200">
+              <span className="font-label text-[11px] font-medium text-slate-500 shrink-0">
+                Dari:
               </span>
               <input
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                aria-label="Filter tanggal mulai"
-                className="bg-transparent border-0 p-0 text-slate-800 font-mono text-[12px] focus:ring-0 focus:outline-none w-[118px]"
+                aria-label="Dari tanggal"
+                className="bg-transparent border-0 p-0 text-slate-800 font-mono text-xs focus:ring-0 focus:outline-none w-[122px]"
               />
-              <span className="text-slate-300 font-mono text-[11px]" aria-hidden="true">/</span>
+            </label>
+
+            <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white px-3 py-2 min-h-[38px] text-xs text-slate-700 hover:border-slate-300 focus-within:border-sky-500/60 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all duration-200">
+              <span className="font-label text-[11px] font-medium text-slate-500 shrink-0">
+                Sampai:
+              </span>
               <input
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                aria-label="Filter tanggal akhir"
-                className="bg-transparent border-0 p-0 text-slate-800 font-mono text-[12px] focus:ring-0 focus:outline-none w-[118px]"
+                aria-label="Sampai tanggal"
+                className="bg-transparent border-0 p-0 text-slate-800 font-mono text-xs focus:ring-0 focus:outline-none w-[122px]"
               />
-              {fromDate || toDate ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFromDate('');
-                    setToDate('');
-                  }}
-                  aria-label="Reset rentang tanggal"
-                  title="Reset tanggal"
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-200/70 transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
+            </label>
+
+            {fromDate || toDate ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setFromDate('');
+                  setToDate('');
+                }}
+                aria-label="Reset rentang tanggal"
+                title="Reset tanggal"
+                className="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200/90 bg-slate-50 text-slate-500 hover:text-slate-900 hover:bg-slate-100 hover:border-slate-300 font-label text-xs transition-all duration-200"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            ) : null}
 
             <div className="relative flex items-center flex-1 min-w-[180px]">
               <Search className="w-3.5 h-3.5 absolute left-3 text-slate-400 pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
@@ -368,7 +375,7 @@ export default function LedgerPage() {
 
       {/* Layout 2 Kolom Lapang: Tabel + Sticky Dark Detail */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
-        <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden min-w-0 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+        <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden min-w-0 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
           <div className="overflow-x-auto lg-scroll-thin" data-lenis-prevent>
             <table className="w-full text-left border-collapse">
               <thead className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] uppercase tracking-[0.06em] font-label text-slate-500">

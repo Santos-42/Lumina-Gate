@@ -125,7 +125,7 @@ export function GlassSelect({
           disabled
             ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
             : open
-              ? 'border-sky-500/60 bg-white text-slate-900 ring-2 ring-sky-500/15 shadow-xs'
+              ? 'border-sky-500/60 bg-white text-slate-900 ring-2 ring-sky-500/15 shadow-sm'
               : 'border-slate-200/90 bg-white text-slate-800 hover:border-slate-300'
         }`}
       >

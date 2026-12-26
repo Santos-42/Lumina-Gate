@@ -103,7 +103,7 @@ export default function ObservabilitasPage() {
             Pantau distribusi pengawasan deterministik, latensi gerbang, dan telemetri model secara real-time.
           </p>
         </div>
-        <span className="font-mono text-mono-sm text-slate-700 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/90 tabular-nums shadow-2xs">
+        <span className="font-mono text-mono-sm text-slate-700 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/90 tabular-nums shadow-sm">
           Pembulatan Hamilton: {totalPct}%
         </span>
       </div>
@@ -234,7 +234,7 @@ export default function ObservabilitasPage() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={VIEWPORT_ONCE}
         transition={SCROLL_REVEAL}
-        className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 mb-5 flex flex-col gap-5 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]"
+        className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 mb-5 flex flex-col gap-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -312,7 +312,7 @@ export default function ObservabilitasPage() {
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: STAGGER_FAST * 3, ease: EASE_EDITORIAL }}
-          className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]"
+          className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
@@ -334,7 +334,7 @@ export default function ObservabilitasPage() {
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: STAGGER_FAST * 4, ease: EASE_EDITORIAL }}
-          className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]"
+          className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-slate-500">
@@ -363,7 +363,7 @@ export default function ObservabilitasPage() {
 
       {/* Telemetri LLM & Insiden */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-3 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+        <section className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Cpu className="w-4 h-4 text-primary" aria-hidden="true" />
@@ -418,7 +418,7 @@ export default function ObservabilitasPage() {
           )}
         </section>
 
-        <section className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-3 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+        <section className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-tier-1" aria-hidden="true" />
             <h2 className="font-title text-title-md text-on-surface">Insiden Terbaru</h2>

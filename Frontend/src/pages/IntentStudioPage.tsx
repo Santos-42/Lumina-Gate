@@ -258,7 +258,7 @@ export default function IntentStudioPage() {
               <span>Mode Baca · Khusus Owner</span>
             </span>
           ) : null}
-          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-slate-900 shadow-2xs">
+          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-slate-900 shadow-sm">
             {active.version} · AKTIF ({active.dateLabel})
           </span>
         </div>
@@ -277,7 +277,7 @@ export default function IntentStudioPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_420px] gap-5 items-start">
         <div className="flex flex-col gap-5 min-w-0">
-          <section className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-title text-title-md text-slate-900">
                 01 · Aturan Bahasa Alami
@@ -347,7 +347,7 @@ export default function IntentStudioPage() {
             </div>
           </section>
 
-          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-title text-title-md text-on-surface">
                 02 · Izin Alat &amp; Ambang Nominal
@@ -490,7 +490,7 @@ export default function IntentStudioPage() {
             </div>
           </section>
 
-          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-3 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <h2 className="font-title text-title-md text-on-surface">03 · Riwayat Versi</h2>
             <div className="divide-y divide-slate-100">
               {history.map((h) => {
@@ -529,7 +529,7 @@ export default function IntentStudioPage() {
 
         {/* Kolom Kanan Sticky: Validasi + Dark JSON Code Editor */}
         <div className="xl:sticky xl:top-24 flex flex-col gap-4 min-w-0">
-          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">

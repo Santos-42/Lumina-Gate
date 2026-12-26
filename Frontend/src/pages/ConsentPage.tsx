@@ -188,7 +188,7 @@ export default function ConsentPage() {
             Kelola izin promosi dan transaksional pelanggan sintetis; pencabutan berlaku seketika pada Consent Gate.
           </p>
         </div>
-        <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-secondary shadow-2xs">
+        <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-secondary shadow-sm">
           PII TERMASK · TANPA DATA MENTAH
         </span>
       </div>
@@ -198,7 +198,7 @@ export default function ConsentPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Filter Tab dengan indikator geser layoutId="consentFilterTab" */}
             <div
-              className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-white border border-slate-200/80 shadow-2xs"
+              className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-white border border-slate-200/80 shadow-sm"
               role="tablist"
               aria-label="Filter status izin promosi"
             >
@@ -235,7 +235,7 @@ export default function ConsentPage() {
             <span className="font-mono text-mono-sm text-slate-500">0 PII mentah</span>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <div className="overflow-x-auto lg-scroll-thin" data-lenis-prevent>
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] uppercase tracking-[0.06em] font-label text-slate-500">
@@ -361,7 +361,7 @@ export default function ConsentPage() {
 
         {/* Kolom Kanan Sticky: Catat Opt-out + Kontrol Ruang Kerja */}
         <div className="xl:sticky xl:top-24 flex flex-col gap-4 min-w-0">
-          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <div>
               <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
                 Alur Cabut Izin Instan

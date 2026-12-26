@@ -551,7 +551,7 @@ export default function AuthPage() {
 
         {/* Pil Autofill Kredensial Demo (Opsi B: Autentikasi Penuh via D1) */}
         <div
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white border border-slate-200/90 shadow-xs"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm"
           aria-label="Isi Kredensial Akun Demo"
         >
           <button

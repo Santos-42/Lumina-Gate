@@ -4,7 +4,7 @@ function ShimmerBlock({ className }: { className: string }) {
 
 export function PageFallbackSkeleton() {
   return (
-    <div className="min-h-[60vh] max-w-[1360px] mx-auto px-4 sm:px-6 pt-5 pb-14 flex flex-col gap-6" role="status" aria-label="Memuat halaman">
+    <div className="min-h-[60vh] max-w-[1360px] mx-auto px-4 sm:px-6 pt-20 sm:pt-[84px] pb-14 flex flex-col gap-6" role="status" aria-label="Memuat halaman">
       <div className="flex flex-col gap-2">
         <ShimmerBlock className="h-4 w-32" />
         <ShimmerBlock className="h-9 w-72 max-w-full" />
