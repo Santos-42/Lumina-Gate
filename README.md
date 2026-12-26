@@ -1,39 +1,64 @@
 # Lumina Gate
 
-Platform tata kelola agen AI untuk UMKM ritel: Intent Studio, pengawasan 3-tier,
-Privacy Proxy & Consent Gate, Scope Ledger + HMAC, dan ekspor bukti audit.
+**Live Demo (Cloudflare Workers + D1):** https://lumina-gate.riosantoso6090.workers.dev/
 
-**Arsitektur (setelah konsolidasi):**
+Platform tata kelola agen AI untuk UMKM ritel Indonesia (studi kasus: **Toko Sumber Pangan Jaya**) yang menggabungkan penguncian niat bisnis, Pre-Action Gate deterministik, pengawasan 3-Tier, Privacy Proxy + Consent Gate (UU PDP), dan Scope Ledger append-only bertanda tangan SHA-256 + HMAC-SHA256.
 
-- Backend: **TypeScript + Hono** di Cloudflare Workers (`src/`, entrypoint `src/app.ts`) — prefix API `/api/v1/*`, auth sesi cookie HttpOnly, RBAC Owner/Staf di server.
-- Frontend: **React 19 + Vite** di `Frontend/` dengan **`@cloudflare/vite-plugin`** (satu dev server untuk UI + Worker + D1; build ke `Frontend/dist/client` + bundle Worker `Frontend/dist/lumina_gate`).
-- Data: **D1** satu skema `db/schema.sql`, seed lokal demo `db/seed.sql` (JANGAN dipakai remote), seed production terpisah lewat `npm run cf:seed:prod`; kode bersama `shared/policy-engine/`. LLM ditunda: tanpa `LLM_API_KEY`, Gate A deterministik dan Gate B 503. Lihat `docs/DEPLOY_CLOUDFLARE.md`.
-- LLM: Muse Ember 1.1 via OpenAI-compatible endpoint (Gerbang A compile intent; memakai parser deterministik sebagai cross-check bila key kosong — selalu `llmUsed` dinyatakan jujur, tanpa mock).
+## Arsitektur Inti: 9-Step Pre-Action Gate & 3-Tier Oversight
 
-Extensi MD yang sudah disatukan: TTL Tier 3 `EXPIRED_SAFE`, `POST /inbox/:id/open` (review-open G-11), `POST /system/expire-check`, `POST /customers/:id/redact` (redaksi-poros UU PDP), kolom `review_opened_at/expires_at/idempotency_key/model_id/prompt_version`.
+Setiap usulan tindakan agen AI wajib melewati **9-Step Pre-Action Gate** deterministik di server sebelum dapat dieksekusi:
+1. Cek status **Kill Switch** & **Auto-Pause** (blokir 3/3 beruntun membekukan sistem).
+2. Verifikasi **Izin Alat** (`readStock`, `draftPO`, `draftCustomerMsg`) pada versi kebijakan aktif.
+3. Evaluasi **Larangan Eksplisit** pada aturan bahasa alami yang dikunci di Intent Studio.
+4. Validasi **Angka Snapshot & Anti-Pemecahan PO** (harga kontrak pemasok + agregasi PO 7 hari).
+5. Pemeriksaan **Masking PII** (`0 PII` mentah ke LLM; ID pelanggan anonim `#PLG-*`).
+6. Deteksi **Prompt Injection** pada konten tiket/pesan tak tepercaya.
+7. Penegakan **Consent Gate per Tujuan** (`promosi` vs `transaksional`, status `aktif` / `opt-out` / `kedaluwarsa` / `tanpa-izin`, serta redaksi UU PDP).
+8. Penilaian **Skor Risiko GAIE 4-Dimensi** (`Regulasi`, `Kedekatan Pelanggan`, `Reversibilitas`, `Sensitivitas Data`) dan **Routing 3-Tier**:
+   - **Tier 1 (Otomatis + Undo):** Pemantauan internal tanpa komitmen eksternal.
+   - **Tier 2 (Fine-Tuning Staf):** Draf PO di bawah ambang atau balasan transaksional berizin (edit tercatat jujur sebagai `AI + Edit Staf` / `AI + Edit Owner`).
+   - **Tier 3 (Kunci Owner):** PO melewati ambang, agregasi 7 hari, atau kampanye promosi. Wajib membuka Explainability Card (G-11) sebelum menyetujui, dengan batas waktu TTL **Gugur Aman (`EXPIRED_SAFE`)**.
+9. Pencatatan **Scope Ledger Append-Only** di Cloudflare D1 (dirantai SHA-256 + HMAC-SHA256, trigger `BEFORE UPDATE`/`BEFORE DELETE`, dan ekspor CSV 15 kolom bebas Formula Injection).
 
-## Perintah
+### Stack Teknis
+
+- **Backend:** TypeScript + Hono di Cloudflare Workers (`src/`, entrypoint `src/app.ts`), prefix API `/api/v1/*`, sesi cookie `HttpOnly`, RBAC `Owner` vs `Staf` di server, middleware 6 security headers + `Cache-Control: no-store`.
+- **Frontend:** React 19 + Vite + Tailwind CSS di `Frontend/` via `@cloudflare/vite-plugin`, font self-hosted `@fontsource/*` (`Space Grotesk`, `Inter`, `JetBrains Mono`), 0 CDN eksternal.
+- **Data & Edge:** Cloudflare D1 (`db/schema.sql`, `db/seed.sql` lokal, `npm run cf:seed:prod` untuk produksi), Cloudflare KV (rate-limit), dan kode kebijakan bersama di `shared/policy-engine/`.
+- **LLM:** OpenAI-compatible endpoint (default `meta/muse-ember-1.1`). Tanpa `LLM_API_KEY`, Gerbang A berjalan deterministik (`llmUsed: false`) dan Gerbang B melaporkan `503` secara jujur tanpa mock tersembunyi.
+
+## Akun Demo (Mode Lokal / Sandbox)
+
+- **Owner:** `owner@sumberpangan.id` / `OwnerDemo#Pass`
+- **Staf:** `staf@sumberpangan.id` / `StafDemo#Pass`
+- Tombol **Demo Cepat** (`Owner` / `Staf`) di pojok kanan atas halaman `/login` aktif apabila `ALLOW_DEMO_LOGIN="true"` (dinonaktifkan otomatis di produksi ketika `ALLOW_DEMO_LOGIN="false"`).
+
+## Menjalankan Lokal (1 Perintah)
 
 ```bash
-npm install --include=dev          # root (config mesin ini omit=dev secara default)
+npm install --include=dev
 npm --prefix Frontend install --include=dev
-npm run dev                        # SATU server Vite (5173): UI + Worker Hono /api/v1 + D1 lokal
+npm run dev
 ```
-`npm run dev` otomatis menginisialisasi D1 lokal (`db/schema.sql` + `db/seed.sql`) bila belum ada, lalu menjalankan satu server Vite di **http://127.0.0.1:5173**: UI React dengan HMR sekaligus Worker Hono (`/api/v1/*`) dan binding D1/KV lewat runtime `workerd` (`@cloudflare/vite-plugin`). Tidak ada port 8787 terpisah.
+
+`npm run dev` otomatis menyiapkan D1 lokal (`db/schema.sql` + `db/seed.sql`) bila belum ada, lalu menjalankan satu server Vite di **http://127.0.0.1:5173** yang melayani UI React (HMR) sekaligus Worker Hono (`/api/v1/*`) dan binding D1/KV lewat runtime `workerd` (`@cloudflare/vite-plugin`).
+
+### Perintah Pengembangan & Deploy
 
 ```bash
-npm run typecheck                  # root + Frontend
-npm run test                       # vitest root (tests/)
-npm run build                      # build UI + bundle Worker via plugin Cloudflare
-npm run db:setup:local             # D1 lokal: schema + seed (reset)
-npm run db:init:local              # D1 lokal schema saja
-npm run db:seed:local              # D1 lokal seed saja
-npm run cf:configure -- --d1-id <uuid> --kv-id <hex>  # isi ID D1/KV production (setelah resource Cloudflare dibuat)
-npm run cf:seed:prod                # generate db/seed.production.sql (Owner/policy/ledger genesis HMAC production; tanpa demo/LLM)
-npm run cf:preflight                # validasi lokal sebelum deploy
-npm run deploy                     # build + wrangler deploy --config Frontend/dist/lumina_gate/wrangler.json
+npm run typecheck                  # TypeScript strict (Worker + Frontend)
+npm run test                       # Vitest suite penuh (tests/)
+npm run build                      # Build UI SPA + bundle Worker Cloudflare
+npm run db:setup:local             # Reset & isi ulang D1 lokal (schema + seed)
+npm run cf:configure -- --d1-id <uuid> --kv-id <hex>
+npm run cf:seed:prod               # Generate seed produksi terpisah (tanpa akun demo)
+npm run cf:preflight               # Validasi lokal sebelum deploy
+npm run deploy                     # Build + wrangler deploy ke Cloudflare Workers
 ```
 
-Login demo: `owner@sumberpangan.id / OwnerDemo#Pass` dan `staf@sumberpangan.id / StafDemo#Pass`, atau tombol demo cepat bila `ALLOW_DEMO_LOGIN=true`.
+## Ringkasan Verifikasi Terbaru (26 Desember 2026)
 
-Lihat `docs/DEPLOY_CLOUDFLARE.md` (dipindah ke root `docs/` bila ada) dan `GuardRail-SME-MVP-Lengkap.md` §11–§24.
+- **`npm run typecheck`**: Lulus (EXIT 0, Worker + Frontend).
+- **`npm run test`**: **115/115 lulus** (7 file pengujian: `policy-engine`, `golden-scenarios` 26/26, `d1-atomicity`, `workflows`, `md-gaps`, `security` termasuk middleware security headers, dan `advanced-compliance`).
+- **`npm run build`**: Lulus (EXIT 0, SSR Worker + Client SPA).
+- **Audit Live Edge**: Terverifikasi di `https://lumina-gate.riosantoso6090.workers.dev/` (`db_ok: true`, `chainValid: true`, hardening produksi aktif). Detail lengkap tersedia di `docs/AUDIT_REPORT.md`, `docs/EVALUATION.md`, `docs/DEPLOY_CLOUDFLARE.md`, dan spesifikasi awal `GuardRail-SME-MVP-Lengkap.md` §11-§24.

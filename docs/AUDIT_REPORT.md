@@ -13,6 +13,7 @@ Dokumen ini merangkum seluruh peningkatan visual, **Bespoke Typographic Wordmark
 | **AUTH-OAUTH** | `POST /api/v1/auth/oauth` untuk penyedia **Google**, **Microsoft**, dan **GitHub** (dilengkapi hook env `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `GITHUB_CLIENT_ID`), rate-limit KV, pembuatan/masuk akun otomatis, cookie `HttpOnly`, dan pencatatan `OAUTH_SIGNED_IN` tanpa PII mentah. | Lulus (`tests/security.test.ts`) |
 | **NEW-01..06** | Sinkronisasi error `409`/`423` di Inbox, sakelar `ALLOW_DEMO_LOGIN`, reset batch D1 atomik, rate-limit KV (maks 20 req/IP/menit, `429`), retry loop `appendLedger`, serta `[[catchall]].ts` JSON `404 ROUTE_NOT_FOUND`. | Lulus (`tests/security.test.ts`) |
 | **SPRINT-1 P0** | Penutupan temuan audit P0 (#1 s/d #17): OAuth conflict `409` & disable `403`, register publik dipaksa `Staf`, blokir edit qty/open Tier 3 non-Owner + floor `baseTier`, canonical ledger hash diperluas + `EMPTY_CHAIN`, `consents/renew` khusus Owner + `reconsentEvidence`, atomic `WHERE status = 'pending'` (`409 ALREADY_PROCESSED`), `updateSystemState` lengkap (`llm_errors`, latensi), rolling aggregate `datetime(...)`, fail-fast produksi (`LEDGER_HMAC_SECRET` & `DB`), `reset-demo` guard produksi, `maskFreeText` pada `draft.reasoning`, rate-limit `/agent/run` & `/intents/compile` dengan fallback in-memory, D1 authoritative session, dan sanitasi `public/summary`. | Lulus (`tests/security.test.ts`, `tests/workflows.test.ts`) |
+| **SPRINT-2 & 3** | Sinkronisasi UI kontrak Sprint 1 (`ConfirmModal`, re-consent evidence, `redactedAt`), GAIE 4-Dimensi, drawer **Katalog Stok Simulasi** (`GET/PATCH /api/v1/catalog/products`), status live `/api/health` di `AppShell`, filter WIB + ekspor CSV 15 kolom, serta middleware 6 security headers + `Cache-Control: no-store` di `src/app.ts`. | Lulus (`tests/security.test.ts`, `tests/d1-atomicity.test.ts`) |
 | **COMPLIANCE** | Validasi TTL Tier 3, penandaan `review_opened`, redaksi PII pelanggan UU PDP (`/api/v1/customers/:id/redact`), retry LLM 3x dengan validasi skema, dan 30 skenario emas. | Lulus (`tests/md-gaps.test.ts`, `tests/advanced-compliance.test.ts`, `tests/golden-scenarios.test.ts`) |
 
 ## 2. Perbaikan Bug Fungsional (BUG-01 s/d BUG-09)
@@ -41,18 +42,50 @@ Dokumen ini merangkum seluruh peningkatan visual, **Bespoke Typographic Wordmark
 - **Tekstur Tematik Footer (`SiteFooter.tsx`)**: Band CTA atas dengan lencana status live, grid 12 kolom (5 bagian lengkap dengan modal detail teknis & kepatuhan nyata), pola blueprint micro-grid (`opacity-[0.05]`) dengan radial fade mask, radial lumen glow atas, garis vertikal light-slit dekoratif, grain SVG data-URI ringan (aman CSP), dan watermark tipografi `LUMINA | GATE` (`opacity-[0.03]`).
 - **Dashboard Owner & Staf (`AppShell.tsx` & 5 halaman workspace)**: Nama toko tampil dinamis mengikuti `user.storeName`, indikator sidebar aktif meluncur `layoutId="sidebar-active-nav"`, top workspace bar desktop, serta tetap menjaga penuh fitur backend tim (`openInbox`, `redactCustomer`, `runAgent`, `expireCheck`, dan tampilan filter/skor audit di `LedgerPage.tsx`).
 
-## 4. Hasil Pengujian & Verifikasi Otomatis
+## 4. Hasil Pengujian & Verifikasi Otomatis (26 Desember 2026)
 
 - **`npm run typecheck`**: **Lulus (exit code 0)** pada `tsconfig.json` (Worker Hono, strict) dan `Frontend/tsconfig.app.json` (UI, strict).
-- **`npm run test` (`vitest run`)**: **Lulus (6 test files passed, 86/86 tests passed, 0 failed, 3.97s)**:
+- **`npm run test` (`vitest run`)**: **Lulus (7 test files passed, 115/115 tests passed, 0 failed)**:
   - `tests/policy-engine.test.ts`: 9/9 passed (`BUG-01` s/d `BUG-06`).
-  - `tests/golden-scenarios.test.ts`: 30/30 passed.
+  - `tests/golden-scenarios.test.ts`: 30/30 passed (26/26 skenario emas sesuai label).
+  - `tests/d1-atomicity.test.ts`: 8/8 passed (atomisitas D1 & rollback transaksi).
   - `tests/workflows.test.ts`: 3/3 passed (registrasi `storeName` dinamis dengan peran `Staf`, alur penuh **Owner**, dan RBAC penuh **Staf**).
-  - `tests/security.test.ts`: 21/21 passed (`SEC-01`..`03`, `AUTH-REG`, `AUTH-OAUTH`, `NEW-02`, `NEW-04`, `NEW-06`, serta seluruh regression test Sprint 1 P0).
+  - `tests/security.test.ts`: 42/42 passed (`SEC-01`..`03`, `AUTH-REG`, `AUTH-OAUTH`, `NEW-02/04/06`, Sprint 1 P0, Sprint 2 katalog/CSV/GAIE, serta Sprint 3 security headers middleware di `src/app.ts`).
   - `tests/md-gaps.test.ts`: 12/12 passed (TTL Tier 3, review-open, redaksi UU PDP, compile tanpa LLM key).
   - `tests/advanced-compliance.test.ts`: 11/11 passed (retry LLM 3x & skema JSON).
-- **`npm run build` (`npm --prefix Frontend run build` / `vite build`)**: **Lulus (exit code 0, 5.76s total)**:
-  - Bundle Worker SSR (`dist/lumina_gate/index.js`): `258.49 kB` (`2.60s`, `74 modules`).
-  - Bundle Client SPA (`dist/client/`): `2046 modules` (`3.16s`), code-splitting per halaman (`LandingPage` `45.13 kB`, `AuthPage` `37.40 kB`, `InboxPage` `26.97 kB`, `SiteFooter` `21.48 kB`, `Skeletons` `18.18 kB`, `IntentStudioPage` `14.59 kB`, `LedgerPage` `13.72 kB`, `ConsentPage` `11.46 kB`, `ObservabilitasPage` `10.76 kB`, `motion` `156.04 kB`, `vendor` `51.69 kB`, `icons` `23.13 kB`, `index` `233.16 kB`), serta aset font `.woff2` lokal (`@fontsource/space-grotesk`, `plus-jakarta-sans`, `inter`, `jetbrains-mono`).
-- **Audit Kebersihan (`Frontend/` & `docs/AUDIT_REPORT.md`)**: `36` file aktif `Frontend/` teraudit dengan `0` kata terlarang, `0` CDN eksternal, dan `0` em-dash pada seluruh file baru/yang diperbarui.
-- **Catatan Runtime**: Mode `npm run dev` menjalankan satu server Vite + `@cloudflare/vite-plugin` dengan Worker Hono (`workerd`), D1 lokal, dan HMR UI di `http://127.0.0.1:5173`. Pengujian D1/KV jarak jauh membutuhkan deployment ke akun Cloudflare dengan ID binding valid (lihat `docs/DEPLOY_CLOUDFLARE.md`).
+- **`npm run build` (`npm --prefix Frontend run build` / `vite build`)**: **Lulus (exit code 0)** pada bundle Worker SSR (`dist/lumina_gate/index.js`) dan Client SPA (`dist/client/`) dengan aset font lokal `@fontsource/*`.
+- **Audit Kebersihan (`Frontend/` & file terdampak)**: `0` kata terlarang, `0` CDN eksternal, dan `0` em-dash.
+- **Catatan Runtime**: Mode `npm run dev` menjalankan satu server Vite + `@cloudflare/vite-plugin` dengan Worker Hono (`workerd`), D1 lokal, dan HMR UI di `http://127.0.0.1:5173`.
+
+## 5. Verifikasi Live Production (`lumina-gate.riosantoso6090.workers.dev`)
+
+Audit live dilaksanakan pada **26 Desember 2026** terhadap `https://lumina-gate.riosantoso6090.workers.dev/`:
+
+### 5.1 Ringkasan HTTP & Keamanan Live
+
+| Endpoint | Metode | HTTP Status | Hasil Verifikasi |
+|---|---|---|---|
+| `/` | `GET` | `200` | SPA aktif; seluruh 6 security headers hadir dari aset statis. |
+| `/login` | `GET` | `200` | Halaman Auth aktif; seluruh 6 security headers hadir. |
+| `/api/health` | `GET` | `200` | `db_ok: true`, `simulation: true`, `llm_model: "meta/muse-ember-1.1"`, `llm_key_configured: false`. |
+| `/api/v1/public/summary` | `GET` | `200` | `runtimeMode: "cloudflare-d1"`, `chainValid: true`, `chainHeadShort: "038af277b4d7"`, `gateLatencyP50: 14 ms`. |
+| `/api/v1/tidak-ada` | `GET` | `404` | Mengembalikan JSON `ROUTE_NOT_FOUND`. |
+| `/api/v1/ledger` (tanpa cookie) | `GET` | `401` | Ditolak `UNAUTHENTICATED`. |
+| `/api/v1/catalog/products` (tanpa cookie) | `GET` | `401` | Ditolak `UNAUTHENTICATED` (rute Sprint 2 terkonfirmasi aktif di live). |
+| `/api/v1/auth/oauth` (`owner@sumberpangan.id`) | `POST` | `403` | Ditolak `OAUTH_SIMULATION_DISABLED` (91 ms). |
+| `/api/v1/auth/login` (`demoRole: Owner`) | `POST` | `403` | Ditolak `DEMO_LOGIN_DISABLED` (564 ms; `ALLOW_DEMO_LOGIN="false"` di produksi). |
+| `/api/v1/system/reset-demo` | `POST` | `403` | Ditolak `RESET_DEMO_DISABLED` (proteksi produksi aktif). |
+
+### 5.2 Audit Security Headers Live vs Perbaikan `src/app.ts`
+
+| Header | Live `GET /` & `/login` | Live `GET /api/health` (Sebelum Deploy Ulang) | Setelah Middleware `src/app.ts` (Teruji di Vitest) |
+|---|---|---|---|
+| `Content-Security-Policy` | Ada | Tidak ada | Ada (`default-src 'self'; ...`) |
+| `Strict-Transport-Security` | Ada | Tidak ada | Ada (`max-age=31536000; includeSubDomains; preload`) |
+| `X-Content-Type-Options` | Ada | Tidak ada (`nosniff` hanya di `/api/v1/*`) | Ada (`nosniff`) |
+| `X-Frame-Options` | Ada | Tidak ada | Ada (`DENY`) |
+| `Referrer-Policy` | Ada | Tidak ada | Ada (`strict-origin-when-cross-origin`) |
+| `Permissions-Policy` | Ada | Tidak ada | Ada (`camera=(), microphone=(), geolocation=()`) |
+| `Cache-Control` (API) | `public, max-age=0, must-revalidate` | Tidak ada di `/api/health` | Ada (`no-store` di semua `/api/*`) |
+
+**Tindak Lanjut Deploy:** Setelah PR Sprint 3 di-merge ke `main`, jalankan `npm run deploy` (`wrangler deploy`) agar seluruh endpoint `/api/*` di live production langsung menyertakan ke-6 security headers dan `Cache-Control: no-store`. Untuk mengaktifkan LLM live (Gerbang A & B), pasang secret `npx wrangler secret put LLM_API_KEY`.
