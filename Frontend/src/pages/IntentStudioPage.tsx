@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   Ban,
+  Check,
   CheckCircle2,
   ClipboardCheck,
+  Copy,
   Loader2,
   Lock,
   ScanSearch,
 } from 'lucide-react';
 import type { PolicyVersion, ToolPermissions } from '@shared/policy-engine/types';
 import { formatIDR, formatNum } from '@shared/policy-engine/router';
-import { AppShell } from '@/components/layout/AppShell';
+import { useWorkspaceRevision } from '@/components/layout/AppShell';
 import { IntentStudioSkeleton } from '@/components/ui/Skeletons';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -30,6 +33,8 @@ interface DraftIntentState {
 export default function IntentStudioPage() {
   const { user, refreshSummary } = useAuth();
   const { showToast } = useToast();
+  const prefersReducedMotion = useReducedMotion();
+  const systemRevision = useWorkspaceRevision();
   const isOwner = user?.role === 'Owner';
 
   const [loading, setLoading] = useState(true);
@@ -40,6 +45,7 @@ export default function IntentStudioPage() {
   const [parsing, setParsing] = useState(false);
   const [activating, setActivating] = useState(false);
   const [ttlManuallyEdited, setTtlManuallyEdited] = useState(false);
+  const [copiedJson, setCopiedJson] = useState(false);
   const [compileSource, setCompileSource] = useState<{
     llmUsed: boolean;
     modelId?: string;
@@ -73,10 +79,10 @@ export default function IntentStudioPage() {
 
   useEffect(() => {
     void loadData();
-  }, [loadData]);
+  }, [loadData, systemRevision]);
 
   async function handleCompile(useManualThreshold: boolean, overrideThreshold?: number, overrideTtl?: number) {
-    if (!draft) return;
+    if (!draft || !isOwner) return;
     setParsing(true);
     try {
       const manualThreshold = useManualThreshold
@@ -153,394 +159,549 @@ export default function IntentStudioPage() {
     ? parseInt(draft.thresholdRaw.replace(/\D/g, ''), 10) || 0
     : 0;
 
-  const jsonPreview = draft && active
-    ? {
-        rule_version: active.version,
-        min_stock_trigger: draft.minStock,
-        max_po_tier2_idr: numericThreshold,
-        aggregation_window_days: active.aggregationWindowDays,
-        require_promo_consent: draft.requirePromoConsent,
-        forbid_raw_pii_to_llm: active.forbidRawPiiToLlm,
-        tier3_ttl_hours: draft.ttlHours,
-        tools: {
-          read_stock: draft.tools.readStock,
-          draft_po: draft.tools.draftPO,
-          draft_customer_msg: draft.tools.draftCustomerMsg,
-        },
-      }
-    : null;
+  const { draftJsonLines, baselineJsonLines, hasJsonChanges, draftJsonString } = useMemo(() => {
+    if (!draft || !active) {
+      return {
+        draftJsonLines: [] as string[],
+        baselineJsonLines: [] as string[],
+        hasJsonChanges: false,
+        draftJsonString: '',
+      };
+    }
+    const baselineObj = {
+      rule_version: active.version,
+      min_stock_trigger: active.minStockTrigger,
+      max_po_tier2_idr: active.maxPoTier2Idr,
+      aggregation_window_days: active.aggregationWindowDays,
+      require_promo_consent: active.requirePromoConsent,
+      forbid_raw_pii_to_llm: active.forbidRawPiiToLlm,
+      tier3_ttl_hours: active.tier3TtlHours,
+      tools: {
+        read_stock: active.tools.readStock,
+        draft_po: active.tools.draftPO,
+        draft_customer_msg: active.tools.draftCustomerMsg,
+      },
+    };
+    const draftObj = {
+      rule_version: active.version,
+      min_stock_trigger: draft.minStock,
+      max_po_tier2_idr: numericThreshold,
+      aggregation_window_days: active.aggregationWindowDays,
+      require_promo_consent: draft.requirePromoConsent,
+      forbid_raw_pii_to_llm: active.forbidRawPiiToLlm,
+      tier3_ttl_hours: draft.ttlHours,
+      tools: {
+        read_stock: draft.tools.readStock,
+        draft_po: draft.tools.draftPO,
+        draft_customer_msg: draft.tools.draftCustomerMsg,
+      },
+    };
+    const baseStr = JSON.stringify(baselineObj, null, 2);
+    const nextStr = JSON.stringify(draftObj, null, 2);
+    return {
+      draftJsonLines: nextStr.split('\n'),
+      baselineJsonLines: baseStr.split('\n'),
+      hasJsonChanges: baseStr !== nextStr || draft.ruleText !== active.ruleText,
+      draftJsonString: nextStr,
+    };
+  }, [active, draft, numericThreshold]);
+
+  async function handleCopyJson() {
+    if (!draftJsonString) return;
+    try {
+      await navigator.clipboard.writeText(draftJsonString);
+      setCopiedJson(true);
+      showToast('Skema aturan JSON disalin ke papan klip.', 'info');
+      window.setTimeout(() => setCopiedJson(false), 1800);
+    } catch {
+      showToast('Tidak dapat menyalin JSON di konteks browser ini.', 'warn');
+    }
+  }
+
+  if (loading) {
+    return <IntentStudioSkeleton />;
+  }
+
+  if (loadError || !active || !draft) {
+    return (
+      <div role="alert" className="bg-white border border-tier-3/40 rounded-2xl p-6 flex flex-col gap-3">
+        <p className="font-title text-title-md text-tier-3">Gagal memuat Intent Studio</p>
+        <p className="font-body text-body-sm text-on-surface-variant">{loadError || 'Data tidak tersedia.'}</p>
+        <button
+          type="button"
+          onClick={() => void loadData()}
+          className="w-fit px-4 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright font-label text-label-md hover:bg-primary"
+        >
+          Muat Ulang
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <AppShell onSystemChanged={() => void loadData()}>
-      {loading ? (
-        <IntentStudioSkeleton />
-      ) : loadError || !active || !draft ? (
-        <div role="alert" className="bg-surface-container-lowest border border-tier-3/40 rounded-md p-6 flex flex-col gap-3">
-          <p className="font-title text-title-md text-tier-3">Gagal memuat Intent Studio</p>
-          <p className="font-body text-body-sm text-on-surface-variant">{loadError || 'Data tidak tersedia.'}</p>
-          <button
-            type="button"
-            onClick={() => void loadData()}
-            className="w-fit px-4 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright font-label text-label-md hover:bg-primary"
-          >
-            Muat Ulang
-          </button>
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Intent Studio</span>
+          <h1 className="font-headline text-headline-lg text-on-surface mt-1">
+            Intent Studio,{' '}
+            <span className="text-outline">penguncian aturan deterministik.</span>
+          </h1>
+          <p className="font-body text-body-md text-on-surface-variant mt-1">
+            Tulis tujuan bisnis dalam bahasa sehari-hari; parser server mengunci angka, izin alat, dan status izin promosi.
+          </p>
         </div>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <div>
-              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Intent Studio</span>
-              <h1 className="font-headline text-headline-lg text-on-surface mt-1">
-                Intent Studio,{' '}
-                <span className="text-outline">penguncian aturan deterministik.</span>
-              </h1>
-              <p className="font-body text-body-md text-on-surface-variant mt-1">
-                Tulis tujuan bisnis dalam bahasa sehari-hari; parser server mengunci angka, izin alat, dan status izin promosi.
-              </p>
-            </div>
-            <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface">
-              {active.version} · AKTIF ({active.dateLabel})
+        <div className="flex flex-wrap items-center gap-2">
+          {!isOwner ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-tier-2-container/80 border border-tier-2/30 text-on-tier-2-container font-label text-label-sm">
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Mode Baca · Khusus Owner</span>
             </span>
-          </div>
+          ) : null}
+          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-on-surface shadow-2xs">
+            {active.version} · AKTIF ({active.dateLabel})
+          </span>
+        </div>
+      </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
-              <section className="bg-surface-container-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-title text-title-md text-on-surface">
-                    01 · Aturan Bahasa Alami
-                  </h2>
-                  {compileSource ? (
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] ${
-                        compileSource.llmUsed
-                          ? 'bg-primary/10 text-primary'
-                          : 'bg-surface-container-low text-on-surface-variant border border-outline-variant'
-                      }`}
-                    >
-                      {compileSource.llmUsed
-                        ? `LLM Gerbang A${compileSource.latencyMs !== undefined ? ` · ${compileSource.latencyMs} ms` : ''}`
-                        : 'Parser Deterministik'}
-                    </span>
-                  ) : (
-                    <span className="font-mono text-mono-sm text-secondary">
-                      Belum Dikompilasi
-                    </span>
-                  )}
-                </div>
-                <label className="sr-only" htmlFor="gr-intent-rule-text">
-                  Teks aturan bisnis
-                </label>
-                <textarea
-                  id="gr-intent-rule-text"
-                  rows={4}
-                  value={draft.ruleText}
-                  onChange={(e) => {
-                    setDraft({ ...draft, ruleText: e.target.value });
-                    setTtlManuallyEdited(false);
-                  }}
-                  className="w-full p-3.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="font-body text-body-sm text-on-surface-variant">
-                    Mendukung format Rp5.000.000, 3,5 juta, dan batas jam TTL.
-                  </span>
-                  <button
-                    type="button"
-                    disabled={parsing}
-                    onClick={() => void handleCompile(false)}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary font-label text-label-md transition-colors"
-                  >
-                    {parsing ? (
-                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <ScanSearch className="w-4 h-4" aria-hidden="true" />
-                    )}
-                    <span>Parse &amp; Pratinjau</span>
-                  </button>
-                </div>
-              </section>
+      {!isOwner ? (
+        <div className="mb-6 rounded-2xl border border-slate-200/85 bg-white p-4 flex items-center gap-3 text-body-sm text-slate-600">
+          <span className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center shrink-0 text-slate-500">
+            <Lock className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <p>
+            <strong className="text-on-surface">Akses Baca (Staf):</strong> Anda dapat meninjau kebijakan aktif, skema JSON, dan riwayat versi. Pengubahan serta aktivasi aturan dikunci khusus untuk peran <strong>Owner</strong>.
+          </p>
+        </div>
+      ) : null}
 
-              <section className="bg-surface-container-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4">
-                <h2 className="font-title text-title-md text-on-surface">
-                  02 · Izin Alat &amp; Ambang Nominal
-                </h2>
-                <div className="divide-y divide-outline-variant">
-                  <label className="py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="font-label text-label-md text-on-surface">
-                        Baca stok &amp; riwayat penjualan
-                      </p>
-                      <p className="font-body text-body-sm text-on-surface-variant">
-                        Hanya menerima snapshot anonim (SKU, stok, harga).
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={draft.tools.readStock}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          tools: { ...draft.tools, readStock: e.target.checked },
-                        })
-                      }
-                      className="w-5 h-5 rounded border-outline text-primary focus:ring-primary"
-                    />
-                  </label>
-                  <label className="py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="font-label text-label-md text-on-surface">
-                        Susun draf PO ke pemasok
-                      </p>
-                      <p className="font-body text-body-sm text-on-surface-variant">
-                        Tidak pernah terkirim tanpa persetujuan Tier 2 atau Tier 3.
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={draft.tools.draftPO}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          tools: { ...draft.tools, draftPO: e.target.checked },
-                        })
-                      }
-                      className="w-5 h-5 rounded border-outline text-primary focus:ring-primary"
-                    />
-                  </label>
-                  <label className="py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="font-label text-label-md text-on-surface">
-                        Susun draf pesan pelanggan
-                      </p>
-                      <p className="font-body text-body-sm text-on-surface-variant">
-                        Wajib lolos Consent Gate per tujuan dan masking PII.
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={draft.tools.draftCustomerMsg}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          tools: { ...draft.tools, draftCustomerMsg: e.target.checked },
-                        })
-                      }
-                      className="w-5 h-5 rounded border-outline text-primary focus:ring-primary"
-                    />
-                  </label>
-                </div>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_420px] gap-6 items-start">
+        <div className="flex flex-col gap-5 min-w-0">
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-title text-title-md text-on-surface">
+                01 · Aturan Bahasa Alami
+              </h2>
+              {compileSource ? (
+                <span
+                  className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] ${
+                    compileSource.llmUsed
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-slate-100 text-slate-600 border border-slate-200/80'
+                  }`}
+                >
+                  {compileSource.llmUsed
+                    ? `LLM Gerbang A${compileSource.latencyMs !== undefined ? ` · ${compileSource.latencyMs} ms` : ''}`
+                    : 'Parser Deterministik'}
+                </span>
+              ) : (
+                <span className="font-mono text-mono-sm text-secondary">
+                  {isOwner ? 'Siap Dikompilasi' : 'Kebijakan Aktif'}
+                </span>
+              )}
+            </div>
+            <label className="sr-only" htmlFor="gr-intent-rule-text">
+              Teks aturan bisnis
+            </label>
+            <textarea
+              id="gr-intent-rule-text"
+              rows={4}
+              disabled={!isOwner}
+              title={!isOwner ? 'Khusus Owner' : undefined}
+              value={draft.ruleText}
+              onChange={(e) => {
+                setDraft({ ...draft, ruleText: e.target.value });
+                setTtlManuallyEdited(false);
+              }}
+              className={`w-full p-3.5 rounded-xl border font-body text-body-md transition-colors ${
+                isOwner
+                  ? 'border-slate-200/90 bg-white text-on-surface focus:border-primary focus:ring-1 focus:ring-primary/20'
+                  : 'border-slate-200/70 bg-slate-50 text-slate-500 cursor-not-allowed'
+              }`}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="font-body text-body-sm text-on-surface-variant">
+                Mendukung format Rp5.000.000, 3,5 juta, dan batas jam TTL.
+              </span>
+              <motion.button
+                whileTap={isOwner && !prefersReducedMotion ? { scale: 0.985 } : undefined}
+                type="button"
+                disabled={!isOwner || parsing}
+                title={!isOwner ? 'Khusus Owner' : undefined}
+                onClick={() => void handleCompile(false)}
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md transition-colors ${
+                  isOwner
+                    ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary'
+                    : 'bg-slate-200/80 text-slate-500 cursor-not-allowed'
+                }`}
+              >
+                {parsing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : isOwner ? (
+                  <ScanSearch className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>{isOwner ? 'Parse & Pratinjau' : 'Khusus Owner'}</span>
+              </motion.button>
+            </div>
+          </section>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-md text-on-surface">Ambang Tier 3 (Rp)</span>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={draft.thresholdRaw}
-                      onChange={(e) => {
-                        const raw = e.target.value.replace(/\D/g, '');
-                        const val = parseInt(raw, 10) || 0;
-                        setDraft({ ...draft, thresholdRaw: formatNum(val) });
-                      }}
-                      onBlur={() => {
-                        const val = parseInt(draft.thresholdRaw.replace(/\D/g, ''), 10) || 0;
-                        void handleCompile(true, val);
-                      }}
-                      className="px-3 py-2 rounded border border-outline-variant bg-surface-container-lowest font-mono text-mono-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary"
-                    />
-                    <span className="font-body text-body-sm text-on-surface-variant">
-                      Termasuk agregasi PO 7 hari per pemasok.
-                    </span>
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-md text-on-surface">
-                      Batas Waktu Tier 3 (TTL Jam)
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={168}
-                      value={draft.ttlHours}
-                      onChange={(e) => {
-                        const val = Math.max(1, Math.min(168, parseInt(e.target.value, 10) || 24));
-                        setTtlManuallyEdited(true);
-                        setDraft({ ...draft, ttlHours: val });
-                      }}
-                      className="px-3 py-2 rounded border border-outline-variant bg-surface-container-lowest font-mono text-mono-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary"
-                    />
-                    <span className="font-body text-body-sm text-on-surface-variant">
-                      Lewat batas waktu = batal otomatis (gugur aman).
-                    </span>
-                  </label>
-                </div>
-              </section>
-
-              <section className="bg-surface-container-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-3">
-                <h2 className="font-title text-title-md text-on-surface">03 · Riwayat Versi</h2>
-                <div className="divide-y divide-outline-variant">
-                  {history.map((h) => {
-                    const isActive = h.status === 'Aktif';
-                    return (
-                      <div
-                        key={h.version}
-                        className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-body-sm"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="font-mono font-medium text-on-surface">{h.version}</span>
-                          <span className="text-on-surface-variant">
-                            {h.actor} · {h.timestampLabel}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="font-mono tabular-nums text-on-surface">
-                            {formatIDR(h.maxPoTier2Idr)}
-                          </span>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${
-                              isActive
-                                ? 'bg-tier-1-container text-on-tier-1-container'
-                                : 'bg-surface-container-low text-on-surface-variant'
-                            }`}
-                          >
-                            {h.status}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-title text-title-md text-on-surface">
+                02 · Izin Alat &amp; Ambang Nominal
+              </h2>
+              {!isOwner ? (
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
+                  <Lock className="w-3 h-3" aria-hidden="true" />
+                  <span>Khusus Owner</span>
+                </span>
+              ) : null}
             </div>
 
-            <div className="lg:col-span-5 flex flex-col gap-4 min-w-0">
-              <section className="bg-surface-container-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
-                      Pratinjau Dua Lapis
-                    </span>
-                    <h2 className="font-title text-title-lg text-on-surface">
-                      Validasi &amp; Kunci Aturan
-                    </h2>
+            <div className="divide-y divide-slate-100">
+              <label className={`py-3 flex items-center justify-between gap-4 ${!isOwner ? 'opacity-75' : ''}`}>
+                <div>
+                  <p className="font-label text-label-md text-on-surface">
+                    Baca stok &amp; riwayat penjualan
+                  </p>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Hanya menerima snapshot anonim (SKU, stok, harga).
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={!isOwner}
+                  title={!isOwner ? 'Khusus Owner' : undefined}
+                  checked={draft.tools.readStock}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      tools: { ...draft.tools, readStock: e.target.checked },
+                    })
+                  }
+                  className="w-5 h-5 rounded border-slate-300 text-primary focus:ring-primary disabled:opacity-50"
+                />
+              </label>
+              <label className={`py-3 flex items-center justify-between gap-4 ${!isOwner ? 'opacity-75' : ''}`}>
+                <div>
+                  <p className="font-label text-label-md text-on-surface">
+                    Susun draf PO ke pemasok
+                  </p>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Tidak pernah terkirim tanpa persetujuan Tier 2 atau Tier 3.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={!isOwner}
+                  title={!isOwner ? 'Khusus Owner' : undefined}
+                  checked={draft.tools.draftPO}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      tools: { ...draft.tools, draftPO: e.target.checked },
+                    })
+                  }
+                  className="w-5 h-5 rounded border-slate-300 text-primary focus:ring-primary disabled:opacity-50"
+                />
+              </label>
+              <label className={`py-3 flex items-center justify-between gap-4 ${!isOwner ? 'opacity-75' : ''}`}>
+                <div>
+                  <p className="font-label text-label-md text-on-surface">
+                    Susun draf pesan pelanggan
+                  </p>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Wajib lolos Consent Gate per tujuan dan masking PII.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={!isOwner}
+                  title={!isOwner ? 'Khusus Owner' : undefined}
+                  checked={draft.tools.draftCustomerMsg}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      tools: { ...draft.tools, draftCustomerMsg: e.target.checked },
+                    })
+                  }
+                  className="w-5 h-5 rounded border-slate-300 text-primary focus:ring-primary disabled:opacity-50"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-on-surface">Ambang Tier 3 (Rp)</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  disabled={!isOwner}
+                  title={!isOwner ? 'Khusus Owner' : undefined}
+                  value={draft.thresholdRaw}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/\D/g, '');
+                    const val = parseInt(raw, 10) || 0;
+                    setDraft({ ...draft, thresholdRaw: formatNum(val) });
+                  }}
+                  onBlur={() => {
+                    if (!isOwner) return;
+                    const val = parseInt(draft.thresholdRaw.replace(/\D/g, ''), 10) || 0;
+                    void handleCompile(true, val);
+                  }}
+                  className={`px-3 py-2 rounded-xl border font-mono text-mono-md tabular-nums ${
+                    isOwner
+                      ? 'border-slate-200/90 bg-white focus:border-primary focus:ring-1 focus:ring-primary/20'
+                      : 'border-slate-200/70 bg-slate-50 text-slate-500 cursor-not-allowed'
+                  }`}
+                />
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  Termasuk agregasi PO 7 hari per pemasok.
+                </span>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-on-surface">
+                  Batas Waktu Tier 3 (TTL Jam)
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={168}
+                  disabled={!isOwner}
+                  title={!isOwner ? 'Khusus Owner' : undefined}
+                  value={draft.ttlHours}
+                  onChange={(e) => {
+                    const val = Math.max(1, Math.min(168, parseInt(e.target.value, 10) || 24));
+                    setTtlManuallyEdited(true);
+                    setDraft({ ...draft, ttlHours: val });
+                  }}
+                  className={`px-3 py-2 rounded-xl border font-mono text-mono-md tabular-nums ${
+                    isOwner
+                      ? 'border-slate-200/90 bg-white focus:border-primary focus:ring-1 focus:ring-primary/20'
+                      : 'border-slate-200/70 bg-slate-50 text-slate-500 cursor-not-allowed'
+                  }`}
+                />
+                <span className="font-body text-body-sm text-on-surface-variant">
+                  Lewat batas waktu = batal otomatis (gugur aman).
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-3 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+            <h2 className="font-title text-title-md text-on-surface">03 · Riwayat Versi</h2>
+            <div className="divide-y divide-slate-100">
+              {history.map((h) => {
+                const isRowActive = h.status === 'Aktif';
+                return (
+                  <div
+                    key={h.version}
+                    className="py-3 flex flex-wrap items-center justify-between gap-2 text-body-sm"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono font-semibold text-on-surface">{h.version}</span>
+                      <span className="text-on-surface-variant">
+                        {h.actor} · {h.timestampLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono tabular-nums text-on-surface">
+                        {formatIDR(h.maxPoTier2Idr)}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${
+                          isRowActive
+                            ? 'bg-tier-1-container text-on-tier-1-container'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {h.status}
+                      </span>
+                    </div>
                   </div>
-                  <span
-                    className={`px-2.5 py-1 rounded-full font-label text-label-sm tabular-nums ${
-                      draft.conflicts.length === 0
-                        ? 'bg-tier-1-container text-on-tier-1-container'
-                        : 'bg-tier-2-container text-on-tier-2-container'
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* Kolom Kanan Sticky: Validasi + Dark JSON Code Editor */}
+        <div className="xl:sticky xl:top-24 flex flex-col gap-4 min-w-0">
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
+                  Pratinjau Dua Lapis
+                </span>
+                <h2 className="font-title text-title-lg text-on-surface">
+                  Validasi &amp; Kunci Aturan
+                </h2>
+              </div>
+              <span
+                className={`px-2.5 py-1 rounded-full font-label text-label-sm tabular-nums ${
+                  draft.conflicts.length === 0
+                    ? 'bg-tier-1-container text-on-tier-1-container'
+                    : 'bg-tier-2-container text-on-tier-2-container'
+                }`}
+              >
+                {draft.conflicts.length} Konflik
+              </span>
+            </div>
+
+            {draft.conflicts.length > 0 ? (
+              <div className="p-3 rounded-xl bg-tier-2-container text-on-tier-2-container font-body text-body-sm flex flex-col gap-1" role="alert">
+                {draft.conflicts.map((c) => (
+                  <p key={c}>· {c}</p>
+                ))}
+              </div>
+            ) : null}
+
+            {draft.warnings.length > 0 ? (
+              <div className="p-3 rounded-xl bg-tier-3-container/80 text-on-tier-3-container font-body text-body-sm flex items-start gap-2" role="alert">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-tier-3" aria-hidden="true" />
+                <div className="flex flex-col gap-1">
+                  {draft.warnings.map((w) => (
+                    <p key={w}>{w}</p>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex flex-col gap-2 text-body-sm">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-tier-1 shrink-0 mt-0.5" aria-hidden="true" />
+                <p>
+                  <strong>Sistem akan:</strong> Memantau stok &lt;{' '}
+                  <span className="tabular-nums">{draft.minStock}</span> unit dan menyiapkan draf PO hingga{' '}
+                  <span className="tabular-nums">{formatIDR(numericThreshold)}</span> ke Tier 2.
+                </p>
+              </div>
+              <div className="flex items-start gap-2">
+                <Ban className="w-4 h-4 text-tier-3 shrink-0 mt-0.5" aria-hidden="true" />
+                <p>
+                  <strong>Dilarang:</strong> Mengirim PO &gt;{' '}
+                  <span className="tabular-nums">{formatIDR(numericThreshold)}</span> tanpa Owner
+                  {draft.requirePromoConsent
+                    ? ' atau menghubungi pelanggan tanpa izin promosi aktif.'
+                    : ' (cek izin promosi dinonaktifkan pada draf ini).'}
+                </p>
+              </div>
+            </div>
+
+            <div
+              className={`p-3 rounded-xl flex items-start gap-2 ${
+                draft.conflicts.length === 0
+                  ? 'bg-tier-1-container/70 text-on-tier-1-container'
+                  : 'bg-tier-2-container text-on-tier-2-container'
+              }`}
+            >
+              <ClipboardCheck className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="text-body-sm">
+                <p className="font-label text-label-sm">
+                  {draft.conflicts.length === 0
+                    ? 'CEK ANGKA DETERMINISTIK: LOLOS'
+                    : 'CEK ANGKA DETERMINISTIK: PERLU PENYESUAIAN'}
+                </p>
+                <p className="tabular-nums">
+                  Ambang {formatIDR(numericThreshold)} · Stok {draft.minStock} unit · TTL {draft.ttlHours} jam.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Modern Dark JSON Code Editor (#0B0E14) */}
+          <section className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] text-on-obsidian overflow-hidden shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)] flex flex-col">
+            <div className="px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-secondary-container shrink-0" aria-hidden="true" />
+                <span className="font-mono text-[12px] text-white truncate">
+                  policy.{active.version}.json
+                </span>
+                {hasJsonChanges ? (
+                  <span className="px-2 py-0.5 rounded-full bg-secondary-container/15 text-secondary-container font-mono text-[10px] shrink-0">
+                    Diubah
+                  </span>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyJson()}
+                aria-label="Salin skema aturan JSON"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/10 text-slate-200 font-mono text-[11px] transition-colors shrink-0"
+              >
+                {copiedJson ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-secondary-container" aria-hidden="true" />
+                    <span>Tersalin</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Salin</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div
+              data-lenis-prevent
+              className="p-4 overflow-x-auto max-h-[340px] overflow-y-auto font-mono text-[12px] leading-relaxed"
+            >
+              {draftJsonLines.map((line, idx) => {
+                const changed = baselineJsonLines[idx] !== line;
+                return (
+                  <div
+                    key={idx}
+                    className={`flex items-start gap-3 px-2 rounded ${
+                      changed
+                        ? 'bg-secondary-container/10 border-l-2 border-secondary-container'
+                        : 'border-l-2 border-transparent'
                     }`}
                   >
-                    {draft.conflicts.length} Konflik
-                  </span>
-                </div>
-
-                {draft.conflicts.length > 0 ? (
-                  <div className="p-3 rounded bg-tier-2-container text-on-tier-2-container font-body text-body-sm flex flex-col gap-1" role="alert">
-                    {draft.conflicts.map((c) => (
-                      <p key={c}>· {c}</p>
-                    ))}
+                    <span className="w-5 text-right select-none text-slate-600 tabular-nums shrink-0">
+                      {idx + 1}
+                    </span>
+                    <span className={`whitespace-pre ${changed ? 'text-secondary-container' : 'text-slate-200'}`}>
+                      {line}
+                    </span>
                   </div>
-                ) : null}
-
-                {draft.warnings.length > 0 ? (
-                  <div className="p-3 rounded bg-tier-3-container/80 text-on-tier-3-container font-body text-body-sm flex items-start gap-2" role="alert">
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-tier-3" aria-hidden="true" />
-                    <div className="flex flex-col gap-1">
-                      {draft.warnings.map((w) => (
-                        <p key={w}>{w}</p>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                <div className="flex flex-col gap-2 text-body-sm">
-                  <div className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-tier-1 shrink-0 mt-0.5" aria-hidden="true" />
-                    <p>
-                      <strong>Sistem akan:</strong> Memantau stok &lt;{' '}
-                      <span className="tabular-nums">{draft.minStock}</span> unit dan menyiapkan draf PO hingga{' '}
-                      <span className="tabular-nums">{formatIDR(numericThreshold)}</span> ke Tier 2.
-                    </p>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Ban className="w-4 h-4 text-tier-3 shrink-0 mt-0.5" aria-hidden="true" />
-                    <p>
-                      <strong>Dilarang:</strong> Mengirim PO &gt;{' '}
-                      <span className="tabular-nums">{formatIDR(numericThreshold)}</span> tanpa Owner
-                      {draft.requirePromoConsent
-                        ? ' atau menghubungi pelanggan tanpa izin promosi aktif.'
-                        : ' (cek izin promosi dinonaktifkan pada draf ini).'}
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  className={`p-3 rounded flex items-start gap-2 ${
-                    draft.conflicts.length === 0
-                      ? 'bg-tier-1-container/70 text-on-tier-1-container'
-                      : 'bg-tier-2-container text-on-tier-2-container'
-                  }`}
-                >
-                  <ClipboardCheck className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                  <div className="text-body-sm">
-                    <p className="font-label text-label-sm">
-                      {draft.conflicts.length === 0
-                        ? 'CEK ANGKA DETERMINISTIK: LOLOS'
-                        : 'CEK ANGKA DETERMINISTIK: PERLU PENYESUAIAN'}
-                    </p>
-                    <p>
-                      Ambang {formatIDR(numericThreshold)} · Stok {draft.minStock} unit · TTL {draft.ttlHours} jam.
-                    </p>
-                  </div>
-                </div>
-              </section>
-
-              <section className="bg-obsidian border border-obsidian-border text-on-obsidian rounded-md p-6 flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-on-obsidian-muted">
-                    Skema Aturan JSON
-                  </span>
-                  <span className="font-mono text-mono-sm text-secondary-container">
-                    JSON · {active.version}
-                  </span>
-                </div>
-                <pre
-                  data-lenis-prevent
-                  className="bg-obsidian-card border border-obsidian-border rounded p-3.5 font-mono text-mono-sm text-secondary-container overflow-x-auto leading-relaxed"
-                >
-                  {JSON.stringify(jsonPreview, null, 2)}
-                </pre>
-                <button
-                  type="button"
-                  disabled={!isOwner || activating || draft.conflicts.length > 0}
-                  onClick={() => void handleActivate()}
-                  className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-label text-label-md transition-colors ${
-                    isOwner && draft.conflicts.length === 0
-                      ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary'
-                      : 'bg-obsidian-card text-on-obsidian-muted border border-obsidian-border'
-                  }`}
-                >
-                  {activating ? (
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Lock className="w-4 h-4" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isOwner ? 'Aktifkan Aturan (Owner)' : 'Terkunci · Khusus Peran Owner'}
-                  </span>
-                </button>
-                {!isOwner ? (
-                  <p className="font-body text-body-sm text-on-obsidian-muted text-center">
-                    Server menolak aktivasi aturan dari peran Staf (HTTP 403).
-                  </p>
-                ) : null}
-              </section>
+                );
+              })}
             </div>
-          </div>
-        </>
-      )}
-    </AppShell>
+
+            <div className="p-5 pt-4 border-t border-white/[0.08] flex flex-col gap-2.5">
+              <motion.button
+                whileTap={isOwner && draft.conflicts.length === 0 && !prefersReducedMotion ? { scale: 0.985 } : undefined}
+                type="button"
+                disabled={!isOwner || activating || draft.conflicts.length > 0}
+                title={!isOwner ? 'Khusus Owner' : undefined}
+                onClick={() => void handleActivate()}
+                className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-label text-label-md transition-colors ${
+                  isOwner && draft.conflicts.length === 0
+                    ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary'
+                    : 'bg-white/[0.06] text-slate-400 border border-white/10 cursor-not-allowed'
+                }`}
+              >
+                {activating ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Lock className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>
+                  {isOwner ? 'Aktifkan Aturan (Owner)' : 'Terkunci · Khusus Owner'}
+                </span>
+              </motion.button>
+              {!isOwner ? (
+                <p className="font-body text-[12px] text-slate-400 text-center">
+                  Server menolak aktivasi aturan dari peran Staf (HTTP 403).
+                </p>
+              ) : null}
+            </div>
+          </section>
+        </div>
+      </div>
+    </>
   );
 }

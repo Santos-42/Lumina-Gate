@@ -193,7 +193,19 @@ export function QuickGoPalette() {
   }, []);
 
   useEffect(() => {
+    function handleExternalOpen() {
+      setActiveIdx(0);
+      setOpen(true);
+    }
+
     function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setActiveIdx(0);
+        setOpen((prev) => !prev);
+        return;
+      }
+
       if (e.key === 'Escape') {
         if (open) {
           e.preventDefault();
@@ -250,7 +262,11 @@ export function QuickGoPalette() {
     }
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('lumina:open-quick-go', handleExternalOpen);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('lumina:open-quick-go', handleExternalOpen);
+    };
   }, [actions, activeIdx, executeAction, open]);
 
   const groups: Array<PaletteAction['group']> = [
@@ -261,25 +277,8 @@ export function QuickGoPalette() {
   ];
 
   return (
-    <>
-      {/* Indikator klik tipis di pojok kanan bawah desktop */}
-      <button
-        type="button"
-        onClick={() => {
-          setActiveIdx(0);
-          setOpen(true);
-        }}
-        className="hidden md:inline-flex items-center gap-2 fixed bottom-4 right-4 z-30 px-3 py-1.5 rounded-full bg-obsidian/88 text-white/90 hover:text-white border border-white/15 backdrop-blur-md shadow-lg text-[11px] font-medium transition-colors"
-        aria-label="Buka navigasi cepat dengan tombol Escape"
-      >
-        <kbd className="px-1.5 py-0.5 rounded bg-white/15 font-mono text-[10px] leading-none text-secondary-container">
-          Esc
-        </kbd>
-        <span>Navigasi Cepat</span>
-      </button>
-
-      <AnimatePresence>
-        {open ? (
+    <AnimatePresence>
+      {open ? (
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -376,12 +375,11 @@ export function QuickGoPalette() {
               {/* Footer petunjuk keyboard */}
               <div className="px-5 py-2.5 border-t border-obsidian-border bg-obsidian-card/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
                 <span>↑ ↓ pilih · Enter buka</span>
-                <span>Esc tutup</span>
+                <span>⌘K / Esc tutup</span>
               </div>
             </motion.div>
           </motion.div>
         ) : null}
-      </AnimatePresence>
-    </>
+    </AnimatePresence>
   );
 }

@@ -4,7 +4,7 @@ function ShimmerBlock({ className }: { className: string }) {
 
 export function PageFallbackSkeleton() {
   return (
-    <div className="min-h-[60vh] max-w-6xl mx-auto px-4 sm:px-page-margin py-10 flex flex-col gap-6" role="status" aria-label="Memuat halaman">
+    <div className="min-h-[60vh] max-w-[1440px] mx-auto px-4 sm:px-6 pt-6 pb-14 flex flex-col gap-6" role="status" aria-label="Memuat halaman">
       <div className="flex flex-col gap-2">
         <ShimmerBlock className="h-4 w-32" />
         <ShimmerBlock className="h-9 w-72 max-w-full" />
@@ -76,10 +76,10 @@ export function LedgerSkeleton() {
           <ShimmerBlock className="h-10 w-28 rounded-full" />
         </div>
       </div>
-      <ShimmerBlock className="h-14 w-full rounded-md" />
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <ShimmerBlock className="lg:col-span-8 h-80 rounded-md" />
-        <ShimmerBlock className="lg:col-span-4 h-80 rounded-md" />
+      <ShimmerBlock className="h-14 w-full rounded-2xl" />
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-6">
+        <ShimmerBlock className="h-80 rounded-2xl" />
+        <ShimmerBlock className="h-80 rounded-2xl" />
       </div>
       <span className="sr-only">Memuat entri Scope Ledger...</span>
     </div>
@@ -93,19 +93,19 @@ export function ConsentSkeleton() {
         <ShimmerBlock className="h-4 w-40" />
         <ShimmerBlock className="h-9 w-80 max-w-full" />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 flex flex-col gap-3">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-6">
+        <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
             <ShimmerBlock className="h-8 w-24 rounded-full" />
             <ShimmerBlock className="h-8 w-20 rounded-full" />
             <ShimmerBlock className="h-8 w-28 rounded-full" />
             <ShimmerBlock className="h-8 w-24 rounded-full" />
           </div>
-          <ShimmerBlock className="h-72 rounded-md" />
+          <ShimmerBlock className="h-72 rounded-2xl" />
         </div>
-        <div className="lg:col-span-4 flex flex-col gap-4">
-          <ShimmerBlock className="h-64 rounded-md" />
-          <ShimmerBlock className="h-40 rounded-md" />
+        <div className="flex flex-col gap-4">
+          <ShimmerBlock className="h-64 rounded-2xl" />
+          <ShimmerBlock className="h-40 rounded-2xl" />
         </div>
       </div>
       <span className="sr-only">Memuat daftar consent pelanggan...</span>
@@ -120,14 +120,14 @@ export function IntentStudioSkeleton() {
         <ShimmerBlock className="h-4 w-28" />
         <ShimmerBlock className="h-9 w-80 max-w-full" />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 flex flex-col gap-4">
-          <ShimmerBlock className="h-52 rounded-md" />
-          <ShimmerBlock className="h-64 rounded-md" />
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_420px] gap-6">
+        <div className="flex flex-col gap-4">
+          <ShimmerBlock className="h-52 rounded-2xl" />
+          <ShimmerBlock className="h-64 rounded-2xl" />
         </div>
-        <div className="lg:col-span-5 flex flex-col gap-4">
-          <ShimmerBlock className="h-56 rounded-md" />
-          <ShimmerBlock className="h-72 rounded-md" />
+        <div className="flex flex-col gap-4">
+          <ShimmerBlock className="h-56 rounded-2xl" />
+          <ShimmerBlock className="h-72 rounded-2xl" />
         </div>
       </div>
       <span className="sr-only">Memuat aturan bisnis...</span>

@@ -34,3 +34,5 @@ export const PAGE_TRANSITION = {
   exitDuration: 0.16,
   ease: EASE_EDITORIAL,
 } as const;
+
+export const STAGGER_FAST = 0.04;
