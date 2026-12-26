@@ -48,25 +48,44 @@ export function FloatingPillNav() {
 
   useEffect(() => {
     function handleScroll() {
-      const y = window.scrollY;
-      setScrolled(y > SCROLL_THRESHOLD_PX);
-
-      let current = 'mengapa';
-      for (const sec of SECTIONS) {
-        const el = document.getElementById(sec.id);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= 240) {
-            current = sec.id;
-          }
-        }
-      }
-      setActiveSection(current);
+      setScrolled(window.scrollY > SCROLL_THRESHOLD_PX);
     }
 
-    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      const visibleIds = new Set<string>();
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              visibleIds.add(entry.target.id);
+            } else {
+              visibleIds.delete(entry.target.id);
+            }
+          }
+          for (let i = SECTIONS.length - 1; i >= 0; i -= 1) {
+            const sec = SECTIONS[i];
+            if (sec && visibleIds.has(sec.id)) {
+              setActiveSection(sec.id);
+              break;
+            }
+          }
+        },
+        { rootMargin: '-20% 0px -60% 0px', threshold: 0 }
+      );
+
+      for (const sec of SECTIONS) {
+        const el = document.getElementById(sec.id);
+        if (el) observer.observe(el);
+      }
+    }
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      observer?.disconnect();
+    };
   }, []);
 
   useEffect(() => {
