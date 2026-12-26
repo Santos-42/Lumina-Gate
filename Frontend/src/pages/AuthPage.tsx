@@ -11,13 +11,12 @@ import {
   Loader2,
   Lock,
   Mail,
-  Pause,
-  Play,
   User,
 } from 'lucide-react';
 import { shortHash } from '@shared/policy-engine/router';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { LuminaGateMotionCanvas } from '@/components/auth/LuminaGateMotionCanvas';
+import { LuminaProductReel } from '@/components/auth/LuminaProductReel';
 import {
   GitHubLogoSvg,
   GoogleLogoSvg,
@@ -27,6 +26,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { EASE_EDITORIAL, SPRING_SLIDER } from '@/lib/motion';
 
 const REMEMBER_EMAIL_KEY = 'lumina_gate_remember_email';
 
@@ -75,9 +75,7 @@ export default function AuthPage() {
   const { loginWithCredentials, registerAccount, runtimeMode, summary } = useAuth();
   const { showToast } = useToast();
   const prefersReducedMotion = useReducedMotion();
-  const videoRef = useRef<HTMLVideoElement | null>(null);
   const loginSubmitRef = useRef<HTMLButtonElement | null>(null);
-  const [videoPlaying, setVideoPlaying] = useState(!prefersReducedMotion);
 
   const [mode, setMode] = useState<'login' | 'register'>(
     pathname === '/register' ? 'register' : 'login'
@@ -131,17 +129,6 @@ export default function AuthPage() {
     const targetPath = nextMode === 'register' ? '/register' : '/login';
     if (pathname !== targetPath) {
       navigate(`${targetPath}${search}`, { replace: true });
-    }
-  }
-
-  function handleToggleVideo() {
-    const el = videoRef.current;
-    if (!el) return;
-    if (el.paused) {
-      void el.play().then(() => setVideoPlaying(true)).catch(() => {});
-    } else {
-      el.pause();
-      setVideoPlaying(false);
     }
   }
 
@@ -608,14 +595,23 @@ export default function AuthPage() {
             </div>
           </div>
 
-          {/* Overlay Geser Spring Halus dengan Video Explainer Bersih */}
+          {/* Overlay Geser Spring Halus dengan Retina Product Motion Stage */}
           <motion.div
             initial={false}
             animate={{ x: isRegister ? '0%' : '100%' }}
-            transition={{ type: 'spring', stiffness: 240, damping: 30, mass: 0.95 }}
+            transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_SLIDER}
             className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden bg-[#0B0E14] text-white shadow-[0_24px_60px_-24px_rgba(11,14,20,0.45)]"
           >
             <div className="relative h-full w-full overflow-hidden">
+              {/* Pencahayaan ambient top-edge sangat halus */}
+              <div
+                className="pointer-events-none absolute inset-0 z-0"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 65% 40% at 50% 0%, rgba(56,189,248,0.08), transparent 70%)',
+                }}
+                aria-hidden="true"
+              />
               {/* Hairline struktural tepi pertemuan */}
               <div
                 className={`pointer-events-none absolute inset-y-0 w-px z-20 bg-gradient-to-b from-white/10 via-[#86F2E4]/45 to-white/10 ${
@@ -639,10 +635,10 @@ export default function AuthPage() {
                   <AnimatePresence mode="wait">
                     <motion.h2
                       key={mode}
-                      initial={{ opacity: 0, y: 6 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
                       className="font-display text-[21px] lg:text-[23px] font-semibold text-white leading-[1.22] tracking-[-0.02em] text-balance"
                     >
                       {isRegister
@@ -652,47 +648,8 @@ export default function AuthPage() {
                   </AnimatePresence>
                 </div>
 
-                {/* Tengah: Video Explainer Murni (0 tulisan/badge menumpuk di atas video) */}
-                <div className="flex flex-col gap-2">
-                  <div className="w-full rounded-2xl border border-white/10 bg-[#07090E] overflow-hidden shadow-2xl">
-                    <video
-                      ref={videoRef}
-                      src="/media/lumina-gate-explainer.mp4"
-                      autoPlay={!prefersReducedMotion}
-                      loop
-                      muted
-                      playsInline
-                      preload="metadata"
-                      onPlay={() => setVideoPlaying(true)}
-                      onPause={() => setVideoPlaying(false)}
-                      aria-label="Video alur kerja Lumina Gate: Usulan Agen, Privacy Proxy 0 PII, Pre-Action Gate 3-Tier, dan Scope Ledger SHA-256"
-                      className="w-full aspect-[12/7] block object-cover"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2 px-0.5">
-                    <span className="font-mono text-[10.5px] text-slate-400">
-                      Alur 4 Tahap · 16 dtk · Loop otomatis
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleToggleVideo}
-                      aria-label={videoPlaying ? 'Jeda video explainer' : 'Putar video explainer'}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white hover:border-white/25 font-mono text-[10px] transition-colors"
-                    >
-                      {videoPlaying ? (
-                        <>
-                          <Pause className="w-3 h-3" aria-hidden="true" />
-                          <span>Jeda</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="w-3 h-3" aria-hidden="true" />
-                          <span>Putar</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+                {/* Tengah: Retina Product Motion Stage (native React + SVG + GPU Framer Motion) */}
+                <LuminaProductReel summary={summary} />
 
                 {/* Bawah: 1 Strip Info Singkat + Tombol CTA Utama */}
                 <div className="flex flex-col gap-2.5">
@@ -706,10 +663,10 @@ export default function AuthPage() {
                   </div>
 
                   <motion.button
-                    whileTap={{ scale: 0.98 }}
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                     type="button"
                     onClick={() => switchMode(isRegister ? 'login' : 'register')}
-                    className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-[#0B0E14] backdrop-blur-sm text-white font-label text-label-md transition-colors"
+                    className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-[#0B0E14] backdrop-blur-sm text-white font-label text-label-md transition-[transform,border-color,background-color,color] duration-200 ease-out"
                   >
                     {isRegister ? (
                       <>

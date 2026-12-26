@@ -5,14 +5,14 @@ export function useLenisScroll(enabled = true): void {
   useEffect(() => {
     if (!enabled) return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    if (prefersReduced || isCoarsePointer) return;
 
     const lenis = new Lenis({
-      duration: 1.05,
+      lerp: 0.085,
+      wheelMultiplier: 0.95,
       smoothWheel: true,
-      touchMultiplier: 1.2,
-      prevent: (node) =>
-        Boolean(node.closest('[data-lenis-prevent]')),
+      prevent: (node) => Boolean(node.closest('[data-lenis-prevent]')),
     });
 
     let rafId = 0;

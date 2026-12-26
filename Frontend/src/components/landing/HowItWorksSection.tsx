@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Ban,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { formatIDR } from '@shared/policy-engine/router';
 import type { PublicSummary } from '@shared/policy-engine/types';
+import { EASE_EDITORIAL } from '@/lib/motion';
 
 interface StepSpec {
   index: number;
@@ -63,8 +64,9 @@ interface HowItWorksSectionProps {
 }
 
 export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
-  const progressPct = ((activeIndex + 1) / STEPS.length) * 100;
+  const progressRatio = (activeIndex + 1) / STEPS.length;
 
   const activeVersion = summary?.activeVersion ?? 'v3';
   const maxPoTier2 = summary?.maxPoTier2Idr ?? 5000000;
@@ -102,9 +104,9 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
               aria-hidden="true"
             >
               <motion.div
-                className="w-full bg-gradient-to-b from-secondary-container to-cobalt-bright origin-top"
-                animate={{ height: `${progressPct}%` }}
-                transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}
+                className="w-full h-full bg-gradient-to-b from-secondary-container to-cobalt-bright origin-top"
+                animate={{ scaleY: progressRatio }}
+                transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.4, ease: EASE_EDITORIAL }}
               />
             </div>
 
@@ -181,10 +183,10 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 0 ? (
                     <motion.div
                       key="stage-0"
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
                       className="flex flex-col gap-5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -236,10 +238,10 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 1 ? (
                     <motion.div
                       key="stage-1"
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
                       className="flex flex-col gap-5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -292,10 +294,10 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 2 ? (
                     <motion.div
                       key="stage-2"
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
                       className="flex flex-col gap-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -364,10 +366,10 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 3 ? (
                     <motion.div
                       key="stage-3"
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
                       className="flex flex-col gap-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -53,10 +53,14 @@ app.get('/api/health', async (c) => {
 app.all('/api/v1/*', async (c) => {
   try {
     const store = getStore(c.env);
-    return dispatchApiRequest(c.req.raw, store, c.env);
+    return await dispatchApiRequest(c.req.raw, store, c.env);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Konfigurasi server produksi belum lengkap.';
-    return c.json({ ok: false, error: { code: 'CONFIG_ERROR', message } }, 500);
+    const message = err instanceof Error ? err.message : 'Terjadi kesalahan internal server.';
+    const isConfigError = /LEDGER_HMAC_SECRET|Binding DB/i.test(message);
+    return c.json(
+      { ok: false, error: { code: isConfigError ? 'CONFIG_ERROR' : 'INTERNAL_ERROR', message } },
+      500
+    );
   }
 });
 

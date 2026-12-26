@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
+import { SPRING_TACTILE } from '@/lib/motion';
 
 interface NavSection {
   id: string;
@@ -48,25 +49,31 @@ export function FloatingPillNav() {
 
   useEffect(() => {
     function handleScroll() {
-      const y = window.scrollY;
-      setScrolled(y > SCROLL_THRESHOLD_PX);
-
-      let current = 'mengapa';
-      for (const sec of SECTIONS) {
-        const el = document.getElementById(sec.id);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          if (rect.top <= 240) {
-            current = sec.id;
-          }
-        }
-      }
-      setActiveSection(current);
+      setScrolled(window.scrollY > SCROLL_THRESHOLD_PX);
     }
 
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.target.id) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: '-25% 0px -60% 0px', threshold: 0.01 }
+    );
+    for (const sec of SECTIONS) {
+      const el = document.getElementById(sec.id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -87,7 +94,7 @@ export function FloatingPillNav() {
       <motion.nav
         ref={navRef}
         layout
-        transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.7 }}
+        transition={SPRING_TACTILE}
         aria-label="Navigasi Utama Landing Page"
         onMouseEnter={() => {
           clearCollapseTimer();
@@ -163,7 +170,7 @@ export function FloatingPillNav() {
                     {isActive ? (
                       <motion.span
                         layoutId="landing-nav-pill"
-                        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                        transition={SPRING_TACTILE}
                         className="absolute inset-0 rounded-full bg-white shadow-sm border border-slate-200/70"
                         aria-hidden="true"
                       />
