@@ -4,7 +4,7 @@ import { createSessionForUser, isValidRole } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { enforceAuthRateLimit } from '../_lib/rate-limit';
 import { getStore, type EdgeStore } from '../_lib/store';
-import type { Env, PagesContext } from '../_lib/types';
+import { isDemoLoginEnabled, type Env, type PagesContext } from '../_lib/types';
 
 interface LoginBody {
   email?: string;
@@ -28,8 +28,7 @@ export async function handleLogin(
   let matchedUser = null;
 
   if (body.demoRole !== undefined) {
-    // NEW-02: tolak demo login jika ALLOW_DEMO_LOGIN disetel ke "false"
-    if (env?.ALLOW_DEMO_LOGIN === 'false') {
+    if (!isDemoLoginEnabled(env)) {
       return errorResponse(
         403,
         'DEMO_LOGIN_DISABLED',

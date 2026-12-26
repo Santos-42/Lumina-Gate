@@ -1,14 +1,14 @@
 import { requireOwner } from '../_lib/auth';
 import { errorResponse, jsonResponse } from '../_lib/http';
 import { getStore, type EdgeStore } from '../_lib/store';
-import type { Env, PagesContext } from '../_lib/types';
+import { isDemoLoginEnabled, type Env, type PagesContext } from '../_lib/types';
 
 export async function handleResetDemo(
   request: Request,
   store: EdgeStore,
   env?: Env
 ): Promise<Response> {
-  if (env?.APP_ENV === 'production' && env?.ALLOW_DEMO_LOGIN === 'false') {
+  if (!isDemoLoginEnabled(env)) {
     return errorResponse(
       403,
       'RESET_DEMO_DISABLED',

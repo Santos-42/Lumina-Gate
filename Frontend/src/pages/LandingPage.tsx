@@ -14,7 +14,7 @@ import { EASE_EDITORIAL, VIEWPORT_ONCE } from '@/lib/motion';
 
 export default function LandingPage() {
   useLenisScroll(true);
-  const { user, summary, refreshSummary } = useAuth();
+  const { user, loading, summary, refreshSummary } = useAuth();
   const prefersReducedMotion = useReducedMotion();
   const dashboardRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
@@ -25,8 +25,10 @@ export default function LandingPage() {
   const dashboardScale = useTransform(scrollYProgress, [0, 0.35, 1], [0.985, 1, 1]);
 
   useEffect(() => {
-    void refreshSummary();
-  }, [refreshSummary]);
+    if (!loading && summary === null) {
+      void refreshSummary();
+    }
+  }, [loading, summary, refreshSummary]);
 
   const passedChecks = summary?.passedChecks ?? 4;
   const totalChecks = summary?.totalChecks ?? 5;

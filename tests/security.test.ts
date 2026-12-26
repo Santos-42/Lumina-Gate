@@ -1661,3 +1661,130 @@ describe('Security Headers Middleware (src/app.ts)', () => {
     expect(loginRes.headers.get('cache-control')).toBe('no-store');
   });
 });
+
+describe('Sprint 3: production fail-closed dan registrasi atomik', () => {
+  it('menolak demo login di production walaupun ALLOW_DEMO_LOGIN tidak diset', async () => {
+    const store = createIsolatedMemoryStore();
+    const res = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demoRole: 'Owner' }),
+      }),
+      store,
+      { APP_ENV: 'production' }
+    );
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error?: { code?: string } }).error?.code).toBe(
+      'DEMO_LOGIN_DISABLED'
+    );
+  });
+
+  it('menolak reset demo di production walaupun ALLOW_DEMO_LOGIN tidak diset', async () => {
+    const store = createIsolatedMemoryStore();
+    const login = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'owner@sumberpangan.id', password: 'OwnerDemo#Pass' }),
+      }),
+      store,
+      { APP_ENV: 'production' }
+    );
+    expect(login.status).toBe(200);
+    const cookie = extractSessionCookie(login);
+    const res = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/system/reset-demo', {
+        method: 'POST',
+        headers: { Cookie: cookie },
+        body: JSON.stringify({}),
+      }),
+      store,
+      { APP_ENV: 'production' }
+    );
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error?: { code?: string } }).error?.code).toBe(
+      'RESET_DEMO_DISABLED'
+    );
+  });
+
+  it('menolak registrasi publik di production', async () => {
+    const store = createIsolatedMemoryStore();
+    const res = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Produksi User',
+          storeName: 'Toko Produksi',
+          email: 'prod-user@example.id',
+          password: 'PasswordKuat#99',
+        }),
+      }),
+      store,
+      { APP_ENV: 'production', ALLOW_DEMO_LOGIN: 'false' }
+    );
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error?: { code?: string } }).error?.code).toBe(
+      'PUBLIC_REGISTRATION_DISABLED'
+    );
+    expect(await store.findUserByEmail('prod-user@example.id')).toBeNull();
+  });
+
+  it('tidak menyimpan email mentah pada bukti re-consent', async () => {
+    const store = createIsolatedMemoryStore();
+    const ownerLogin = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demoRole: 'Owner' }),
+      }),
+      store
+    );
+    const ownerCookie = extractSessionCookie(ownerLogin);
+    const renew = await dispatchApiRequest(
+      new Request('http://localhost/api/v1/consents/renew', {
+        method: 'POST',
+        headers: { Cookie: ownerCookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerId: '#PLG-4410',
+          reconsentEvidence: 'email pelanggan@example.id',
+        }),
+      }),
+      store
+    );
+    expect(renew.status).toBe(200);
+    const saved = await store.getConsentById('#PLG-4410');
+    expect(saved?.sourceAndValidity).not.toContain('pelanggan@example.id');
+    expect(saved?.sourceAndValidity).toContain('[EMAIL_REDACTED]');
+  });
+
+  it('registrasi atomik rollback akun bila ledger gagal', async () => {
+    const store = createIsolatedMemoryStore();
+    await store.__failNextLedgerAppendForTest();
+    await expect(
+      store.createUserWithLedger({
+        user: {
+          email: 'rollback-user@example.id',
+          name: 'Rollback User',
+          storeName: 'Rollback Store',
+          role: 'Staf',
+          passwordSalt: 'a1b2c3d4e5f60718293a4b5c6d7e8f90',
+          passwordHash: 'x'.repeat(64),
+        },
+        ledger: {
+          attribution: 'Staf',
+          attrCode: 'staff',
+          eventType: 'user_registered',
+          action: 'USER_REGISTERED',
+          detailTitle: 'Pendaftaran Akun Baru (Staf)',
+          verdict: 'Akun Aktif',
+          verdictTone: 'tier1',
+          diff: { removed: 'account_status: BELUM_TERDAFTAR', added: 'account_status: ACTIVE' },
+        },
+      })
+    ).rejects.toThrow('LEDGER_APPEND_FORCED_FAILURE');
+    expect(await store.findUserByEmail('rollback-user@example.id')).toBeNull();
+    expect((await store.getLedgerEntries()).totalCount).toBe(4);
+  });
+});

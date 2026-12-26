@@ -14,23 +14,22 @@ Verifikasi lokal saat pembaruan ini: `npm run typecheck` lolos, `npm run test` *
 
 Asumsi beban: satu Owner, beberapa Staf, dan demo UMKM—bukan multi-tenant tinggi. Concurrency dibuktikan dengan reproduksi lokal yang dikontrol, bukan load test D1 multi-isolate.
 
-## A. Audit baru — terbukti
+## A. Audit baru — terbukti dan tindak lanjut
 
-### A1. Registrasi publik masih menghasilkan sesi Staf di production
+> A1–A4 sudah diperbaiki setelah reproduksi awal dan masuk verifikasi lokal 120 test. A5–A11 masih terbuka kecuali disebut lain.
 
-- **File:** `src/api/v1/auth/register.ts:19-126`; akses baca terkait di `src/api/v1/consents/index.ts`, `src/api/v1/inbox/index.ts`, dan `src/api/v1/ledger/index.ts`.
-- **Masalah:** Endpoint tidak memeriksa `APP_ENV`. Role dari body memang diabaikan dan akun baru menjadi `Staf`, tetapi sesi tetap dibuat. Staf dapat membaca inbox, consent, dan ledger.
-- **Bukti lokal:** Dengan env `{ APP_ENV: 'production', ALLOW_DEMO_LOGIN: 'false' }`, registrasi anonim menghasilkan `201`; sesi tersebut kemudian membaca `/api/v1/inbox`, `/api/v1/consents`, dan `/api/v1/ledger` masing-masing `200`.
-- **Perbaiki:** Untuk deployment single-Owner, nonaktifkan registrasi publik production (`403 PUBLIC_REGISTRATION_DISABLED`). Jika registrasi memang dibutuhkan, buat alur invite Owner dan batasi endpoint yang boleh diakses Staf.
-- **Risiko:** Akun dan sesi operasional dapat dibuat anonim; data bisnis dan audit terbuka lebih luas dari kebutuhan Staf.
+### A1. Registrasi publik di production — **sudah diperbaiki setelah audit ini**
 
-### A2. Bukti re-consent dapat menyimpan dan mengembalikan PII mentah
+- **File:** `src/api/v1/auth/register.ts`.
+- **Perbaikan:** `APP_ENV=production` sekarang mengembalikan `403 PUBLIC_REGISTRATION_DISABLED` sebelum registrasi diproses. Login kredensial tetap normal; login `demoRole` tetap ditolak.
+- **Verifikasi:** regression test production registration disabled dan local credential login/register flow.
 
-- **File:** `src/api/v1/consents/renew.ts:31,50-51`; response consent di `src/api/v1/consents/index.ts` dan `src/api/v1/inbox/index.ts`.
-- **Masalah:** `reconsentEvidence` hanya divalidasi minimal 8 karakter lalu disimpan mentah dalam `sourceAndValidity` (maksimal 60 karakter). Response consent mengembalikan field tersebut ke semua pengguna terautentikasi, termasuk Staf.
-- **Bukti lokal:** Owner melakukan renew dengan bukti `email pelanggan@example.id`; response Staf pada `/api/v1/consents` mengembalikan teks tersebut.
-- **Perbaiki:** Simpan hanya metadata bukti yang perlu, misalnya waktu, kanal, dan referensi/hash. Jangan simpan isi bukti mentah; batasi field yang dikembalikan berdasarkan peran.
-- **Risiko:** Email, telepon, NIK, atau alamat dapat tersimpan dan terbuka ke pengguna lain yang memiliki sesi.
+### A2. Bukti re-consent PII mentah — **sudah dimitigasi setelah audit ini**
+
+- **File:** `src/api/v1/consents/renew.ts`; masking memakai `maskFreeText` dari `shared/policy-engine/privacy.ts`.
+- **Perbaikan:** Bukti dibatasi 240 karakter, dimask sebelum disimpan (maksimal 60 karakter tampil), dan metadata ledger mencatat `reconsent_evidence_pii_redacted`.
+- **Verifikasi:** regression test membuktikan email mentah tidak tersimpan dan diganti `[EMAIL_REDACTED]`.
+- **Catatan:** Masking regex bukan pengganti penyimpanan metadata/hash untuk semua bentuk PII; perbaikan lanjutan tetap disarankan bila bukti nyata disimpan.
 
 ### A3. Registrasi dapat membuat akun tanpa entri ledger
 
@@ -40,13 +39,11 @@ Asumsi beban: satu Owner, beberapa Staf, dan demo UMKM—bukan multi-tenant ting
 - **Perbaiki:** Buat transaksi store khusus registrasi agar pembuatan akun dan ledger atomik. Sesi sebaiknya dibuat setelah transaksi sukses.
 - **Risiko:** Akun dapat digunakan tanpa jejak audit yang sesuai saat ledger atau D1 gagal.
 
-### A4. Guard demo/reset produksi fail-open
+### A4. Guard demo/reset produksi fail-open — **sudah diperbaiki setelah audit ini**
 
-- **File:** `src/api/v1/auth/login.ts:31-33`; `src/api/v1/system/reset-demo.ts:11-17`.
-- **Masalah:** Demo login dan reset demo hanya ditolak bila `ALLOW_DEMO_LOGIN` eksplisit bernilai `"false"`. `APP_ENV=production` saja tidak cukup.
-- **Bukti lokal:** Dengan env hanya `{ APP_ENV: 'production' }`, demo login Owner menghasilkan `200`; Owner yang sudah login juga dapat menjalankan reset demo dengan `200`.
-- **Perbaiki:** Pada production, tolak demo login dan reset demo secara default/fail-closed. Gunakan satu helper konfigurasi produksi agar aturan tidak berbeda antar endpoint.
-- **Risiko:** Konfigurasi produksi yang kehilangan flag dapat membuka login demo dan penghapusan/reseed data.
+- **File:** helper `isProductionEnv`/`isDemoLoginEnabled` di `src/api/v1/_lib/types.ts`; dipakai login, OAuth sandbox, dan reset demo.
+- **Perbaikan:** Production selalu fail-closed meskipun `ALLOW_DEMO_LOGIN` hilang dari env.
+- **Verifikasi:** regression test demo login dan reset demo pada `{ APP_ENV: 'production' }` menghasilkan `403`.
 
 ### A5. Rate limit KV non-atomik
 

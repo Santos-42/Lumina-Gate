@@ -152,6 +152,11 @@ export interface CommitReviewOpenedInput {
   ledger: AppendLedgerInput;
 }
 
+export interface CreateUserWithLedgerInput {
+  user: CreateUserInput;
+  ledger: AppendLedgerInput;
+}
+
 export interface EdgeStore {
   readonly mode: RuntimeMode;
   readonly hmacSecret: string;
@@ -159,6 +164,9 @@ export interface EdgeStore {
   findUserByEmail(email: string): Promise<SeedUser | null>;
   findDemoUserByRole(role: UserRole): Promise<SeedUser | null>;
   createUser(input: CreateUserInput): Promise<SeedUser>;
+  createUserWithLedger(
+    input: CreateUserWithLedgerInput
+  ): Promise<{ user: SeedUser; entry: LedgerEntry }>;
 
   saveSession(tokenHash: string, user: SessionUser, expiresAtIso: string): Promise<void>;
   getSession(tokenHash: string): Promise<ActiveSession | null>;
@@ -734,6 +742,35 @@ export class MemoryEdgeStore implements EdgeStore {
     };
     this.state.users.push(created);
     return { ...created };
+  }
+
+  async createUserWithLedger(
+    input: CreateUserWithLedgerInput
+  ): Promise<{ user: SeedUser; entry: LedgerEntry }> {
+    return this.enqueueLedger(async () => {
+      await this.ensureInit();
+      const existing = this.state.users.find(
+        (u) => u.email.toLowerCase() === input.user.email.trim().toLowerCase()
+      );
+      if (existing) throw new Error('EMAIL_ALREADY_EXISTS');
+      const created: SeedUser = {
+        id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+        email: input.user.email.trim().toLowerCase(),
+        name: input.user.name.trim(),
+        role: input.user.role,
+        passwordSalt: input.user.passwordSalt,
+        passwordHash: input.user.passwordHash,
+        storeName: input.user.storeName.trim(),
+      };
+      const idx = this.state.users.push(created) - 1;
+      try {
+        const prepared = await this.appendLedgerUnlocked(input.ledger);
+        return { user: { ...created }, entry: cloneLedgerEntry(prepared.entry) };
+      } catch (err) {
+        if (this.state.users[idx] === created) this.state.users.splice(idx, 1);
+        throw err;
+      }
+    });
   }
 
   async saveSession(tokenHash: string, user: SessionUser, expiresAtIso: string): Promise<void> {
@@ -1805,6 +1842,64 @@ class D1EdgeStore implements EdgeStore {
       passwordHash: input.passwordHash,
       storeName: input.storeName.trim(),
     };
+  }
+
+  async createUserWithLedger(
+    input: CreateUserWithLedgerInput
+  ): Promise<{ user: SeedUser; entry: LedgerEntry }> {
+    const normalizedEmail = input.user.email.trim().toLowerCase();
+    const id = `usr-${crypto.randomUUID().slice(0, 8)}`;
+    const nowIso = new Date().toISOString();
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const prepared = await this.prepareLedger(input.ledger);
+      try {
+        const results = await this.db.batch([
+          this.db
+            .prepare(
+              `INSERT INTO users (id, email, name, role, password_salt, password_hash, store_name, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+            .bind(
+              id,
+              normalizedEmail,
+              input.user.name.trim(),
+              input.user.role,
+              input.user.passwordSalt,
+              input.user.passwordHash,
+              input.user.storeName.trim(),
+              nowIso
+            ),
+          bindLedgerInsert(this.db.prepare(LEDGER_INSERT_GUARDED_SQL), prepared),
+        ]);
+        const first = results[0] as { meta?: { changes?: number } } | undefined;
+        if (!first || Number(first.meta?.changes ?? 0) !== 1) {
+          throw new Error('USER_INSERT_GUARD_FAILED');
+        }
+        return {
+          user: {
+            id,
+            email: normalizedEmail,
+            name: input.user.name.trim(),
+            role: input.user.role,
+            passwordSalt: input.user.passwordSalt,
+            passwordHash: input.user.passwordHash,
+            storeName: input.user.storeName.trim(),
+          },
+          entry: cloneLedgerEntry(prepared.entry),
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (/UNIQUE|constraint/i.test(msg) && !/ledger_entries/i.test(msg)) {
+          throw new Error('EMAIL_ALREADY_EXISTS');
+        }
+        if (!/UNIQUE|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(msg) || attempt === maxAttempts) {
+          throw err;
+        }
+        await sleepMs(25 * attempt);
+      }
+    }
+    throw new Error('Gagal menulis user + ledger setelah percobaan ulang.');
   }
 
   async saveSession(tokenHash: string, user: SessionUser, expiresAtIso: string): Promise<void> {

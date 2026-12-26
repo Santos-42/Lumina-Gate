@@ -7,7 +7,7 @@ import { createSessionForUser } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { enforceAuthRateLimit } from '../_lib/rate-limit';
 import { getStore, type EdgeStore } from '../_lib/store';
-import type { Env, PagesContext } from '../_lib/types';
+import { isDemoLoginEnabled, type Env, type PagesContext } from '../_lib/types';
 
 export type OAuthProvider = 'google' | 'microsoft' | 'github';
 
@@ -33,7 +33,7 @@ export async function handleOAuthLogin(
   store: EdgeStore,
   env?: Env
 ): Promise<Response> {
-  if (env?.ALLOW_DEMO_LOGIN === 'false' || env?.APP_ENV === 'production') {
+  if (!isDemoLoginEnabled(env)) {
     return errorResponse(
       403,
       'OAUTH_SIMULATION_DISABLED',

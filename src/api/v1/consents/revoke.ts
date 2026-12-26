@@ -1,4 +1,5 @@
 import { formatJakartaDate } from '../../../../shared/policy-engine/router';
+import { maskFreeText } from '../../../../shared/policy-engine/privacy';
 import { requireAuth } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { getStore, type EdgeStore } from '../_lib/store';
@@ -23,7 +24,7 @@ export async function handleRevokeConsent(
   if (!normalized || !/^#[A-Z0-9-]+$/.test(normalized)) {
     return errorResponse(400, 'INVALID_CUSTOMER_ID', 'Format ID harus diawali tanda # (contoh: #PLG-8842).');
   }
-  const sourceLabel = String(parsed.data.source ?? 'Balasan Pesan (STOP)').trim() || 'Balasan Pesan (STOP)';
+  const sourceLabel = maskFreeText(String(parsed.data.source ?? 'Balasan Pesan (STOP)').trim()).masked.slice(0, 80) || 'Balasan Pesan (STOP)';
   const existing = await store.getConsentById(normalized);
   if (!existing) {
     return errorResponse(

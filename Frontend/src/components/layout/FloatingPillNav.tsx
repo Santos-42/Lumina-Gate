@@ -55,26 +55,40 @@ export function FloatingPillNav() {
 
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting && entry.target.id) {
-            setActiveSection(entry.target.id);
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      const visibleIds = new Set<string>();
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              visibleIds.add(entry.target.id);
+            } else {
+              visibleIds.delete(entry.target.id);
+            }
           }
-        }
-      },
-      { rootMargin: '-25% 0px -60% 0px', threshold: 0.01 }
-    );
-    for (const sec of SECTIONS) {
-      const el = document.getElementById(sec.id);
-      if (el) observer.observe(el);
+          for (let i = SECTIONS.length - 1; i >= 0; i -= 1) {
+            const sec = SECTIONS[i];
+            if (sec && visibleIds.has(sec.id)) {
+              setActiveSection(sec.id);
+              break;
+            }
+          }
+        },
+        { rootMargin: '-20% 0px -60% 0px', threshold: 0 }
+      );
+
+      for (const sec of SECTIONS) {
+        const el = document.getElementById(sec.id);
+        if (el) observer.observe(el);
+      }
     }
-    return () => observer.disconnect();
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      observer?.disconnect();
+    };
   }, []);
 
   useEffect(() => {
