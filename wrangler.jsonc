@@ -27,7 +27,7 @@
   ],
   "vars": {
     "APP_ENV": "production",
-    "ALLOW_DEMO_LOGIN": "true",
+    "ALLOW_DEMO_LOGIN": "false",
     "STORE_NAME": "Toko Sumber Pangan Jaya",
     "MODEL_NAME": "Muse Ember 1.1",
     "LLM_BASE_URL": "https://openrouter.ai/api/v1",

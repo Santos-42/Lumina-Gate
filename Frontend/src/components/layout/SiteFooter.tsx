@@ -7,19 +7,16 @@ import {
   Copy,
   Github,
   Linkedin,
-  Loader2,
   Mail,
   Send,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { shortHash } from '@shared/policy-engine/router';
-import type { UserRole } from '@shared/policy-engine/types';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { SectionBlend } from '@/components/landing/SectionBlend';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { ApiError } from '@/lib/api';
 
 const PLATFORM_LINKS = [
   { to: '/intent-studio', label: 'Intent Studio' },
@@ -128,15 +125,13 @@ const INFO_DOCS: Record<string, InfoModalDoc> = {
 };
 
 export function SiteFooter() {
-  const { user, runtimeMode, summary, loginDemo } = useAuth();
+  const { user, runtimeMode, summary } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [copied, setCopied] = useState(false);
   const [digestEmail, setDigestEmail] = useState('');
   const [activeDocKey, setActiveDocKey] = useState<string | null>(null);
-  const [demoBusy, setDemoBusy] = useState<'none' | UserRole>('none');
-  const [navBusyPath, setNavBusyPath] = useState<string | null>(null);
 
   const chainHeadShort = summary?.chainHeadShort ?? '';
   const isFrozen = summary?.operationalStatus ? summary.operationalStatus !== 'operasional' : false;
@@ -168,42 +163,20 @@ export function SiteFooter() {
     showToast(`Terima kasih! Ringkasan rilis & audit akan dikirim ke ${cleaned}.`, 'ok');
   }
 
-  async function handleQuickSwitch(role: UserRole) {
-    setDemoBusy(role);
-    try {
-      await loginDemo(role);
-      showToast(`Masuk cepat sebagai ${role}.`, 'ok');
-      navigate(role === 'Staf' ? '/inbox' : '/intent-studio');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal masuk mode demo.', 'error');
-    } finally {
-      setDemoBusy('none');
+  function handleQuickEntry(preset: 'owner' | 'staf') {
+    if (user) {
+      navigate('/inbox');
+      return;
     }
+    navigate(`/login?preset=${preset}`);
   }
 
-  async function handlePlatformNavigate(targetPath: string) {
+  function handlePlatformNavigate(targetPath: string) {
     if (user) {
       navigate(targetPath);
       return;
     }
-    setNavBusyPath(targetPath);
-    try {
-      await loginDemo('Owner');
-      showToast('Masuk demo Owner otomatis untuk membuka ruang kerja.', 'ok');
-      navigate(targetPath);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 403) {
-        showToast('Masuk cepat nonaktif di mode ini. Silakan masuk terlebih dahulu.', 'info');
-      } else {
-        showToast(
-          err instanceof Error ? err.message : 'Silakan masuk terlebih dahulu untuk membuka halaman ini.',
-          'info'
-        );
-      }
-      navigate(`/login?next=${encodeURIComponent(targetPath)}`);
-    } finally {
-      setNavBusyPath(null);
-    }
+    navigate(`/login?preset=owner&next=${encodeURIComponent(targetPath)}`);
   }
 
   return (
@@ -369,14 +342,10 @@ export function SiteFooter() {
                       <li key={item.to}>
                         <button
                           type="button"
-                          disabled={navBusyPath !== null || demoBusy !== 'none'}
-                          onClick={() => void handlePlatformNavigate(item.to)}
+                          onClick={() => handlePlatformNavigate(item.to)}
                           className="inline-flex items-center gap-1.5 text-left text-slate-200 hover:text-secondary-container transition-colors"
                         >
                           <span>{item.label}</span>
-                          {navBusyPath === item.to ? (
-                            <Loader2 className="w-3 h-3 animate-spin text-secondary-container" aria-hidden="true" />
-                          ) : null}
                         </button>
                       </li>
                     ))}
@@ -478,32 +447,26 @@ export function SiteFooter() {
 
                   <button
                     type="button"
-                    disabled={navBusyPath !== null || demoBusy !== 'none'}
-                    onClick={() => void handlePlatformNavigate('/ledger')}
+                    onClick={() => handlePlatformNavigate('/ledger')}
                     className="min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] text-white hover:border-cobalt-bright font-label text-label-sm whitespace-nowrap transition-colors"
                   >
-                    {navBusyPath === '/ledger' ? (
-                      <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-                    ) : null}
                     <span>Verifikasi Ledger</span>
                   </button>
 
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
-                      disabled={demoBusy !== 'none' || navBusyPath !== null}
-                      onClick={() => void handleQuickSwitch('Owner')}
+                      onClick={() => handleQuickEntry('owner')}
                       className="min-h-[34px] inline-flex items-center justify-center px-2.5 py-1.5 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-[11px] whitespace-nowrap transition-colors"
                     >
-                      {demoBusy === 'Owner' ? '...' : 'Masuk Owner'}
+                      Masuk Owner
                     </button>
                     <button
                       type="button"
-                      disabled={demoBusy !== 'none' || navBusyPath !== null}
-                      onClick={() => void handleQuickSwitch('Staf')}
+                      onClick={() => handleQuickEntry('staf')}
                       className="min-h-[34px] inline-flex items-center justify-center px-2.5 py-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] text-slate-200 hover:text-white font-label text-[11px] whitespace-nowrap transition-colors"
                     >
-                      {demoBusy === 'Staf' ? '...' : 'Masuk Staf'}
+                      Masuk Staf
                     </button>
                   </div>
                 </div>

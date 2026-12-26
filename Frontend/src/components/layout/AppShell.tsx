@@ -23,7 +23,7 @@ import { LuminaGateLoader } from '@/components/ui/LuminaGateLoader';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { api, type HealthResponse } from '@/lib/api';
+import { api, ApiError, type HealthResponse } from '@/lib/api';
 
 interface AppShellProps {
   children: ReactNode;
@@ -91,7 +91,12 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
       showToast(res.message, 'info');
       setModalMode('none');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal mereset demo.', 'error');
+      if (err instanceof ApiError && (err.status === 403 || err.code === 'RESET_DEMO_DISABLED')) {
+        showToast('Reset otomatis dikunci pada mode produksi ketat (ALLOW_DEMO_LOGIN=false).', 'info');
+        setModalMode('none');
+      } else {
+        showToast(err instanceof Error ? err.message : 'Gagal mereset demo.', 'error');
+      }
     } finally {
       setActionBusy(false);
     }

@@ -16,15 +16,12 @@ import {
   User,
 } from 'lucide-react';
 import { shortHash } from '@shared/policy-engine/router';
-import type { UserRole } from '@shared/policy-engine/types';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
 import { LuminaGateMotionCanvas } from '@/components/auth/LuminaGateMotionCanvas';
 import {
   GitHubLogoSvg,
   GoogleLogoSvg,
   MicrosoftLogoSvg,
-  OAuthModal,
-  type OAuthProviderId,
 } from '@/components/auth/OAuthModal';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
@@ -32,6 +29,19 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 
 const REMEMBER_EMAIL_KEY = 'lumina_gate_remember_email';
+
+const DEMO_PRESETS = {
+  owner: {
+    email: 'owner@sumberpangan.id',
+    password: 'OwnerDemo#Pass',
+    label: 'Owner',
+  },
+  staf: {
+    email: 'staf@sumberpangan.id',
+    password: 'StafDemo#Pass',
+    label: 'Staf',
+  },
+} as const;
 
 function resolveSafeNextPath(search: string, fallback: string): string {
   const raw = new URLSearchParams(search).get('next')?.trim() ?? '';
@@ -62,11 +72,11 @@ function computePasswordStrength(password: string): {
 export default function AuthPage() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { loginWithCredentials, registerAccount, loginWithOAuth, loginDemo, runtimeMode, summary } =
-    useAuth();
+  const { loginWithCredentials, registerAccount, runtimeMode, summary } = useAuth();
   const { showToast } = useToast();
   const prefersReducedMotion = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const loginSubmitRef = useRef<HTMLButtonElement | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(!prefersReducedMotion);
 
   const [mode, setMode] = useState<'login' | 'register'>(
@@ -85,7 +95,7 @@ export default function AuthPage() {
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPwd, setShowLoginPwd] = useState(false);
   const [loginError, setLoginError] = useState('');
-  const [loginBusy, setLoginBusy] = useState<'none' | 'form' | 'Owner' | 'Staf'>('none');
+  const [loginBusy, setLoginBusy] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
 
   // Form Daftar
@@ -98,13 +108,21 @@ export default function AuthPage() {
   const [regError, setRegError] = useState('');
   const [regBusy, setRegBusy] = useState(false);
 
-  // OAuth Modal
-  const [oauthProvider, setOauthProvider] = useState<OAuthProviderId | null>(null);
-  const [oauthBusy, setOauthBusy] = useState(false);
-
   useEffect(() => {
     setMode(pathname === '/register' ? 'register' : 'login');
   }, [pathname]);
+
+  useEffect(() => {
+    const presetParam = new URLSearchParams(search).get('preset')?.toLowerCase();
+    if (presetParam === 'owner' || presetParam === 'staf') {
+      const target = DEMO_PRESETS[presetParam];
+      setMode('login');
+      setLoginError('');
+      setLoginEmail(target.email);
+      setLoginPassword(target.password);
+      window.requestAnimationFrame(() => loginSubmitRef.current?.focus());
+    }
+  }, [search]);
 
   function switchMode(nextMode: 'login' | 'register') {
     setMode(nextMode);
@@ -135,11 +153,11 @@ export default function AuthPage() {
       return;
     }
     if (!loginPassword) {
-      setLoginError('Kata sandi wajib diisi, atau gunakan tombol Demo Cepat di kanan atas.');
+      setLoginError('Kata sandi wajib diisi, atau gunakan tombol Isi Akun Demo di kanan atas.');
       return;
     }
     setLoginError('');
-    setLoginBusy('form');
+    setLoginBusy(true);
     try {
       const user = await loginWithCredentials(email, loginPassword);
       try {
@@ -153,24 +171,24 @@ export default function AuthPage() {
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Gagal masuk ke sistem.');
     } finally {
-      setLoginBusy('none');
+      setLoginBusy(false);
     }
   }
 
-  async function handleDemoLogin(role: UserRole) {
+  function applyDemoPreset(preset: 'owner' | 'staf') {
+    const target = DEMO_PRESETS[preset];
+    setMode('login');
     setLoginError('');
-    setLoginBusy(role);
-    try {
-      const user = await loginDemo(role);
-      showToast(`Sesi demo aktif sebagai ${user.role}.`, 'ok');
-      navigate(resolveSafeNextPath(search, role === 'Staf' ? '/inbox' : '/intent-studio'));
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal memulai sesi demo.';
-      setLoginError(msg);
-      showToast(msg, 'error');
-    } finally {
-      setLoginBusy('none');
+    setRegError('');
+    setLoginEmail(target.email);
+    setLoginPassword(target.password);
+    if (pathname !== '/login') {
+      const nextParam = new URLSearchParams(search).get('next');
+      const nextQs = nextParam ? `?next=${encodeURIComponent(nextParam)}` : '';
+      navigate(`/login${nextQs}`, { replace: true });
     }
+    showToast('Kredensial demo diisi. Klik Masuk untuk autentikasi via D1.', 'info');
+    window.requestAnimationFrame(() => loginSubmitRef.current?.focus());
   }
 
   async function handleRegisterSubmit(e: FormEvent) {
@@ -219,63 +237,44 @@ export default function AuthPage() {
     }
   }
 
-  async function handleOAuthSelect(payload: {
-    provider: OAuthProviderId;
-    email: string;
-    name: string;
-    storeName: string;
-    role: UserRole;
-  }) {
-    setOauthBusy(true);
-    try {
-      const res = await loginWithOAuth(payload);
-      setOauthProvider(null);
-      showToast(res.message, 'ok');
-      navigate(resolveSafeNextPath(search, res.user.role === 'Staf' ? '/inbox' : '/intent-studio'));
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Autentikasi OAuth gagal.';
-      setLoginError(msg);
-      showToast(msg, 'error');
-    } finally {
-      setOauthBusy(false);
-    }
-  }
-
   const strength = computePasswordStrength(regPassword);
   const isRegister = mode === 'register';
 
   function renderOAuthButtons() {
     return (
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-3 text-slate-500 text-xs font-medium">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3 text-slate-500 text-[11px] font-medium">
           <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
-          <span>atau lanjutkan dengan</span>
+          <span className="whitespace-nowrap">SSO Eksternal (Integrasi Produksi, Segera)</span>
           <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
         </div>
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
-            disabled={oauthBusy || loginBusy !== 'none' || regBusy}
-            onClick={() => setOauthProvider('google')}
-            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 font-label text-label-sm transition-colors"
+            disabled
+            aria-disabled="true"
+            title="Integrasi SSO eksternal segera tersedia untuk produksi"
+            className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed font-label text-label-sm"
           >
             <GoogleLogoSvg />
             <span>Google</span>
           </button>
           <button
             type="button"
-            disabled={oauthBusy || loginBusy !== 'none' || regBusy}
-            onClick={() => setOauthProvider('microsoft')}
-            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 font-label text-label-sm transition-colors"
+            disabled
+            aria-disabled="true"
+            title="Integrasi SSO eksternal segera tersedia untuk produksi"
+            className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed font-label text-label-sm"
           >
             <MicrosoftLogoSvg />
             <span>Microsoft</span>
           </button>
           <button
             type="button"
-            disabled={oauthBusy || loginBusy !== 'none' || regBusy}
-            onClick={() => setOauthProvider('github')}
-            className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 font-label text-label-sm transition-colors"
+            disabled
+            aria-disabled="true"
+            title="Integrasi SSO eksternal segera tersedia untuk produksi"
+            className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed font-label text-label-sm"
           >
             <GitHubLogoSvg />
             <span>GitHub</span>
@@ -365,16 +364,32 @@ export default function AuthPage() {
         ) : null}
 
         <motion.button
+          ref={loginSubmitRef}
           whileTap={{ scale: 0.985 }}
           type="submit"
-          disabled={loginBusy !== 'none'}
+          disabled={loginBusy}
           className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary transition-colors font-label text-label-lg"
         >
-          {loginBusy === 'form' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
+          {loginBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
           <span>Masuk ke Ruang Kerja</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </motion.button>
       </form>
+
+      {/* Kartu Info Kredensial Uji Terverifikasi D1 */}
+      <div className="rounded-xl border border-slate-200/90 bg-slate-50/90 px-3.5 py-2.5 flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-[11px] text-slate-700">
+          <span>
+            <strong className="text-slate-900">Owner:</strong> owner@sumberpangan.id
+          </span>
+          <span>
+            <strong className="text-slate-900">Staf:</strong> staf@sumberpangan.id
+          </span>
+        </div>
+        <p className="font-body text-[11px] text-slate-500 leading-snug">
+          Seluruh login diverifikasi nyata melalui PBKDF2-SHA256 di Cloudflare D1 dengan sesi cookie HttpOnly.
+        </p>
+      </div>
 
       {renderOAuthButtons()}
     </div>
@@ -390,7 +405,7 @@ export default function AuthPage() {
           Buat Akun Toko
         </h2>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Mode Sandbox Toko Sumber Pangan Jaya: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan <strong>Demo Cepat</strong> di kanan atas.
+          Mode Sandbox Toko Sumber Pangan Jaya: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Isi Akun Demo Owner</strong> di kanan atas.
         </p>
       </div>
 
@@ -542,31 +557,26 @@ export default function AuthPage() {
           </Link>
         </div>
 
-        {/* Pil Sandbox Switcher Demo Cepat */}
+        {/* Pil Autofill Kredensial Demo (Opsi B: Autentikasi Penuh via D1) */}
         <div
-          className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-slate-200/90 shadow-xs"
-          aria-label="Masuk Demo Cepat"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white border border-slate-200/90 shadow-xs"
+          aria-label="Isi Kredensial Akun Demo"
         >
-          <span className="pl-2.5 pr-1 font-label text-label-sm text-slate-600 whitespace-nowrap">
-            Demo Cepat:
-          </span>
           <button
             type="button"
-            disabled={loginBusy !== 'none'}
-            onClick={() => void handleDemoLogin('Owner')}
+            disabled={loginBusy}
+            onClick={() => applyDemoPreset('owner')}
             className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary font-label text-label-sm transition-colors whitespace-nowrap"
           >
-            {loginBusy === 'Owner' ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : null}
-            <span>Owner</span>
+            <span>Isi Akun Demo Owner</span>
           </button>
           <button
             type="button"
-            disabled={loginBusy !== 'none'}
-            onClick={() => void handleDemoLogin('Staf')}
+            disabled={loginBusy}
+            onClick={() => applyDemoPreset('staf')}
             className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-800 hover:bg-slate-200 font-label text-label-sm transition-colors whitespace-nowrap"
           >
-            {loginBusy === 'Staf' ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : null}
-            <span>Staf</span>
+            <span>Isi Akun Demo Staf</span>
           </button>
         </div>
       </header>
@@ -787,19 +797,11 @@ export default function AuthPage() {
 
       <SiteFooter />
 
-      {/* Modal Pemilih Akun OAuth Pihak Ketiga */}
-      <OAuthModal
-        provider={oauthProvider}
-        busy={oauthBusy}
-        onClose={() => setOauthProvider(null)}
-        onSelect={handleOAuthSelect}
-      />
-
       {/* Modal Lupa Kata Sandi */}
       <ConfirmModal
         open={forgotOpen}
         title="Pemulihan Kata Sandi"
-        body="Untuk keamanan akun toko, tautan pemulihan kata sandi dikirim melalui Owner ruang kerja atau gunakan tombol Demo Cepat di pojok kanan atas untuk eksplorasi langsung. Anda juga dapat masuk memakai Google, Microsoft, atau GitHub."
+        body="Untuk keamanan akun toko, tautan pemulihan kata sandi dikirim melalui Owner ruang kerja atau gunakan tombol Isi Akun Demo di pojok kanan atas untuk menguji autentikasi via Cloudflare D1."
         inputLabel="Email Akun (opsional)"
         inputPlaceholder="owner@toko.id"
         confirmText="Kirim Instruksi Pemulihan"
