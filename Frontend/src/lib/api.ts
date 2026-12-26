@@ -18,6 +18,23 @@ import type {
 } from '@shared/policy-engine/types';
 import { beginProgress, endProgress } from './progress';
 
+export const AUTH_RESYNC_EVENT = 'lumina:auth-resync';
+
+function notifyAuthResyncIfNeeded(path: string, status: number, code: string, message: string): void {
+  if (typeof window === 'undefined') return;
+  if (status === 401 && !path.includes('/api/v1/auth/login') && !path.includes('/api/v1/auth/session')) {
+    window.dispatchEvent(new CustomEvent(AUTH_RESYNC_EVENT, { detail: { status, code } }));
+    return;
+  }
+  if (
+    status === 403 &&
+    code !== 'RESET_DEMO_DISABLED' &&
+    /FORBIDDEN|ROLE|OWNER|STAF|peran|khusus/i.test(`${code} ${message}`)
+  ) {
+    window.dispatchEvent(new CustomEvent(AUTH_RESYNC_EVENT, { detail: { status, code } }));
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -62,14 +79,14 @@ async function requestJson<T>(
     }
     if (!res.ok) {
       const errObj = data.error as { code?: string; message?: string } | undefined;
-      throw new ApiError(
-        res.status,
-        errObj?.code ?? 'HTTP_ERROR',
+      const errCode = errObj?.code ?? 'HTTP_ERROR';
+      const errMessage =
         errObj?.message ??
-          (typeof data.message === 'string'
-            ? data.message
-            : `Permintaan gagal dengan status ${res.status}.`)
-      );
+        (typeof data.message === 'string'
+          ? data.message
+          : `Permintaan gagal dengan status ${res.status}.`);
+      notifyAuthResyncIfNeeded(path, res.status, errCode, errMessage);
+      throw new ApiError(res.status, errCode, errMessage);
     }
     return data as T;
   } finally {
@@ -405,13 +422,16 @@ export const api = {
       if (!res.ok) {
         const text = await res.text();
         let msg = `Gagal mengekspor ${format.toUpperCase()}.`;
+        let code = 'EXPORT_FAILED';
         try {
-          const json = JSON.parse(text) as { error?: { message?: string } };
+          const json = JSON.parse(text) as { error?: { code?: string; message?: string } };
           if (json.error?.message) msg = json.error.message;
+          if (json.error?.code) code = json.error.code;
         } catch {
           // ignore
         }
-        throw new ApiError(res.status, 'EXPORT_FAILED', msg);
+        notifyAuthResyncIfNeeded('/api/v1/ledger/export', res.status, code, msg);
+        throw new ApiError(res.status, code, msg);
       }
       const blob = await res.blob();
       const filename =

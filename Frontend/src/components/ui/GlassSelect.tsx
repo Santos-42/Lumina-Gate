@@ -121,19 +121,20 @@ export function GlassSelect({
         aria-controls={open ? listId : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleTriggerKeyDown}
-        className={`w-full min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-left font-body text-body-sm transition-[border-color,background-color,box-shadow] duration-150 ${
+        className={`w-full min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-left font-body text-body-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-1 ${
           disabled
             ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
             : open
-              ? 'border-primary bg-white text-on-surface ring-1 ring-primary/20 shadow-xs'
-              : 'border-slate-200/90 bg-white text-on-surface hover:border-slate-300'
+              ? 'border-sky-500/60 bg-white text-slate-900 ring-2 ring-sky-500/15 shadow-xs'
+              : 'border-slate-200/90 bg-white text-slate-800 hover:border-slate-300'
         }`}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
         <ChevronDown
-          className={`w-4 h-4 shrink-0 text-slate-500 transition-transform duration-150 ${
+          className={`w-4 h-4 shrink-0 text-slate-500 transition-transform duration-200 ${
             open ? 'rotate-180 text-primary' : ''
           }`}
+          strokeWidth={1.75}
           aria-hidden="true"
         />
       </button>
@@ -149,7 +150,7 @@ export function GlassSelect({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.985 }}
             transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
-            className={`absolute z-50 mt-1.5 min-w-[200px] w-full max-h-64 overflow-y-auto rounded-2xl border border-slate-200/85 bg-white/95 backdrop-blur-xl p-1.5 shadow-[0_18px_40px_-16px_rgba(15,23,42,0.22)] ${
+            className={`absolute z-50 mt-1.5 min-w-[210px] w-full max-h-64 overflow-y-auto lg-scroll-thin rounded-2xl border border-slate-200/85 bg-white/95 backdrop-blur-2xl p-1.5 shadow-[0_20px_48px_-16px_rgba(15,23,42,0.22)] ${
               align === 'right' ? 'right-0' : 'left-0'
             }`}
           >

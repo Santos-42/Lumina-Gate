@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
   Layers,
   LogIn,
   ScrollText,
+  Search,
   SlidersHorizontal,
   Sparkles,
   UserCheck,
@@ -19,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
+import { EASE_EDITORIAL } from '@/lib/motion';
 
 interface PaletteAction {
   id: string;
@@ -30,15 +32,15 @@ interface PaletteAction {
 }
 
 /**
- * Navigasi Cepat Global (Quick Click-to-Go) berbasis tombol Esc.
- * Prioritas aman:
- * 1. Jika ada dialog/modal atau drawer terbuka -> biarkan tertutup dulu tanpa membuka Quick-Go.
- * 2. Jika fokus berada di input/textarea/select -> blur() terlebih dahulu.
- * 3. Di kondisi halaman biasa -> toggle panel Navigasi Cepat.
+ * Navigasi Cepat Global (Command Palette) berlapis kaca gelap.
+ * Mendukung Cmd+K / Ctrl+K, tombol navbar, dan tombol Esc.
  */
 export function QuickGoPalette() {
+  const prefersReducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
+  const searchRef = useRef<HTMLInputElement | null>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -71,56 +73,96 @@ export function QuickGoPalette() {
         id: 'act-back',
         group: 'Aksi Cepat',
         label: 'Kembali',
-        description: 'Kembali ke halaman sebelumnya',
-        icon: <ArrowLeft className="w-4 h-4" aria-hidden="true" />,
+        description: 'Halaman sebelumnya',
+        icon: <ArrowLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => navigate(-1),
       },
       {
         id: 'act-top',
         group: 'Aksi Cepat',
         label: 'Ke Atas Halaman',
-        description: 'Gulir mulus ke bagian paling atas',
-        icon: <ArrowUp className="w-4 h-4" aria-hidden="true" />,
+        description: 'Gulir ke puncak halaman',
+        icon: <ArrowUp className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+      },
+      {
+        id: 'ws-intent',
+        group: 'Ruang Kerja',
+        label: 'Intent Studio',
+        description: 'Kunci aturan bisnis',
+        icon: <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
+        run: () => navigate('/intent-studio'),
+      },
+      {
+        id: 'ws-inbox',
+        group: 'Ruang Kerja',
+        label: 'Inbox Tinjauan',
+        description: 'Antrean Tier 2 & 3',
+        icon: <Inbox className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
+        run: () => navigate('/inbox'),
+      },
+      {
+        id: 'ws-obs',
+        group: 'Ruang Kerja',
+        label: 'Observabilitas',
+        description: 'Telemetri & rasio 3-Tier',
+        icon: <Activity className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
+        run: () => navigate('/observabilitas'),
+      },
+      {
+        id: 'ws-ledger',
+        group: 'Ruang Kerja',
+        label: 'Scope Ledger',
+        description: 'Audit SHA-256 + HMAC',
+        icon: <ScrollText className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
+        run: () => navigate('/ledger'),
+      },
+      {
+        id: 'ws-consent',
+        group: 'Ruang Kerja',
+        label: 'Consent Pelanggan',
+        description: 'Izin promosi UU PDP',
+        icon: <UserCheck className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
+        run: () => navigate('/consent'),
       },
       {
         id: 'sec-home',
         group: 'Landing Page',
         label: 'Beranda',
-        description: 'Hero & kartu gerbang live',
-        icon: <Home className="w-4 h-4" aria-hidden="true" />,
+        description: 'Hero & dasbor live',
+        icon: <Home className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => jumpToLandingSection('top'),
       },
       {
         id: 'sec-why',
         group: 'Landing Page',
         label: 'Mengapa Lumina Gate',
-        description: 'Tiga pilar transparansi, gate 3-Tier & audit',
-        icon: <Compass className="w-4 h-4" aria-hidden="true" />,
+        description: 'Tiga pilar pengawasan',
+        icon: <Compass className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => jumpToLandingSection('mengapa'),
       },
       {
         id: 'sec-how',
         group: 'Landing Page',
         label: 'Cara Kerja',
-        description: 'Stepper 4 tahap & pratinjau produk',
-        icon: <Layers className="w-4 h-4" aria-hidden="true" />,
+        description: 'Alur 4 tahap deterministik',
+        icon: <Layers className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => jumpToLandingSection('alur-kerja'),
       },
       {
         id: 'sec-core',
         group: 'Landing Page',
         label: 'Fitur Inti',
-        description: 'Ringkasan halaman operasional utama',
-        icon: <Sparkles className="w-4 h-4" aria-hidden="true" />,
+        description: 'Ringkasan halaman utama',
+        icon: <Sparkles className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => jumpToLandingSection('fitur-bento'),
       },
       {
         id: 'sec-footer',
         group: 'Landing Page',
         label: 'Footer & Chain Head',
-        description: 'Informasi platform, kepatuhan, dan akses cepat',
-        icon: <ScrollText className="w-4 h-4" aria-hidden="true" />,
+        description: 'Kepatuhan & akses cepat',
+        icon: <ScrollText className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => {
           const el = document.getElementById('site-footer');
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -128,72 +170,57 @@ export function QuickGoPalette() {
         },
       },
       {
-        id: 'ws-intent',
-        group: 'Ruang Kerja',
-        label: 'Intent Studio',
-        description: 'Kompilasi & kunci aturan bisnis',
-        icon: <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />,
-        run: () => navigate('/intent-studio'),
-      },
-      {
-        id: 'ws-inbox',
-        group: 'Ruang Kerja',
-        label: 'Inbox Tinjauan',
-        description: 'Antrean keputusan Tier 2 & Tier 3',
-        icon: <Inbox className="w-4 h-4" aria-hidden="true" />,
-        run: () => navigate('/inbox'),
-      },
-      {
-        id: 'ws-obs',
-        group: 'Ruang Kerja',
-        label: 'Observabilitas',
-        description: 'Telemetri gerbang & rasio 3-Tier',
-        icon: <Activity className="w-4 h-4" aria-hidden="true" />,
-        run: () => navigate('/observabilitas'),
-      },
-      {
-        id: 'ws-ledger',
-        group: 'Ruang Kerja',
-        label: 'Scope Ledger',
-        description: 'Jejak audit SHA-256 + HMAC',
-        icon: <ScrollText className="w-4 h-4" aria-hidden="true" />,
-        run: () => navigate('/ledger'),
-      },
-      {
-        id: 'ws-consent',
-        group: 'Ruang Kerja',
-        label: 'Consent Pelanggan',
-        description: 'Izin promosi UU PDP & opt-out instan',
-        icon: <UserCheck className="w-4 h-4" aria-hidden="true" />,
-        run: () => navigate('/consent'),
-      },
-      {
         id: 'auth-login',
         group: 'Autentikasi',
         label: 'Masuk',
-        description: 'Masuk ke ruang kerja atau Demo Cepat',
-        icon: <LogIn className="w-4 h-4" aria-hidden="true" />,
+        description: 'Akses ruang kerja',
+        icon: <LogIn className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => navigate('/login'),
       },
       {
         id: 'auth-register',
         group: 'Autentikasi',
         label: 'Daftar Akun Toko',
-        description: 'Buat ruang kerja UMKM baru',
-        icon: <UserPlus className="w-4 h-4" aria-hidden="true" />,
+        description: 'Buat akun UMKM baru',
+        icon: <UserPlus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => navigate('/register'),
       },
     ],
     [jumpToLandingSection, navigate]
   );
 
+  const filteredActions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return actions;
+    return actions.filter(
+      (a) =>
+        a.label.toLowerCase().includes(q) ||
+        a.description.toLowerCase().includes(q) ||
+        a.group.toLowerCase().includes(q)
+    );
+  }, [actions, query]);
+
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [query]);
+
+  useEffect(() => {
+    if (open) {
+      window.requestAnimationFrame(() => searchRef.current?.focus());
+    } else {
+      setQuery('');
+    }
+  }, [open]);
+
   const executeAction = useCallback((action: PaletteAction) => {
     setOpen(false);
+    setQuery('');
     action.run();
   }, []);
 
   useEffect(() => {
     function handleExternalOpen() {
+      setQuery('');
       setActiveIdx(0);
       setOpen(true);
     }
@@ -201,6 +228,7 @@ export function QuickGoPalette() {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setQuery('');
         setActiveIdx(0);
         setOpen((prev) => !prev);
         return;
@@ -213,7 +241,6 @@ export function QuickGoPalette() {
           return;
         }
 
-        // 1. Jika ada modal/dialog lain atau drawer mobile terbuka, biarkan menutup terlebih dahulu
         const otherDialog = document.querySelector(
           '[role="dialog"]:not([data-quick-go="true"])'
         );
@@ -222,7 +249,6 @@ export function QuickGoPalette() {
           return;
         }
 
-        // 2. Jika fokus sedang di input/textarea/select, lepas fokus lebih dulu
         const activeEl = document.activeElement as HTMLElement | null;
         if (activeEl) {
           const tag = activeEl.tagName;
@@ -237,23 +263,23 @@ export function QuickGoPalette() {
           }
         }
 
-        // 3. Toggle Quick-Go Palette
         e.preventDefault();
+        setQuery('');
         setActiveIdx(0);
         setOpen(true);
         return;
       }
 
-      if (!open) return;
+      if (!open || filteredActions.length === 0) return;
 
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setActiveIdx((prev) => (prev + 1) % actions.length);
+        setActiveIdx((prev) => (prev + 1) % filteredActions.length);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setActiveIdx((prev) => (prev - 1 + actions.length) % actions.length);
+        setActiveIdx((prev) => (prev - 1 + filteredActions.length) % filteredActions.length);
       } else if (e.key === 'Enter') {
-        const chosen = actions[activeIdx];
+        const chosen = filteredActions[activeIdx];
         if (chosen) {
           e.preventDefault();
           executeAction(chosen);
@@ -267,71 +293,99 @@ export function QuickGoPalette() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('lumina:open-quick-go', handleExternalOpen);
     };
-  }, [actions, activeIdx, executeAction, open]);
+  }, [filteredActions, activeIdx, executeAction, open]);
 
   const groups: Array<PaletteAction['group']> = [
+    'Ruang Kerja',
     'Aksi Cepat',
     'Landing Page',
-    'Ruang Kerja',
     'Autentikasi',
   ];
 
   return (
     <AnimatePresence>
       {open ? (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigasi Cepat Lumina Gate"
+          data-quick-go="true"
+          data-lenis-prevent
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+          className="fixed inset-0 z-[65] flex items-start justify-center pt-[8vh] px-4 bg-slate-950/35 backdrop-blur-md"
+        >
           <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigasi Cepat Lumina Gate"
-            data-quick-go="true"
-            data-lenis-prevent
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setOpen(false);
-            }}
-            className="fixed inset-0 z-[65] flex items-start justify-center pt-[10vh] px-4 bg-obsidian/65 backdrop-blur-xs"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -8 }}
+            transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
+            className="w-full max-w-xl rounded-2xl bg-[#0B0E14]/78 backdrop-blur-2xl backdrop-saturate-150 text-white border border-white/[0.12] ring-1 ring-inset ring-white/[0.06] shadow-[0_32px_80px_-20px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col max-h-[82vh]"
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: -12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: -10 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-              className="w-full max-w-xl rounded-2xl bg-obsidian text-white border border-obsidian-border shadow-2xl overflow-hidden flex flex-col max-h-[76vh]"
-            >
-              {/* Header Palette */}
-              <div className="px-5 py-3.5 border-b border-obsidian-border flex items-center justify-between gap-3 bg-obsidian-card/80">
-                <div className="flex items-center gap-3">
-                  <LuminaGateWordmark variant="dark" compact size="sm" />
-                  <span className="h-4 w-px bg-obsidian-border" aria-hidden="true" />
-                  <span className="font-label text-label-sm text-slate-200">
-                    Navigasi Cepat
-                  </span>
-                </div>
+            {/* Header & Kotak Pencarian Cepat */}
+            <div className="px-4 py-3 border-b border-white/[0.08] flex items-center gap-3 bg-white/[0.02]">
+              <Search className="w-4 h-4 text-sky-300/80 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <input
+                ref={searchRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari halaman, rute, atau perintah cepat..."
+                aria-label="Cari perintah atau halaman"
+                className="flex-1 min-w-0 bg-transparent border-0 p-0 text-white placeholder:text-slate-400 font-body text-body-md focus:outline-none focus:ring-0"
+              />
+              {query ? (
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
-                  aria-label="Tutup navigasi cepat"
-                  className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                  onClick={() => {
+                    setQuery('');
+                    searchRef.current?.focus();
+                  }}
+                  aria-label="Bersihkan kata kunci"
+                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
                 >
-                  <X className="w-4 h-4" aria-hidden="true" />
+                  <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
-              </div>
+              ) : null}
+              <span className="hidden sm:inline-flex items-center gap-2 pl-2 border-l border-white/10">
+                <LuminaGateWordmark variant="dark" compact size="sm" />
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Tutup navigasi cepat"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
 
-              {/* Daftar Aksi & Rute */}
-              <div className="p-3 overflow-y-auto flex flex-col gap-4" data-lenis-prevent>
-                {groups.map((group) => {
-                  const groupItems = actions.filter((a) => a.group === group);
+            {/* Daftar Aksi & Rute dengan Thin Dark Scrollbar */}
+            <div className="p-3.5 pb-5 overflow-y-auto flex flex-col gap-4 lg-scroll-dark" data-lenis-prevent>
+              {filteredActions.length === 0 ? (
+                <div className="py-10 text-center flex flex-col items-center gap-1.5">
+                  <p className="font-label text-label-md text-slate-200">Tidak ada perintah yang cocok</p>
+                  <p className="font-body text-body-sm text-slate-400">
+                    Coba kata kunci seperti Inbox, Ledger, Consent, atau Intent.
+                  </p>
+                </div>
+              ) : (
+                groups.map((group) => {
+                  const groupItems = filteredActions.filter((a) => a.group === group);
+                  if (groupItems.length === 0) return null;
                   return (
-                    <div key={group} className="flex flex-col gap-1">
-                      <span className="uppercase tracking-[0.12em] text-[10px] font-semibold text-slate-400 px-3 pb-1">
+                    <div key={group} className="flex flex-col gap-1.5">
+                      <span className="uppercase tracking-[0.12em] text-[10px] font-semibold text-slate-400 px-3">
                         {group}
                       </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                         {groupItems.map((item) => {
-                          const flatIdx = actions.findIndex((a) => a.id === item.id);
+                          const flatIdx = filteredActions.findIndex((a) => a.id === item.id);
                           const isSelected = flatIdx === activeIdx;
                           return (
                             <button
@@ -339,10 +393,10 @@ export function QuickGoPalette() {
                               type="button"
                               onMouseEnter={() => setActiveIdx(flatIdx)}
                               onClick={() => executeAction(item)}
-                              className={`text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-colors ${
+                              className={`text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all duration-150 ease-out ${
                                 isSelected
-                                  ? 'bg-cobalt-bright/25 border border-cobalt-bright/60 text-white'
-                                  : 'border border-transparent text-slate-200 hover:bg-white/5'
+                                  ? 'bg-white/[0.08] border border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] text-white'
+                                  : 'border border-transparent text-slate-200 hover:bg-white/[0.05]'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
@@ -354,14 +408,20 @@ export function QuickGoPalette() {
                                   {item.icon}
                                 </span>
                                 <div className="min-w-0">
-                                  <p className="font-label text-label-sm truncate">{item.label}</p>
-                                  <p className="font-body text-[11px] text-slate-400 truncate">
+                                  <p className="font-label text-label-sm text-white leading-tight">
+                                    {item.label}
+                                  </p>
+                                  <p className="font-body text-[11px] text-slate-400 leading-snug mt-0.5">
                                     {item.description}
                                   </p>
                                 </div>
                               </div>
                               {isSelected ? (
-                                <CornerDownLeft className="w-3.5 h-3.5 text-secondary-container shrink-0" aria-hidden="true" />
+                                <CornerDownLeft
+                                  className="w-3.5 h-3.5 text-secondary-container shrink-0"
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
                               ) : null}
                             </button>
                           );
@@ -369,17 +429,18 @@ export function QuickGoPalette() {
                       </div>
                     </div>
                   );
-                })}
-              </div>
+                })
+              )}
+            </div>
 
-              {/* Footer petunjuk keyboard */}
-              <div className="px-5 py-2.5 border-t border-obsidian-border bg-obsidian-card/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
-                <span>↑ ↓ pilih · Enter buka</span>
-                <span>⌘K / Esc tutup</span>
-              </div>
-            </motion.div>
+            {/* Footer petunjuk keyboard */}
+            <div className="px-4 py-2.5 border-t border-white/[0.08] bg-white/[0.02] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
+              <span>↑ ↓ pilih · Enter buka</span>
+              <span>⌘K / Esc tutup</span>
+            </div>
           </motion.div>
-        ) : null}
+        </motion.div>
+      ) : null}
     </AnimatePresence>
   );
 }

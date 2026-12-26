@@ -34,7 +34,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useLenisScroll } from '@/hooks/useLenisScroll';
 import { api, ApiError, type HealthResponse } from '@/lib/api';
-import { EASE_EDITORIAL, SPRING_NAV, SPRING_TACTILE } from '@/lib/motion';
+import { EASE_EDITORIAL, SPRING_NAV } from '@/lib/motion';
 
 const WorkspaceSyncContext = createContext<number>(0);
 
@@ -99,7 +99,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
 
   useEffect(() => {
     function handleScroll() {
-      setScrolled(window.scrollY > 24);
+      setScrolled(window.scrollY > 20);
     }
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -224,34 +224,34 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
         {/* Sticky Floating Glass Top Navbar */}
         <header className="sticky top-3 z-40 px-4 sm:px-6 pointer-events-none">
           <div
-            className={`pointer-events-auto max-w-[1440px] mx-auto rounded-2xl backdrop-blur-xl transition-[padding,background-color,border-color,box-shadow] duration-200 ease-out ${
+            className={`pointer-events-auto max-w-[1360px] mx-auto rounded-2xl backdrop-blur-2xl backdrop-saturate-150 transition-all duration-200 ease-out ${
               scrolled
-                ? 'bg-white/90 border border-slate-200/90 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] px-3.5 sm:px-5 py-1.5'
-                : 'bg-white/75 border border-slate-200/75 shadow-[0_10px_32px_-12px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.85)] px-3.5 sm:px-5 py-2.5'
+                ? 'bg-white/88 border border-white/85 ring-1 ring-slate-900/[0.08] shadow-[0_16px_42px_-14px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,1)] px-3 sm:px-4 py-1.5'
+                : 'bg-white/68 border border-white/70 ring-1 ring-slate-900/[0.06] shadow-[0_12px_36px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] px-3 sm:px-4 py-2'
             }`}
           >
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2.5">
               {/* Zona Kiri: Brand + Pill Nama Toko */}
               <div className="flex items-center gap-2.5 min-w-0 shrink-0">
                 <Link
                   to="/"
-                  className="inline-flex items-center shrink-0 py-0.5 hover:opacity-90 transition-opacity"
+                  className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
                 >
                   <LuminaGateWordmark variant="light" size="sm" />
                 </Link>
                 <span
                   title={storeName}
-                  className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100/85 border border-slate-200/70 font-label text-[11px] text-slate-600 max-w-[190px]"
+                  className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/[0.04] border border-slate-900/[0.06] font-label text-[11px] text-slate-600 max-w-[185px]"
                 >
-                  <Store className="w-3 h-3 shrink-0 text-primary" aria-hidden="true" />
+                  <Store className="w-3 h-3 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
                   <span className="truncate">{storeName}</span>
                 </span>
               </div>
 
-              {/* Zona Tengah: 5 Tautan Menu Utama dengan layoutId="workspaceGlassPill" */}
+              {/* Zona Tengah: Glass Nav Track + Frosted Glass Elevated Pill (zero black bounce) */}
               <nav
                 aria-label="Menu Utama Ruang Kerja"
-                className="hidden lg:flex items-center gap-1 p-1 rounded-xl bg-slate-100/75 border border-slate-200/65"
+                className="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.045] backdrop-blur-md border border-slate-900/[0.06]"
               >
                 {NAV_ITEMS.map((item) => {
                   const Icon = item.icon;
@@ -260,30 +260,34 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     <NavLink
                       key={item.to}
                       to={item.to}
-                      className={`relative min-h-[36px] inline-flex items-center gap-2 px-3 py-1.5 rounded-lg font-label text-label-sm whitespace-nowrap transition-colors duration-150 ${
+                      className={`relative min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-1 ${
                         isActive
-                          ? 'text-white'
-                          : 'text-slate-600 hover:text-on-surface'
+                          ? 'text-slate-900 font-semibold'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {isActive ? (
                         <motion.span
                           layoutId="workspaceGlassPill"
                           transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV}
-                          className="absolute inset-0 rounded-lg bg-[#0B0E14] shadow-sm"
+                          className="absolute inset-0 rounded-full bg-white/95 border border-slate-200/80 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,1)]"
                           aria-hidden="true"
                         />
                       ) : null}
-                      <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <Icon
+                        className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-colors duration-200 ${
+                          isActive ? 'text-cobalt-bright' : 'text-slate-500'
+                        }`}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                       <span className="relative z-10">{item.label}</span>
                       {item.showBadge ? (
                         <span
                           className={`relative z-10 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full font-mono text-[11px] tabular-nums ${
                             pendingCount > 0
                               ? 'bg-tier-3 text-white'
-                              : isActive
-                                ? 'bg-white/20 text-white'
-                                : 'bg-slate-200/90 text-slate-700'
+                              : 'bg-slate-200/85 text-slate-700'
                           }`}
                         >
                           {pendingCount}
@@ -299,7 +303,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 {/* Pill Telemetri Ringkas */}
                 {isFrozen ? (
                   <span
-                    className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-tier-3/40 bg-tier-3-container text-tier-3 font-mono text-[11px] font-semibold tabular-nums"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-tier-3/40 bg-tier-3-container text-tier-3 font-mono text-[11px] font-semibold tabular-nums"
                     title="Eksekusi agen sedang dibekukan"
                   >
                     <span className="w-2 h-2 rounded-full bg-tier-3" aria-hidden="true" />
@@ -307,7 +311,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   </span>
                 ) : (
                   <span
-                    className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200/80 bg-white/80 font-mono text-[11px] text-slate-700 tabular-nums"
+                    className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200/80 bg-white/80 font-mono text-[11px] text-slate-700 tabular-nums"
                     title="Status database dan latensi gerbang p50"
                   >
                     <span className="inline-flex items-center gap-1.5">
@@ -333,15 +337,15 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   onClick={openQuickPalette}
                   aria-label="Buka navigasi cepat (Command K)"
                   title="Navigasi Cepat (⌘K atau Esc)"
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200/85 bg-white/85 hover:bg-slate-100/90 text-slate-600 hover:text-on-surface transition-colors"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
                 >
-                  <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Search className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <kbd className="hidden sm:inline font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 text-slate-700 leading-none">
                     ⌘K
                   </kbd>
                 </motion.button>
 
-                {/* Control Center / Akun + Floating Glass Popover */}
+                {/* Control Center / Akun + Isolated Frosted Glass Popover */}
                 <div ref={controlRef} className="relative">
                   <motion.button
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
@@ -353,10 +357,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       setMobileMenuOpen(false);
                       setControlOpen((prev) => !prev);
                     }}
-                    className={`min-h-[36px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border transition-colors ${
+                    className={`min-h-[36px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2 ${
                       controlOpen
-                        ? 'border-primary/40 bg-white shadow-xs'
-                        : 'border-slate-200/85 bg-white/85 hover:bg-slate-100/80'
+                        ? 'border-sky-400/50 bg-white shadow-xs'
+                        : 'border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300'
                     }`}
                   >
                     <span
@@ -368,13 +372,14 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     >
                       {initials}
                     </span>
-                    <span className="hidden sm:inline font-label text-label-sm text-on-surface">
+                    <span className="hidden sm:inline font-label text-label-sm text-slate-900">
                       {user?.role ?? 'Tamu'}
                     </span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-150 ${
+                      className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
                         controlOpen ? 'rotate-180 text-primary' : ''
                       }`}
+                      strokeWidth={1.75}
                       aria-hidden="true"
                     />
                   </motion.button>
@@ -387,9 +392,9 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                         data-lenis-prevent
                         initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.97 }}
-                        transition={prefersReducedMotion ? { duration: 0.08 } : SPRING_TACTILE}
-                        className="absolute right-0 mt-2.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/85 bg-white/95 backdrop-blur-xl shadow-[0_24px_60px_-20px_rgba(15,23,42,0.25)] p-4 z-50 flex flex-col gap-3.5"
+                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+                        transition={prefersReducedMotion ? { duration: 0.08 } : { duration: 0.18, ease: EASE_EDITORIAL }}
+                        className="absolute right-0 mt-2.5 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white/92 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)] p-4 z-50 flex flex-col gap-3.5"
                       >
                         {/* Identitas Sesi */}
                         <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-200/80">
@@ -613,8 +618,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
           </div>
         </header>
 
-        {/* Area Konten Utama Lapang (max-w-[1440px]) */}
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 pt-6 pb-14">
+        {/* Area Konten Utama Proporsional (max-w-[1360px]) */}
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 pt-5 pb-14">
           {killSwitchActive ? (
             <div
               role="alert"

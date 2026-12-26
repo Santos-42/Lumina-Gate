@@ -180,11 +180,11 @@ export default function ConsentPage() {
           <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
             Consent &amp; Opt-out · UU PDP
           </span>
-          <h1 className="font-headline text-headline-lg text-on-surface mt-1">
+          <h1 className="font-headline text-2xl sm:text-[28px] font-semibold tracking-tight text-slate-950 mt-1">
             Consent Pelanggan,{' '}
-            <span className="text-outline">izin per tujuan &amp; opt-out instan.</span>
+            <span className="text-slate-400 font-medium">izin per tujuan &amp; opt-out instan.</span>
           </h1>
-          <p className="font-body text-body-md text-on-surface-variant mt-1">
+          <p className="font-body text-body-md text-slate-600 mt-1">
             Kelola izin promosi dan transaksional pelanggan sintetis; pencabutan berlaku seketika pada Consent Gate.
           </p>
         </div>
@@ -193,7 +193,7 @@ export default function ConsentPage() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
         <div className="flex flex-col gap-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Filter Tab dengan indikator geser layoutId="consentFilterTab" */}
@@ -236,15 +236,15 @@ export default function ConsentPage() {
           </div>
 
           <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
-            <div className="overflow-x-auto" data-lenis-prevent>
+            <div className="overflow-x-auto lg-scroll-thin" data-lenis-prevent>
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] uppercase tracking-[0.06em] font-label text-slate-500">
                   <tr>
-                    <th className="px-4 py-3.5">ID Anonim</th>
-                    <th className="px-4 py-3.5">Izin Promosi</th>
-                    <th className="px-4 py-3.5">Transaksional</th>
-                    <th className="px-4 py-3.5">Sumber &amp; Berlaku</th>
-                    <th className="px-4 py-3.5 text-right">Aksi</th>
+                    <th className="px-3.5 py-3">ID Anonim</th>
+                    <th className="px-3.5 py-3">Izin Promosi</th>
+                    <th className="px-3.5 py-3">Transaksional</th>
+                    <th className="px-3.5 py-3">Sumber &amp; Berlaku</th>
+                    <th className="px-3.5 py-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-body-sm">
@@ -405,14 +405,14 @@ export default function ConsentPage() {
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                 type="submit"
                 disabled={busyKey !== null}
-                className="min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-tier-3 text-on-tier-3 hover:bg-error font-label text-label-md transition-colors"
+                className="min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-tier-3 text-on-tier-3 hover:bg-error hover:-translate-y-px font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
               >
                 {busyKey === 'form' ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
-                  <Ban className="w-4 h-4" aria-hidden="true" />
+                  <Ban className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 )}
-                <span>Cabut Izin &amp; Catat Ledger</span>
+                <span>Simpan Opt-Out ke Ledger</span>
               </motion.button>
             </form>
           </section>

@@ -243,43 +243,43 @@ export default function IntentStudioPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Intent Studio</span>
-          <h1 className="font-headline text-headline-lg text-on-surface mt-1">
+          <h1 className="font-headline text-2xl sm:text-[28px] font-semibold tracking-tight text-slate-950 mt-1">
             Intent Studio,{' '}
-            <span className="text-outline">penguncian aturan deterministik.</span>
+            <span className="text-slate-400 font-medium">penguncian aturan deterministik.</span>
           </h1>
-          <p className="font-body text-body-md text-on-surface-variant mt-1">
+          <p className="font-body text-body-md text-slate-600 mt-1">
             Tulis tujuan bisnis dalam bahasa sehari-hari; parser server mengunci angka, izin alat, dan status izin promosi.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!isOwner ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-tier-2-container/80 border border-tier-2/30 text-on-tier-2-container font-label text-label-sm">
-              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <Lock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>Mode Baca · Khusus Owner</span>
             </span>
           ) : null}
-          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-on-surface shadow-2xs">
+          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-slate-900 shadow-2xs">
             {active.version} · AKTIF ({active.dateLabel})
           </span>
         </div>
       </div>
 
       {!isOwner ? (
-        <div className="mb-6 rounded-2xl border border-slate-200/85 bg-white p-4 flex items-center gap-3 text-body-sm text-slate-600">
+        <div className="mb-5 rounded-2xl border border-slate-200/85 bg-white p-4 flex items-center gap-3 text-body-sm text-slate-600">
           <span className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center shrink-0 text-slate-500">
-            <Lock className="w-4 h-4" aria-hidden="true" />
+            <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <p>
-            <strong className="text-on-surface">Akses Baca (Staf):</strong> Anda dapat meninjau kebijakan aktif, skema JSON, dan riwayat versi. Pengubahan serta aktivasi aturan dikunci khusus untuk peran <strong>Owner</strong>.
+            <strong className="text-slate-900">Mode Baca (Staf):</strong> Anda dapat meninjau kebijakan aktif beserta skema JSON. Perubahan dan penerapan aturan dikunci khusus untuk peran <strong>Owner</strong>.
           </p>
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.25fr)_420px] gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_420px] gap-5 items-start">
         <div className="flex flex-col gap-5 min-w-0">
-          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-title text-title-md text-on-surface">
+              <h2 className="font-title text-title-md text-slate-900">
                 01 · Aturan Bahasa Alami
               </h2>
               {compileSource ? (
@@ -296,7 +296,7 @@ export default function IntentStudioPage() {
                 </span>
               ) : (
                 <span className="font-mono text-mono-sm text-secondary">
-                  {isOwner ? 'Siap Dikompilasi' : 'Kebijakan Aktif'}
+                  {isOwner ? 'Siap Diuji' : 'Kebijakan Aktif'}
                 </span>
               )}
             </div>
@@ -313,14 +313,14 @@ export default function IntentStudioPage() {
                 setDraft({ ...draft, ruleText: e.target.value });
                 setTtlManuallyEdited(false);
               }}
-              className={`w-full p-3.5 rounded-xl border font-body text-body-md transition-colors ${
+              className={`w-full p-3.5 rounded-xl border font-body text-body-md transition-all duration-200 ${
                 isOwner
-                  ? 'border-slate-200/90 bg-white text-on-surface focus:border-primary focus:ring-1 focus:ring-primary/20'
+                  ? 'border-slate-200/90 bg-white text-slate-900 focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/20'
                   : 'border-slate-200/70 bg-slate-50 text-slate-500 cursor-not-allowed'
               }`}
             />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="font-body text-body-sm text-on-surface-variant">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 px-5 sm:px-6 pb-4 rounded-b-2xl border-t border-slate-100 bg-slate-50/50">
+              <span className="font-body text-body-sm text-slate-500">
                 Mendukung format Rp5.000.000, 3,5 juta, dan batas jam TTL.
               </span>
               <motion.button
@@ -329,20 +329,20 @@ export default function IntentStudioPage() {
                 disabled={!isOwner || parsing}
                 title={!isOwner ? 'Khusus Owner' : undefined}
                 onClick={() => void handleCompile(false)}
-                className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md transition-colors ${
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2 ${
                   isOwner
-                    ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary'
+                    ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-px'
                     : 'bg-slate-200/80 text-slate-500 cursor-not-allowed'
                 }`}
               >
                 {parsing ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : isOwner ? (
-                  <ScanSearch className="w-4 h-4" aria-hidden="true" />
+                  <ScanSearch className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
-                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Lock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 )}
-                <span>{isOwner ? 'Parse & Pratinjau' : 'Khusus Owner'}</span>
+                <span>{isOwner ? 'Uji & Pratinjau Aturan' : 'Khusus Owner'}</span>
               </motion.button>
             </div>
           </section>
@@ -647,7 +647,7 @@ export default function IntentStudioPage() {
 
             <div
               data-lenis-prevent
-              className="p-4 overflow-x-auto max-h-[340px] overflow-y-auto font-mono text-[12px] leading-relaxed"
+              className="p-4 overflow-x-auto max-h-[340px] overflow-y-auto lg-scroll-dark font-mono text-[12px] leading-relaxed"
             >
               {draftJsonLines.map((line, idx) => {
                 const changed = baselineJsonLines[idx] !== line;
@@ -678,19 +678,19 @@ export default function IntentStudioPage() {
                 disabled={!isOwner || activating || draft.conflicts.length > 0}
                 title={!isOwner ? 'Khusus Owner' : undefined}
                 onClick={() => void handleActivate()}
-                className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-label text-label-md transition-colors ${
+                className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-400/50 ${
                   isOwner && draft.conflicts.length === 0
-                    ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary'
+                    ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-px'
                     : 'bg-white/[0.06] text-slate-400 border border-white/10 cursor-not-allowed'
                 }`}
               >
                 {activating ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
-                  <Lock className="w-4 h-4" aria-hidden="true" />
+                  <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 )}
                 <span>
-                  {isOwner ? 'Aktifkan Aturan (Owner)' : 'Terkunci · Khusus Owner'}
+                  {isOwner ? 'Terapkan Aturan Ini' : 'Terkunci · Khusus Owner'}
                 </span>
               </motion.button>
               {!isOwner ? (

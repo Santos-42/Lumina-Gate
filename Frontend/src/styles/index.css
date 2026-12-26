@@ -68,6 +68,45 @@
   background: #9CA3AF;
 }
 
+/* Custom thin scrollbars untuk kontainer scroll internal */
+.lg-scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.28) transparent;
+}
+.lg-scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.lg-scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lg-scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+.lg-scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(71, 85, 105, 0.48);
+}
+
+.lg-scroll-dark {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.lg-scroll-dark::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.lg-scroll-dark::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lg-scroll-dark::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+.lg-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
 /* Shimmer skeleton */
 @keyframes grSkeletonPulse {
   0%, 100% {

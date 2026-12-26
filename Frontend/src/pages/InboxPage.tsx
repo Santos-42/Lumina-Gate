@@ -500,7 +500,7 @@ export default function InboxPage() {
               </span>
             </div>
 
-            <div className="overflow-x-auto pb-1" data-lenis-prevent>
+            <div className="overflow-x-auto pb-1 lg-scroll-dark" data-lenis-prevent>
               <div className="grid grid-cols-5 gap-2 min-w-[680px]">
                 {GATE_STEPS.map((step, idx) => {
                   const isCurrent = gateOutcome !== 'idle' && idx === gateStage;
@@ -566,11 +566,11 @@ export default function InboxPage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Inbox Tinjauan</span>
-                <h1 className="font-headline text-headline-lg text-on-surface mt-1">
+                <h1 className="font-headline text-2xl sm:text-[28px] font-semibold tracking-tight text-slate-950 mt-1">
                   Inbox Tinjauan,{' '}
-                  <span className="text-outline">keputusan Tier 2 &amp; Tier 3.</span>
+                  <span className="text-slate-400 font-medium">keputusan Tier 2 &amp; Tier 3.</span>
                 </h1>
-                <p className="font-body text-body-md text-on-surface-variant mt-1">
+                <p className="font-body text-body-md text-slate-600 mt-1">
                   Ambang aktif:{' '}
                   <strong className="font-mono tabular-nums">
                     {formatIDR(data.policy.maxPoTier2Idr)}
@@ -710,35 +710,37 @@ export default function InboxPage() {
             </div>
 
             {pendingT3.length === 0 ? (
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-8 flex flex-col items-center text-center gap-3 shadow-2xs">
-                <span className="w-11 h-11 rounded-2xl bg-tier-1-container/80 text-tier-1 flex items-center justify-center">
-                  <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="font-title text-title-md text-on-surface">
-                    Antrean Tier 3 Bersih
-                  </p>
-                  <p className="font-body text-body-sm text-on-surface-variant mt-1 max-w-md">
-                    Tidak ada transaksi berisiko tinggi yang menunggu persetujuan Owner saat ini.
-                  </p>
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-tier-1-container/80 text-tier-1 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-title text-title-md text-slate-900">
+                      Antrean Tier 3 Bersih
+                    </p>
+                    <p className="font-body text-body-sm text-slate-600 mt-0.5">
+                      Tidak ada transaksi berisiko tinggi yang menunggu persetujuan Owner saat ini.
+                    </p>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
                     disabled={isFrozen || busyId !== null}
                     onClick={() => void handleSimulate('daily-monitoring')}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-label-sm transition-colors disabled:opacity-50"
+                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-label-sm transition-all duration-200 ease-out disabled:opacity-50"
                   >
-                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Jalankan Pemantauan Harian</span>
+                    <Play className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Pemantauan Harian</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleOpenStockDrawer}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-slate-200/90 bg-white text-on-surface hover:bg-slate-50 font-label text-label-sm transition-colors"
+                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-slate-200/90 bg-white text-slate-900 hover:bg-slate-50 font-label text-label-sm transition-all duration-200 ease-out"
                   >
-                    <Package className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                    <span>Atur Stok Simulasi</span>
+                    <Package className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Atur Stok</span>
                   </button>
                 </div>
               </div>
@@ -900,24 +902,57 @@ export default function InboxPage() {
                         layoutId={`inbox-card-${item.id}`}
                         layout
                         transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-                        className="bg-surface-container-lowest border border-outline-variant rounded-md p-6 flex flex-col gap-4"
+                        className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)] hover:border-slate-300/90 transition-colors duration-200"
                       >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="flex flex-col gap-1 min-w-0">
+                        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                          <div className="flex flex-col gap-1.5 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="px-2.5 py-0.5 rounded-full bg-tier-3-container text-on-tier-3-container font-label text-label-sm">
                                 Tier 3 · Owner
                               </span>
-                              <span className="font-mono text-mono-sm text-outline">
+                              <span className="font-mono text-mono-sm text-slate-500">
                                 TTL: {item.ttl}
                               </span>
                             </div>
-                            <h3 className="font-headline text-headline-md text-on-surface">
+                            <h3 className="font-headline text-headline-md text-slate-950">
                               {item.title} ({item.qty} {item.unitLabel})
                             </h3>
-                            <p className="font-body text-body-sm text-on-surface-variant">
-                              {item.supplier} · SKU: <span className="font-mono">{item.sku}</span>
+                            <p className="font-body text-body-sm text-slate-600">
+                              {item.supplier} · SKU: <span className="font-mono text-slate-800">{item.sku}</span>
                             </p>
+                          </div>
+
+                          {/* Ringkasan Dampak & Nominal Terstruktur (isi sisi kanan kartu secara seimbang) */}
+                          <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3 shrink-0">
+                            <div className="min-w-0">
+                              <span className="uppercase tracking-[0.1em] text-[10px] font-semibold text-slate-400">
+                                Total PO
+                              </span>
+                              <p className="font-headline text-title-lg text-slate-950 tabular-nums leading-tight mt-0.5">
+                                {formatIDR(item.subtotalIdr)}
+                              </p>
+                            </div>
+                            <span className="hidden sm:block h-8 w-px bg-slate-200" aria-hidden="true" />
+                            <div className="min-w-0">
+                              <span className="uppercase tracking-[0.1em] text-[10px] font-semibold text-slate-400">
+                                Agregasi 7 Hr
+                              </span>
+                              <p className="font-mono text-[13px] font-semibold text-slate-800 tabular-nums leading-tight mt-0.5">
+                                {formatIDR(item.aggregatedIdr)}
+                              </p>
+                            </div>
+                            <span className="hidden sm:block h-8 w-px bg-slate-200" aria-hidden="true" />
+                            <div className="min-w-0">
+                              <span className="uppercase tracking-[0.1em] text-[10px] font-semibold text-slate-400">
+                                Dampak
+                              </span>
+                              <p
+                                className="font-label text-[12px] text-tier-3 leading-tight mt-0.5"
+                                title={item.reversibilityNote}
+                              >
+                                {item.reversibility}
+                              </p>
+                            </div>
                           </div>
                         </div>
 
@@ -1061,34 +1096,36 @@ export default function InboxPage() {
             </h2>
 
             {pendingT2.length === 0 ? (
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-8 flex flex-col items-center text-center gap-3 shadow-2xs">
-                <span className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
-                  <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="font-title text-title-md text-on-surface">
-                    Seluruh Draf Tier 2 Sudah Ditinjau
-                  </p>
-                  <p className="font-body text-body-sm text-on-surface-variant mt-1 max-w-md">
-                    Jalankan pemantauan harian atau turunkan stok katalog simulasi untuk memicu draf baru dari agen AI.
-                  </p>
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-title text-title-md text-slate-900">
+                      Seluruh Draf Tier 2 Sudah Ditinjau
+                    </p>
+                    <p className="font-body text-body-sm text-slate-600 mt-0.5">
+                      Jalankan pemantauan harian atau atur stok simulasi untuk memicu draf baru dari agen AI.
+                    </p>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
                     disabled={isFrozen || busyId !== null}
                     onClick={() => void handleSimulate('daily-monitoring')}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-label-sm transition-colors disabled:opacity-50"
+                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-label-sm transition-all duration-200 ease-out disabled:opacity-50"
                   >
-                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Jalankan Pemantauan Harian</span>
+                    <Play className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Pemantauan Harian</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleOpenStockDrawer}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-slate-200/90 bg-white text-on-surface hover:bg-slate-50 font-label text-label-sm transition-colors"
+                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-slate-200/90 bg-white text-slate-900 hover:bg-slate-50 font-label text-label-sm transition-all duration-200 ease-out"
                   >
-                    <Package className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                    <Package className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
                     <span>Atur Stok</span>
                   </button>
                 </div>
@@ -1211,7 +1248,7 @@ export default function InboxPage() {
                               {busyId === `approve:${item.id}` ? (
                                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                               ) : null}
-                              <span>Setujui &amp; Kirim</span>
+                              <span>Setujui &amp; Eksekusi</span>
                             </button>
                           </div>
                         </motion.article>
@@ -1299,7 +1336,7 @@ export default function InboxPage() {
                             {busyId === `approve:${msgItem.id}` ? (
                               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                             ) : null}
-                            <span>Setujui &amp; Kirim</span>
+                            <span>Setujui &amp; Eksekusi</span>
                           </button>
                         </div>
                       </motion.article>
@@ -1407,7 +1444,7 @@ export default function InboxPage() {
                     </button>
                   </div>
 
-                  <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-3" data-lenis-prevent>
+                  <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-3 lg-scroll-thin" data-lenis-prevent>
                     {!isOwner ? (
                       <div className="p-3 rounded bg-tier-2-container text-on-tier-2-container font-body text-body-sm flex items-center gap-2">
                         <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1486,7 +1523,7 @@ export default function InboxPage() {
                                     : 'bg-slate-200/80 text-slate-400 opacity-60 cursor-not-allowed'
                                 }`}
                               >
-                                {saving ? 'Simpan...' : 'Simpan'}
+                                {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
                               </button>
                               <button
                                 type="button"

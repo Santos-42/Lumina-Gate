@@ -6,7 +6,7 @@ import { formatNum } from '@shared/policy-engine/router';
 import { useWorkspaceRevision } from '@/components/layout/AppShell';
 import { ObservabilitasSkeleton } from '@/components/ui/Skeletons';
 import { api } from '@/lib/api';
-import { EASE_EDITORIAL, STAGGER_FAST } from '@/lib/motion';
+import { EASE_EDITORIAL, SCROLL_REVEAL, STAGGER_FAST, VIEWPORT_ONCE } from '@/lib/motion';
 
 export default function ObservabilitasPage() {
   const prefersReducedMotion = useReducedMotion();
@@ -95,11 +95,11 @@ export default function ObservabilitasPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Observabilitas</span>
-          <h1 className="font-headline text-headline-lg text-on-surface mt-1">
+          <h1 className="font-headline text-2xl sm:text-[28px] font-semibold tracking-tight text-slate-950 mt-1">
             Dasbor Observabilitas,{' '}
-            <span className="text-outline">kesehatan 3-tier &amp; telemetri.</span>
+            <span className="text-slate-400 font-medium">kesehatan 3-tier &amp; telemetri.</span>
           </h1>
-          <p className="font-body text-body-md text-on-surface-variant mt-1">
+          <p className="font-body text-body-md text-slate-600 mt-1">
             Pantau distribusi pengawasan deterministik, latensi gerbang, dan telemetri model secara real-time.
           </p>
         </div>
@@ -109,24 +109,24 @@ export default function ObservabilitasPage() {
       </div>
 
       {/* Baris KPI Utama Simetris */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-5 items-stretch">
         <motion.section
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
-          className="lg:col-span-5 bg-cobalt-bright text-on-cobalt-bright rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-[0_18px_40px_-24px_rgba(29,78,216,0.55)]"
+          transition={SCROLL_REVEAL}
+          className="lg:col-span-5 bg-gradient-to-br from-[#1D4ED8] via-[#1E40AF] to-[#172554] text-white rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_18px_40px_-24px_rgba(29,78,216,0.55)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-white/85">
               Total Keputusan Teraudit
             </span>
-            <Activity className="w-4 h-4 text-white/80" aria-hidden="true" />
+            <Activity className="w-4 h-4 text-white/80" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div>
             <p className="font-headline text-display-lg tabular-nums">
               {formatNum(data.total)}
             </p>
-            <p className="font-body text-body-sm mt-1 opacity-90">
+            <p className="font-body text-body-sm mt-1 text-white/85">
               100% tercatat di Scope Ledger ({data.ledgerEntryCount} entri rantai aktif di server)
             </p>
           </div>
@@ -157,12 +157,21 @@ export default function ObservabilitasPage() {
         </motion.section>
 
         <motion.section
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, delay: STAGGER_FAST, ease: EASE_EDITORIAL }}
-          className="lg:col-span-7 bg-[#0B0E14] border border-white/[0.08] text-on-obsidian rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)]"
+          transition={{ ...SCROLL_REVEAL, delay: STAGGER_FAST }}
+          className="relative overflow-hidden lg:col-span-7 bg-[#0B0E14] border border-white/[0.08] text-on-obsidian rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)]"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 60% 55% at 88% 12%, rgba(56, 189, 248, 0.12), transparent 68%)',
+            }}
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-secondary-container">
               Tier 1 Otomatis
             </span>
@@ -170,25 +179,50 @@ export default function ObservabilitasPage() {
               {data.tier1Count} AKSI
             </span>
           </div>
-          <div>
-            <p className="font-headline text-display-lg text-white tabular-nums">{data.p1}%</p>
-            <p className="font-body text-body-md text-slate-400 mt-1 max-w-xl">
-              Rekap internal reversibel selesai tanpa intervensi manusia, dilengkapi opsi Undo deterministik.
-            </p>
+
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_228px] gap-5 items-center">
+            <div>
+              <p className="font-headline text-display-lg text-white tabular-nums">{data.p1}%</p>
+              <p className="font-body text-body-md text-slate-400 mt-1.5 max-w-md leading-relaxed">
+                Rekap internal reversibel selesai tanpa intervensi manusia, dilengkapi opsi Undo deterministik.
+              </p>
+            </div>
+
+            {/* Mini Breakdown 2x2 agar bidang kanan kaya informasi & seimbang */}
+            <div className="grid grid-cols-2 gap-2.5 font-mono">
+              <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
+                <span className="text-[10px] uppercase tracking-wider text-emerald-300">Tier 1</span>
+                <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p1}%</p>
+                <span className="text-[11px] text-slate-400 tabular-nums">{data.tier1Count} aksi</span>
+              </div>
+              <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
+                <span className="text-[10px] uppercase tracking-wider text-amber-300">Tier 2 Staf</span>
+                <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p2}%</p>
+                <span className="text-[11px] text-slate-400 tabular-nums">{data.tier2Count} aksi</span>
+              </div>
+              <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
+                <span className="text-[10px] uppercase tracking-wider text-sky-300">Tier 3 Owner</span>
+                <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p3}%</p>
+                <span className="text-[11px] text-slate-400 tabular-nums">{data.tier3Count} aksi</span>
+              </div>
+              <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
+                <span className="text-[10px] uppercase tracking-wider text-rose-300">Diblokir</span>
+                <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p4}%</p>
+                <span className="text-[11px] text-slate-400 tabular-nums">{data.blockedTotal} aksi</span>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 pt-4 border-t border-white/[0.08] font-mono text-[12px]">
-            <span className="px-3 py-1 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white">
+
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5 pt-4 border-t border-white/[0.08] font-mono text-[12px]">
+            <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-white">
               Aturan: {data.activeVersion}
             </span>
             <span
-              className={`px-3 py-1 rounded-xl bg-white/[0.04] border border-white/[0.08] tabular-nums ${
+              className={`px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] tabular-nums ${
                 data.consecutiveBlocks > 0 ? 'text-error-container' : 'text-secondary-container'
               }`}
             >
               Blokir Beruntun: {data.consecutiveBlocks}/{data.maxConsecutiveBlocks}
-            </span>
-            <span className="px-3 py-1 rounded-xl bg-white/[0.04] border border-white/[0.08] text-slate-300 tabular-nums">
-              Tier 2: {data.tier2Count} · Tier 3: {data.tier3Count}
             </span>
           </div>
         </motion.section>
@@ -196,10 +230,11 @@ export default function ObservabilitasPage() {
 
       {/* Kartu Distribusi 3-Tier dengan GPU scaleX */}
       <motion.section
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, delay: STAGGER_FAST * 2, ease: EASE_EDITORIAL }}
-        className="bg-white border border-slate-200/80 rounded-2xl p-6 mb-6 flex flex-col gap-5 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]"
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={VIEWPORT_ONCE}
+        transition={SCROLL_REVEAL}
+        className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 mb-5 flex flex-col gap-5 shadow-[0_2px_12px_-6px_rgba(15,23,42,0.06)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -351,7 +386,7 @@ export default function ObservabilitasPage() {
               </div>
             </div>
           ) : (
-            <div className="overflow-x-auto" data-lenis-prevent>
+            <div className="overflow-x-auto lg-scroll-thin" data-lenis-prevent>
               <table className="w-full text-left text-body-sm">
                 <thead className="font-label text-[11px] uppercase tracking-[0.06em] text-slate-500 border-b border-slate-200/80">
                   <tr>
