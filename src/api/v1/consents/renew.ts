@@ -2,6 +2,7 @@ import {
   computeRenewalExpiryDate,
   formatJakartaDate,
 } from '../../../../shared/policy-engine/router';
+import { maskFreeText } from '../../../../shared/policy-engine/privacy';
 import { requireOwner } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { getStore, type EdgeStore } from '../_lib/store';
@@ -29,6 +30,9 @@ export async function handleRenewConsent(
   }
 
   const evidence = String(parsed.data.reconsentEvidence ?? '').trim();
+  if (evidence.length > 240) {
+    return errorResponse(400, 'EVIDENCE_TOO_LONG', 'Bukti re-consent maksimal 240 karakter. Simpan detail bukti di sistem terpisah.');
+  }
   if (existing.promoStatus === 'opt-out' && evidence.length < 8) {
     return errorResponse(
       400,
@@ -48,7 +52,7 @@ export async function handleRenewConsent(
       promoStatus: 'aktif',
       transactionalStatus: existing.transactionalStatus,
       sourceAndValidity: evidence
-        ? `Re-consent (${evidence.slice(0, 60)}) · s/d ${expiryLabel}`
+        ? `Re-consent (${maskFreeText(evidence).masked.slice(0, 60)}) · s/d ${expiryLabel}`
         : `Konfirmasi Ulang Web · s/d ${expiryLabel}`,
       expiresAtIso: expiry.toISOString(),
       updatedAtLabel: todayLabel,
@@ -67,6 +71,7 @@ export async function handleRenewConsent(
       },
       meta: {
         reconsent_evidence_recorded: evidence.length >= 8,
+        reconsent_evidence_pii_redacted: maskFreeText(evidence).redactedCount > 0,
       },
     },
   });

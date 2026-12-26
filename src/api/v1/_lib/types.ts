@@ -26,6 +26,18 @@ export interface PagesContext<Params = Record<string, string>> {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
+export function isProductionEnv(env?: Env): boolean {
+  return env?.APP_ENV === 'production';
+}
+
+/**
+ * Demo-role login is opt-in for non-production demo environments only.
+ * Production is fail-closed even if ALLOW_DEMO_LOGIN is missing.
+ */
+export function isDemoLoginEnabled(env?: Env): boolean {
+  return !isProductionEnv(env) && env?.ALLOW_DEMO_LOGIN !== 'false';
+}
+
 export function resolveRuntimeMode(env: Env): RuntimeMode {
   return env.DB ? 'cloudflare-d1' : 'mock-edge';
 }

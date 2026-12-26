@@ -4,7 +4,7 @@ import { createSessionForUser } from '../_lib/auth';
 import { errorResponse, jsonResponse, readJsonBody } from '../_lib/http';
 import { enforceAuthRateLimit } from '../_lib/rate-limit';
 import { getStore, type EdgeStore } from '../_lib/store';
-import type { Env, PagesContext } from '../_lib/types';
+import { isProductionEnv, type Env, type PagesContext } from '../_lib/types';
 
 interface RegisterBody {
   name?: string;
@@ -21,6 +21,14 @@ export async function handleRegister(
   store: EdgeStore,
   env?: Env
 ): Promise<Response> {
+  if (isProductionEnv(env)) {
+    return errorResponse(
+      403,
+      'PUBLIC_REGISTRATION_DISABLED',
+      'Registrasi publik dinonaktifkan pada lingkungan produksi. Akun Staf dibuat melalui undangan Owner.'
+    );
+  }
+
   // NEW-04: batasi laju registrasi via KV bila tersedia
   const rateLimited = await enforceAuthRateLimit(request, env, 'register');
   if (rateLimited) return rateLimited;
@@ -35,17 +43,17 @@ export async function handleRegister(
   const role: UserRole = 'Staf';
   const password = String(parsed.data.password ?? '');
 
-  if (name.length < 2) {
-    return errorResponse(400, 'INVALID_NAME', 'Nama lengkap pengelola minimal 2 karakter.');
+  if (name.length < 2 || name.length > 120) {
+    return errorResponse(400, 'INVALID_NAME', 'Nama lengkap pengelola minimal 2 dan maksimal 120 karakter.');
   }
-  if (storeName.length < 2) {
-    return errorResponse(400, 'INVALID_STORE_NAME', 'Nama usaha atau toko UMKM minimal 2 karakter.');
+  if (storeName.length < 2 || storeName.length > 160) {
+    return errorResponse(400, 'INVALID_STORE_NAME', 'Nama usaha atau toko UMKM minimal 2 dan maksimal 160 karakter.');
   }
-  if (!EMAIL_REGEX.test(email)) {
-    return errorResponse(400, 'INVALID_EMAIL', 'Format alamat email tidak valid.');
+  if (!EMAIL_REGEX.test(email) || email.length > 254) {
+    return errorResponse(400, 'INVALID_EMAIL', 'Format alamat email tidak valid atau terlalu panjang.');
   }
-  if (password.length < 8) {
-    return errorResponse(400, 'WEAK_PASSWORD', 'Kata sandi wajib minimal 8 karakter.');
+  if (password.length < 8 || password.length > 128) {
+    return errorResponse(400, 'WEAK_PASSWORD', 'Kata sandi wajib minimal 8 dan maksimal 128 karakter.');
   }
 
   const existing = await store.findUserByEmail(email);
@@ -58,15 +66,34 @@ export async function handleRegister(
   }
 
   const { saltHex, hashHex } = await hashPassword(password);
-  let createdUser;
+  let committed;
   try {
-    createdUser = await store.createUser({
-      email,
-      name,
-      storeName,
-      role,
-      passwordSalt: saltHex,
-      passwordHash: hashHex,
+    committed = await store.createUserWithLedger({
+      user: {
+        email,
+        name,
+        storeName,
+        role,
+        passwordSalt: saltHex,
+        passwordHash: hashHex,
+      },
+      ledger: {
+        attribution: 'Staf',
+        attrCode: 'staff',
+        eventType: 'user_registered',
+        action: 'USER_REGISTERED',
+        detailTitle: `Pendaftaran Akun Baru (${role})`,
+        verdict: 'Akun Aktif',
+        verdictTone: 'tier1',
+        diff: {
+          removed: 'account_status: BELUM_TERDAFTAR',
+          added: `account_status: ACTIVE (role: ${role}, PII termask)`,
+        },
+        meta: {
+          pii_masked: true,
+          assigned_role: role,
+        },
+      },
     });
   } catch (err) {
     if (err instanceof Error && err.message === 'EMAIL_ALREADY_EXISTS') {
@@ -79,6 +106,9 @@ export async function handleRegister(
     throw err;
   }
 
+  const createdUser = committed.user;
+  const entry = committed.entry;
+
   const sessionUser: SessionUser = {
     id: createdUser.id,
     email: createdUser.email,
@@ -87,26 +117,6 @@ export async function handleRegister(
     storeName: createdUser.storeName,
   };
   const { cookieHeader, expiresAtIso } = await createSessionForUser(store, sessionUser, request);
-
-  // Catat peristiwa registrasi ke Scope Ledger tanpa PII mentah
-  const maskedAccountId = createdUser.id.toUpperCase();
-  const entry = await store.appendLedger({
-    attribution: createdUser.role,
-    attrCode: createdUser.role === 'Owner' ? 'owner' : 'staff',
-    eventType: 'user_registered',
-    action: `USER_REGISTERED (${maskedAccountId})`,
-    detailTitle: `Pendaftaran Akun Baru (${createdUser.role})`,
-    verdict: 'Akun Aktif',
-    verdictTone: 'tier1',
-    diff: {
-      removed: 'account_status: BELUM_TERDAFTAR',
-      added: `account_id: ${maskedAccountId} (role: ${createdUser.role}, PII termask)`,
-    },
-    meta: {
-      pii_masked: true,
-      assigned_role: createdUser.role,
-    },
-  });
 
   return jsonResponse(
     {
