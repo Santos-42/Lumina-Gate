@@ -1,250 +1,104 @@
 ---
 name: "Lumina Gate Design System"
-description: "Modern Indonesian corporate-government AI governance design system for retail SMEs, anchored in deep navy authority and strict 3-tier risk semantics."
+description: "Sistem desain tata kelola agen AI untuk UMKM ritel Indonesia dengan tipografi Space Grotesk, kontras terang-gelap presisi, dan semantik risiko 3-Tier."
 ---
 
 ## Overview
 
-**Lumina Gate (GuardRail SME)** is an AI governance and operational control platform for Indonesian retail SMEs (UMKM ritel Indonesia). The visual direction is a **soft, modern SaaS** aesthetic—pairing generous whitespace, ultra-subtle elevation, large 20–28px rounded cards, and two-tone display typography (deep near-black primary lines paired with soft muted gray secondary lines).
+**Lumina Gate** adalah platform tata kelola dan kendali operasional agen AI untuk UMKM ritel Indonesia (studi kasus: **Toko Sumber Pangan Jaya**). Arah visual memadukan permukaan terang yang bersih (`#FAFAFC`) dengan panggung editorial gelap presisi (`#0B0E14`, `#0F1115`, `#0B0D12`), identitas **Bespoke Typographic Wordmark**, dan kode warna risiko 3-Tier yang tegas.
 
-Public marketing and onboarding views alternate cleanly between crisp light sections and deep navy-slate dark sections (`#0B1120`), while the authenticated workspace uses a persistent left sidebar navigation shell.
+Seluruh aset tipografi di-host lokal melalui `@fontsource/*`, ikon menggunakan `lucide-react` dan SVG internal, serta 0 CDN eksternal agar 100% kompatibel dengan Content-Security-Policy ketat.
 
-## Colors
+## Colors (Sinkron dengan `Frontend/tailwind.config.ts`)
 
-One **electric blue accent (`#2563EB`)** is used sparingly and exclusively for primary CTAs and active navigation states. Deep navy (`#0F2B46`) anchors dark editorial panels and brand identity. Semantic tier colors use **softer pastel containers** with high-contrast text paired with explicit tier labels (`Tier 1`, `Tier 2`, `Tier 3`, `Diblokir`):
+Aksen biru kobalt (`#1D4ED8`) dan biru primer (`#00288E`) digunakan secara terukur untuk aksi utama dan status navigasi aktif, dipadukan dengan aksen lumen teal (`#006A61` / `#86F2E4`) untuk indikator verifikasi kriptografis.
 
-- **Tier 1 (Otomatis / Aman):** Soft emerald (`#ECFDF5` / `#065F46`) with `#15803D` indicator.
-- **Tier 2 (Tinjauan Staf):** Soft amber (`#FFFBEB` / `#92400E`) with `#B45309` indicator.
-- **Tier 3 / Diblokir:** Soft rose-red (`#FEF2F2` / `#991B1B`) with `#B91C1C` indicator.
+- **Tier 1 (Otomatis / Aman):** `#15803D` dengan kontainer `#DCFCE7` dan teks `#14532D`.
+- **Tier 2 (Fine-Tuning Staf):** `#B45309` dengan kontainer `#FEF3C7` dan teks `#78350F`.
+- **Tier 3 / Diblokir (Kunci Owner):** `#B91C1C` dengan kontainer `#FEE2E2` dan teks `#7F1D1D`.
 
 ```yaml
 colors:
-  primary: "#0F2B46"
+  primary: "#00288E"
   on-primary: "#FFFFFF"
-  primary-container: "#EFF6FF"
-  on-primary-container: "#1E3A8A"
-  accent: "#2563EB"
-  on-accent: "#FFFFFF"
-  accent-container: "#EFF6FF"
-  on-accent-container: "#1D4ED8"
-  secondary: "#475569"
-  on-secondary: "#FFFFFF"
-  secondary-container: "#F1F5F9"
-  on-secondary-container: "#1E293B"
-  tier-1: "#15803D"
-  on-tier-1: "#FFFFFF"
-  tier-1-container: "#ECFDF5"
-  on-tier-1-container: "#065F46"
-  tier-2: "#B45309"
-  on-tier-2: "#FFFFFF"
-  tier-2-container: "#FFFBEB"
-  on-tier-2-container: "#92400E"
-  tier-3: "#B91C1C"
-  on-tier-3: "#FFFFFF"
-  tier-3-container: "#FEF2F2"
-  on-tier-3-container: "#991B1B"
-  error: "#B91C1C"
-  on-error: "#FFFFFF"
-  error-container: "#FEF2F2"
-  on-error-container: "#991B1B"
-  background: "#F8FAFC"
-  on-background: "#0F172A"
-  surface: "#F8FAFC"
-  surface-dim: "#E2E8F0"
-  surface-bright: "#FFFFFF"
+  primary-container: "#1E40AF"
+  cobalt-bright: "#1D4ED8"
+  on-cobalt-bright: "#FFFFFF"
+  secondary: "#006A61"
+  secondary-container: "#86F2E4"
+  on-secondary-container: "#003732"
+  obsidian: "#0F1115"
+  obsidian-card: "#171A21"
+  obsidian-border: "#262A34"
+  on-obsidian: "#F4F5F7"
+  on-obsidian-muted: "#9CA3AF"
+  dark-stage: "#0B0E14"
+  footer-monolith: "#0B0D12"
+  background: "#FAFAFC"
+  surface: "#FAFAFC"
   surface-container-lowest: "#FFFFFF"
-  surface-container-low: "#F8FAFC"
-  surface-container: "#F1F5F9"
-  surface-container-high: "#E2E8F0"
-  surface-container-highest: "#CBD5E1"
-  on-surface: "#0F172A"
-  on-surface-variant: "#64748B"
-  outline: "#64748B"
-  outline-variant: "#E2E8F0"
-  dark-surface: "#0B1120"
-  dark-surface-container: "#131C31"
-  on-dark-surface: "#F8FAFC"
-  on-dark-surface-variant: "#94A3B8"
-  dark-outline: "#1E293B"
-  inverse-surface: "#0B1120"
-  inverse-on-surface: "#F8FAFC"
+  surface-container-low: "#F3F4F6"
+  surface-container: "#E5E7EB"
+  on-surface: "#111318"
+  on-surface-variant: "#4B5563"
+  outline: "#6B7280"
+  outline-variant: "#E5E7EB"
+  tier-1: "#15803D"
+  tier-1-container: "#DCFCE7"
+  on-tier-1-container: "#14532D"
+  tier-2: "#B45309"
+  tier-2-container: "#FEF3C7"
+  on-tier-2-container: "#78350F"
+  tier-3: "#B91C1C"
+  tier-3-container: "#FEE2E2"
+  on-tier-3-container: "#7F1D1D"
 ```
 
 ## Typography
 
-The system pairs **Wix Madefor Display** (at lighter 600 weight for modern editorial warmth) with **Instrument Sans** for crisp Indonesian UI copy and **Source Code Pro** for JSON, hashes, and telemetry. Two-tone display headlines pair `text-on-surface` on the first line with `text-on-surface-variant` on the second line.
+Sistem tipografi menggunakan 3 keluarga font self-hosted (`@fontsource/space-grotesk`, `@fontsource/plus-jakarta-sans`, `@fontsource/inter`, `@fontsource/jetbrains-mono`):
+
+- **Brand / Display / Headline:** `Space Grotesk` (fallback `Plus Jakarta Sans`, `system-ui`, `sans-serif`) untuk wordmark `Lumina | Gate` dan judul utama.
+- **Title / Body / Label:** `Inter` untuk antarmuka Bahasa Indonesia yang jernih dan mudah dipindai.
+- **Monospace / Telemetry / Hash:** `JetBrains Mono` dengan `tabular-nums` untuk nominal Rupiah, waktu `WIB`, JSON aturan, skor GAIE, dan hash SHA-256 / HMAC.
 
 ```yaml
 typography:
-  display-lg:
-    fontFamily: "Wix Madefor Display"
-    fontSize: 56px
-    fontWeight: 600
-    lineHeight: 64px
-    letterSpacing: -1.0px
-  display-lg-mobile:
-    fontFamily: "Wix Madefor Display"
-    fontSize: 32px
-    fontWeight: 600
-    lineHeight: 40px
-    letterSpacing: -0.5px
-  display-md:
-    fontFamily: "Wix Madefor Display"
-    fontSize: 36px
-    fontWeight: 600
-    lineHeight: 44px
-    letterSpacing: -0.5px
-  display-md-mobile:
-    fontFamily: "Wix Madefor Display"
-    fontSize: 28px
-    fontWeight: 600
-    lineHeight: 36px
-    letterSpacing: -0.25px
-  headline-lg:
-    fontFamily: "Wix Madefor Display"
-    fontSize: 28px
-    fontWeight: 600
-    lineHeight: 36px
-    letterSpacing: -0.35px
-  headline-md:
-    fontFamily: "Wix Madefor Display"
-    fontSize: 20px
-    fontWeight: 600
-    lineHeight: 28px
-    letterSpacing: -0.15px
-  title-lg:
-    fontFamily: "Instrument Sans"
-    fontSize: 18px
-    fontWeight: 600
-    lineHeight: 26px
-    letterSpacing: 0px
-  title-md:
-    fontFamily: "Instrument Sans"
-    fontSize: 16px
-    fontWeight: 600
-    lineHeight: 24px
-    letterSpacing: 0px
-  body-lg:
-    fontFamily: "Instrument Sans"
-    fontSize: 15px
-    fontWeight: 400
-    lineHeight: 24px
-    letterSpacing: 0px
-  body-md:
-    fontFamily: "Instrument Sans"
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 20px
-    letterSpacing: 0px
-  body-sm:
-    fontFamily: "Instrument Sans"
-    fontSize: 12px
-    fontWeight: 400
-    lineHeight: 18px
-    letterSpacing: 0.1px
-  label-lg:
-    fontFamily: "Instrument Sans"
-    fontSize: 14px
-    fontWeight: 600
-    lineHeight: 20px
-    letterSpacing: 0.1px
-  label-md:
-    fontFamily: "Instrument Sans"
-    fontSize: 12px
-    fontWeight: 600
-    lineHeight: 16px
-    letterSpacing: 0.2px
-  label-sm:
-    fontFamily: "Instrument Sans"
-    fontSize: 12px
-    fontWeight: 600
-    lineHeight: 16px
-    letterSpacing: 0.6px
-  mono-md:
-    fontFamily: "Source Code Pro"
-    fontSize: 13px
-    fontWeight: 500
-    lineHeight: 20px
-    letterSpacing: 0px
-  mono-sm:
-    fontFamily: "Source Code Pro"
-    fontSize: 12px
-    fontWeight: 400
-    lineHeight: 18px
-    letterSpacing: 0px
+  display-lg: "Space Grotesk 48px/56px (600, -0.75px)"
+  display-lg-mobile: "Space Grotesk 32px/38px (600, -0.5px)"
+  headline-lg: "Space Grotesk 30px/38px (600, -0.4px)"
+  headline-md: "Space Grotesk 22px/28px (600, -0.25px)"
+  title-lg: "Inter 18px/24px (600, -0.1px)"
+  title-md: "Inter 15px/22px (600)"
+  body-lg: "Inter 16px/24px (400)"
+  body-md: "Inter 14px/20px (400)"
+  body-sm: "Inter 12px/18px (400)"
+  label-lg: "Inter 14px/20px (600)"
+  label-md: "Inter 12px/16px (600)"
+  label-sm: "Inter 12px/14px (600)"
+  mono-md: "JetBrains Mono 13px/20px (500)"
+  mono-sm: "JetBrains Mono 12px/16px (500)"
 ```
 
-## Layout & Spacing
+## Layout, Spacing & Shapes
 
-Designed for a **1440px desktop** viewport with airy whitespace. Authenticated application screens use a **persistent left sidebar (`272px`)** paired with a fluid main content workspace (`40px` padding, `28px` gutters). Public landing and authentication pages use centered `max-w-[1280px]` containers with generous `64px` vertical section rhythm.
+- **Landing Page (Publik):** Full-bleed edge-to-edge dengan peralihan halus antara seksi terang (`#FAFAFC`), panggung gelap Cara Kerja (`#0B0E14`), dan footer gelap (`#0B0D12`) menggunakan `SectionBlend` (14-stop cubic-eased gradient + micro-dither SVG anti-banding). Smooth scroll menggunakan `lenis` dengan `data-lenis-prevent` pada drawer, modal, dan area scroll internal.
+- **Workspace Terautentikasi (`AppShell`):** Sidebar kiri tetap `256px` (`w-64`) di desktop + drawer mobile + top workspace bar dengan breadcrumb, indikator `Mode Simulasi`, status live `/api/health` (`DB OK` & status LLM), serta indikator peran `Owner` / `Staf`.
+- **Radius (`Frontend/tailwind.config.ts`):** `sm: 4px`, `DEFAULT: 8px`, `md: 12px`, `lg: 16px`, `full: 9999px`.
 
-```yaml
-spacing:
-  gutter-xs: 4px
-  gutter-sm: 8px
-  gutter-md: 16px
-  gutter-lg: 24px
-  gutter-xl: 32px
-  section: 64px
-  page-margin: 40px
-```
+## Komponen Utama Produk
 
-## Elevation & Depth
+- **`LuminaGateWordmark` (`Frontend/src/components/brand/LuminaGateWordmark.tsx`):** Wordmark tipografi murni `Lumina | Gate` (tanpa kotak background) dengan huruf dotless `i` bertitik lumen biru-cyan yang bernapas halus (`3.4s ease-in-out infinite`) dan bilah pemisah vertikal **Light-Slit** (`3.8s`). Mode ringkas `L | G` dipakai saat navbar mengecil dan pada header mobile.
+- **`LuminaGateLoader` (`Frontend/src/components/ui/LuminaGateLoader.tsx`):** Branded loading screen untuk transisi `Suspense`, verifikasi rantai Ledger, dan reset ruang kerja.
+- **`FloatingPillNav` (`Frontend/src/components/layout/FloatingPillNav.tsx`):** Navbar pil kaca melayang (`bg-white/85 backdrop-blur-xl`), indikator aktif `layoutId="landing-nav-pill"`, dan mekanisme auto-shrink setelah `scrollY > 72px` dengan jeda `1500ms`.
+- **`SectionBlend` (`Frontend/src/components/landing/SectionBlend.tsx`):** Transisi full-bleed 14-stop non-linear dengan lapisan micro-dither SVG anti-banding antar-section terang dan gelap.
+- **`SiteFooter` (`Frontend/src/components/layout/SiteFooter.tsx`):** Footer **Swiss Ledger Monolith** (`#0B0D12`) 12 kolom dengan band CTA terintegrasi, garis pemisah vertikal Light-Slit, penanda registrasi mikro `+`, Chain Head copyable, modal kepatuhan/arsitektur nyata, dan jam server `Asia/Jakarta`.
+- **`AuthPage` + `LuminaGateMotionCanvas` + `OAuthModal`:** Double Slider Login & Register dengan kanvas partikel 3-Tier 60fps, tombol **Demo Cepat** (`Owner`/`Staf`) di pojok kanan atas, dan modal OAuth pihak ketiga (sandbox terkunci `Staf`).
+- **`QuickGoPalette` (`Frontend/src/components/layout/QuickGoPalette.tsx`):** Navigasi cepat global berbasis tombol `Esc` dengan prioritas aman terhadap modal/drawer dan fokus input.
+- **`InboxPage` (`Frontend/src/pages/InboxPage.tsx`):** Antrean Tier 3 & Tier 2 lengkap dengan strip Alur Gerbang Pra-Aksi, kunci persetujuan G-11 (wajib buka Explainability Card), **Breakdown Risiko GAIE 4-Dimensi**, kotak instruksi agen + preset **Uji Tekanan Intent Drift**, dan drawer **Katalog Stok Simulasi**.
 
-Hierarchy relies on **clean tonal contrast** and **ultra-subtle ambient shadows** (`shadow-sm` with low opacity) paired with `1px` `outline-variant` borders. Avoid heavy drop shadows or rigid bureaucratic borders.
+## Motion & Aksesibilitas
 
-## Shapes
-
-Large cards and feature containers use **generously rounded corners (`20px`–`28px`)** (`rounded-md: 20px`, `rounded-lg: 24px`, `rounded-xl: 28px`), while buttons and inputs use `12px` (`rounded`), inner chips use `8px` (`rounded-sm`), and status badges use `9999px` (`rounded-full`).
-
-```yaml
-rounded:
-  sm: 8px
-  DEFAULT: 12px
-  md: 20px
-  lg: 24px
-  xl: 28px
-  full: 9999px
-```
-
-## Motion & Micro-interaction
-
-Transitions are crisp, understated, and functional—signaling state certainty rather than playfulness. Interactive buttons, toggles, and table row hovers respond within `120ms`. Panels and drawers enter with a decelerating curve (`200ms`). Never animate layout geometry (`width`, `height`); animate only `opacity`, `transform`, and color properties.
-
-```yaml
-motion:
-  state-change:
-    duration: 120ms
-    delay: 0ms
-    timingFunction: ease-out
-  surface-enter:
-    duration: 200ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-  surface-exit:
-    duration: 150ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.3, 0, 1, 1)
-```
-
-## Voice & Content Strategy
-
-All UI copy is written in **formal-yet-clear Indonesian (Bahasa Indonesia)** tailored for Indonesian retail SME owners and operations staff:
-
-- **Tone of voice:** Direct, transparent, and trustworthy—explaining AI decisions in plain operational terms without technical jargon unless inside technical telemetry or JSON blocks.
-- **Capitalisation:** Title Case for navigation items, screen titles, and primary button labels (`Intent Studio`, `Inbox Tinjauan`, `Setujui & Kirim`); Sentence case for explanations, conflict warnings, and audit descriptions.
-- **Numbers & Currency:** Indonesian Rupiah format without decimals for whole amounts (`Rp3.200.000`, `Rp5.000.000`, `Rp6.500.000`), Indonesian timezone `WIB` for timestamps (`14:32:08 WIB`), and `tabular-nums` on all numeric columns.
-- **Action Labels:** Verb-first, outcome-specific labels (`Parse / Pratinjau`, `Aktifkan Aturan`, `Setujui & Kirim`, `Verifikasi Rantai`, `Ekspor JSON`).
-
-## Components
-
-Component implementations live as individual HTML sticker sheet files in
-`components/`. Each file contains the canonical, styled HTML components with
-`<!-- COMPONENT: name -->` comment markers. Read each file before use.
-
-- **Badge** → `@components/badge.html` — `badge-numeric`, `badge-dot`
-- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
-- **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
-- **Input Field** → `@components/input-field.html` — `input-field-text`, `input-field-icon`
-- **Table** → `@components/table.html` — `table-standard`, `table-interactive`, `table-selectable`
-- **Toggle** → `@components/toggle.html` — `toggle-standard`, `toggle-label`, `toggle-description`
+- Menggunakan Framer Motion (`AnimatePresence`, `layoutId`, fisika spring lembut) dengan durasi cepat (`120ms` state-change, `200ms` surface-enter).
+- Seluruh animasi wordmark, kanvas, smooth scroll, dan transisi menghormati `@media (prefers-reduced-motion: reduce)`.
+- Seluruh teks copy menggunakan Bahasa Indonesia profesional yang jernih, tegas, konsisten zona waktu `WIB`, format Rupiah tanpa desimal (`Rp3.500.000`), dan kontras WCAG AA.

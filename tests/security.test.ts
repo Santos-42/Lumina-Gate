@@ -14,6 +14,7 @@ import { resetInMemoryRateLimitsForTest } from '../src/api/v1/_lib/rate-limit';
 import { createIsolatedMemoryStore, getStore } from '../src/api/v1/_lib/store';
 import { resolveHmacSecret } from '../src/api/v1/_lib/types';
 import { onRequest as catchallHandler } from '../src/api/v1/[[catchall]]';
+import app from '../src/app';
 
 beforeEach(() => {
   resetInMemoryRateLimitsForTest();
@@ -1593,5 +1594,70 @@ describe('Sprint 3: atomicity agent, open, dan expiry', () => {
     expect(after.totalCount).toBe(before + 1);
     expect(after.entries.some((e) => e.action === 'TIER3_EXPIRED (t3-mgr-2l)' && e.decision === 'EXPIRED_SAFE')).toBe(true);
     expect((await store.verifyLedger()).valid).toBe(true);
+  });
+});
+
+describe('Security Headers Middleware (src/app.ts)', () => {
+  const EXPECTED_SECURITY_HEADERS = [
+    'content-security-policy',
+    'strict-transport-security',
+    'x-content-type-options',
+    'x-frame-options',
+    'referrer-policy',
+    'permissions-policy',
+  ] as const;
+
+  const mockEnv = {
+    ALLOW_DEMO_LOGIN: 'true',
+  };
+
+  it('menyertakan seluruh 6 security headers dan Cache-Control no-store pada /api/health, /api/v1/public/summary, dan 404 API', async () => {
+    const healthRes = await app.fetch(new Request('http://localhost/api/health'), mockEnv);
+    expect(healthRes.status).toBe(200);
+    for (const h of EXPECTED_SECURITY_HEADERS) {
+      expect(healthRes.headers.get(h)).toBeTruthy();
+    }
+    expect(healthRes.headers.get('cache-control')).toBe('no-store');
+
+    const summaryRes = await app.fetch(
+      new Request('http://localhost/api/v1/public/summary'),
+      mockEnv
+    );
+    expect(summaryRes.status).toBe(200);
+    for (const h of EXPECTED_SECURITY_HEADERS) {
+      expect(summaryRes.headers.get(h)).toBeTruthy();
+    }
+    expect(summaryRes.headers.get('cache-control')).toBe('no-store');
+
+    const notFoundRes = await app.fetch(
+      new Request('http://localhost/api/v1/tidak-ada'),
+      mockEnv
+    );
+    expect(notFoundRes.status).toBe(404);
+    const nfJson = (await notFoundRes.json()) as { ok: boolean; error: { code: string } };
+    expect(nfJson.ok).toBe(false);
+    expect(nfJson.error.code).toBe('ROUTE_NOT_FOUND');
+    for (const h of EXPECTED_SECURITY_HEADERS) {
+      expect(notFoundRes.headers.get(h)).toBeTruthy();
+    }
+  });
+
+  it('mempertahankan cookie Set-Cookie HttpOnly pada POST /api/v1/auth/login bersama security headers', async () => {
+    const loginRes = await app.fetch(
+      new Request('http://localhost/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ demoRole: 'Owner' }),
+      }),
+      mockEnv
+    );
+    expect(loginRes.status).toBe(200);
+    const setCookie = loginRes.headers.get('set-cookie') ?? '';
+    expect(setCookie).toContain('lg_session=');
+    expect(setCookie).toContain('HttpOnly');
+    for (const h of EXPECTED_SECURITY_HEADERS) {
+      expect(loginRes.headers.get(h)).toBeTruthy();
+    }
+    expect(loginRes.headers.get('cache-control')).toBe('no-store');
   });
 });
