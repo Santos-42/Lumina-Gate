@@ -326,7 +326,7 @@ export function QuickGoPalette() {
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
-          className="fixed inset-0 z-[65] flex items-start justify-center pt-[8vh] px-4 bg-slate-950/50 backdrop-blur-md"
+          className="fixed inset-0 z-[65] flex items-start justify-center pt-[6vh] sm:pt-[8vh] px-3 sm:px-4 bg-slate-950/50 backdrop-blur-md"
         >
           <motion.div
             data-quick-go-panel="true"
@@ -334,7 +334,7 @@ export function QuickGoPalette() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -8 }}
             transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-            className="w-full max-w-xl rounded-2xl bg-[#0B0E14]/[0.91] backdrop-blur-2xl backdrop-saturate-150 text-slate-50 border border-white/[0.14] ring-1 ring-inset ring-white/[0.08] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[82vh]"
+            className="w-full max-w-xl rounded-2xl bg-[#0B0E14]/[0.91] backdrop-blur-2xl backdrop-saturate-150 text-slate-50 border border-white/[0.14] ring-1 ring-inset ring-white/[0.08] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[80dvh] sm:max-h-[82vh]"
           >
             {/* Header & Kotak Pencarian Cepat */}
             <div className="px-4 py-3 border-b border-white/[0.08] flex items-center gap-3 bg-white/[0.02]">
@@ -402,7 +402,7 @@ export function QuickGoPalette() {
                               type="button"
                               onMouseEnter={() => setActiveIdx(flatIdx)}
                               onClick={() => executeAction(item)}
-                              className={`text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all duration-150 ease-out ${
+                              className={`min-h-[44px] text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all duration-150 ease-out ${
                                 isSelected
                                   ? 'bg-white/[0.10] border border-sky-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] text-white'
                                   : 'border border-transparent text-slate-200 hover:bg-white/[0.06] hover:text-white'

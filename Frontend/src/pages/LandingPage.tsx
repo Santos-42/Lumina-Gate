@@ -41,29 +41,29 @@ export default function LandingPage() {
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
       <FloatingPillNav />
 
-      <main id="top" className="flex-1 pt-24 sm:pt-28">
+      <main id="top" className="flex-1 pt-20 sm:pt-28">
         {/* Hero */}
-        <section className="relative bg-surface pb-12 sm:pb-16">
-          <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10">
+        <section className="relative bg-surface pb-10 sm:pb-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 sm:gap-10">
             {/* Hero heading & CTA render instan (opacity: 1) demi LCP optimal */}
-            <div className="flex flex-col gap-5 max-w-4xl">
-              <h1 className="font-headline text-display-lg-mobile sm:text-display-lg text-on-surface text-balance">
+            <div className="flex flex-col gap-4 sm:gap-5 max-w-4xl">
+              <h1 className="font-headline text-[30px] leading-[1.12] tracking-[-0.025em] sm:text-display-lg text-on-surface text-balance">
                 Kendali agen AI untuk UMKM,
                 <br />
                 <span className="text-outline">terang alasannya, tegas batasnya.</span>
               </h1>
-              <div className="flex flex-wrap items-center justify-between gap-6 pt-1">
-                <p className="font-body text-body-lg text-on-surface-variant max-w-xl text-pretty">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-5 sm:gap-6 pt-1">
+                <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant max-w-xl text-pretty">
                   Lumina Gate menyatukan kejelasan alasan keputusan agen AI, gerbang validasi deterministik 3-Tier, Consent Gate UU PDP, dan Scope Ledger SHA-256 dalam satu ruang kerja terukur.
                 </p>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                   <motion.div
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                    className="inline-flex"
+                    className="inline-flex w-full sm:w-auto"
                   >
                     <Link
                       to="/login"
-                      className="min-h-[44px] inline-flex items-center gap-2 pl-5 pr-2 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+                      className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 pl-5 pr-2 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
                     >
                       <span className="font-label text-label-lg">Masuk ke Aplikasi</span>
                       <span className="w-7 h-7 rounded-full bg-surface-container-lowest text-cobalt-bright flex items-center justify-center">
@@ -73,11 +73,11 @@ export default function LandingPage() {
                   </motion.div>
                   <motion.div
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                    className="inline-flex"
+                    className="inline-flex w-full sm:w-auto"
                   >
                     <Link
                       to="/register"
-                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low hover:border-slate-300 hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+                      className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low hover:border-slate-300 hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
                     >
                       <span className="font-label text-label-lg">Buat Akun UMKM</span>
                     </Link>
@@ -94,7 +94,7 @@ export default function LandingPage() {
                     ? undefined
                     : { y: dashboardY, scale: dashboardScale }
                 }
-                className="bg-obsidian border border-obsidian-border rounded-lg p-5 sm:p-6 text-on-obsidian grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch will-change-transform"
+                className="bg-obsidian border border-obsidian-border rounded-xl sm:rounded-lg p-4 sm:p-6 text-on-obsidian grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch will-change-transform"
               >
               {/* Kartu 1: Skor Gerbang Pre-Action */}
               <div className="lg:col-span-4 flex flex-col gap-4 justify-between">
@@ -275,11 +275,11 @@ export default function LandingPage() {
         <SectionBlend direction="dark-to-light" darkColor="#0B0E14" toColor="#FAFAFC" />
 
         {/* Fitur Inti */}
-        <section id="fitur-bento" className="max-w-6xl mx-auto px-4 sm:px-page-margin py-14 flex flex-col gap-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+        <section id="fitur-bento" className="max-w-6xl mx-auto px-4 sm:px-page-margin py-10 sm:py-14 flex flex-col gap-8 sm:gap-10">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-4">
             <div>
               <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Halaman Inti</span>
-              <h2 className="font-headline text-headline-lg text-on-surface mt-1">
+              <h2 className="font-headline text-[26px] leading-[1.16] sm:text-headline-lg text-on-surface mt-1">
                 Semua kendali operasional,
                 <br />
                 <span className="text-outline">tanpa kerumitan berlebihan.</span>
@@ -287,11 +287,11 @@ export default function LandingPage() {
             </div>
             <motion.div
               whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-              className="inline-flex"
+              className="inline-flex w-full sm:w-auto"
             >
               <Link
                 to="/login"
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-obsidian text-on-obsidian font-label text-label-lg hover:bg-primary hover:-translate-y-0.5 transition-[transform,background-color] duration-200 ease-out"
+                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-obsidian text-on-obsidian font-label text-label-lg hover:bg-primary hover:-translate-y-0.5 transition-[transform,background-color] duration-200 ease-out"
               >
                 <span>Masuk &amp; Uji Skenario</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />

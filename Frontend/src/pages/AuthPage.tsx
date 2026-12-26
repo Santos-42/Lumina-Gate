@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { resolveSafeNextPath, shortHash } from '@shared/policy-engine/router';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
-import { LuminaGateMotionCanvas } from '@/components/auth/LuminaGateMotionCanvas';
 import {
   GitHubLogoSvg,
   GoogleLogoSvg,
@@ -73,6 +72,18 @@ export default function AuthPage() {
   const loginSubmitRef = useRef<HTMLButtonElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [reducedMotionPlaying, setReducedMotionPlaying] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mql = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
 
   const [mode, setMode] = useState<'login' | 'register'>(
     pathname === '/register' ? 'register' : 'login'
@@ -269,12 +280,12 @@ export default function AuthPage() {
   }
 
   const loginFormContent = (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 sm:gap-5">
       <div className="flex flex-col gap-1">
         <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
           Akses Ruang Kerja
         </span>
-        <h1 className="font-headline text-headline-lg text-on-surface">
+        <h1 className="font-headline text-2xl sm:text-headline-lg text-on-surface leading-tight">
           Masuk ke Lumina Gate
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant">
@@ -385,11 +396,11 @@ export default function AuthPage() {
         <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
           Pendaftaran UMKM
         </span>
-        <h2 className="font-headline text-headline-lg text-on-surface">
+        <h1 className="font-headline text-2xl sm:text-headline-lg text-on-surface leading-tight">
           Buat Akun Toko
-        </h2>
+        </h1>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Mode Sandbox Toko Sumber Pangan Jaya: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Isi Akun Demo Owner</strong> di kanan atas.
+          Mode Sandbox Toko Sumber Pangan Jaya: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Isi Demo Owner</strong>.
         </p>
       </div>
 
@@ -526,24 +537,32 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
-      {/* Header Auth dengan Sandbox Switcher Demo Cepat di Pojok Kanan Atas */}
-      <header className="max-w-7xl w-full mx-auto px-4 sm:px-page-margin py-3 flex flex-wrap items-center justify-between gap-3">
+      {/* Header Auth: Desktop menampilkan pil autofill kanan atas; Mobile ringkas 1 baris */}
+      <header className="max-w-7xl w-full mx-auto px-4 sm:px-page-margin py-2.5 lg:py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <Link to="/" className="inline-flex items-center hover:opacity-85 transition-opacity">
             <LuminaGateWordmark variant="light" size="md" />
           </Link>
           <Link
             to="/"
-            className="hidden sm:inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant hover:text-on-surface transition-colors"
+            className="hidden lg:inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant hover:text-on-surface transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Beranda</span>
           </Link>
         </div>
 
-        {/* Pil Autofill Kredensial Demo (Opsi B: Autentikasi Penuh via D1) */}
+        <Link
+          to="/"
+          className="lg:hidden min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-full border border-slate-200 bg-white font-label text-label-sm text-slate-700"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Beranda</span>
+        </Link>
+
+        {/* Pil Autofill Kredensial Demo Desktop (Opsi B: Autentikasi Penuh via D1) */}
         <div
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm"
+          className="hidden lg:inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm"
           aria-label="Isi Kredensial Akun Demo"
         >
           <button
@@ -565,9 +584,10 @@ export default function AuthPage() {
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-page-margin py-6 sm:py-8">
-        {/* === DESKTOP DOUBLE SLIDER (>= md) === */}
-        <div className="hidden md:block relative w-full max-w-5xl min-h-[630px] rounded-2xl border border-slate-200/90 bg-white shadow-2xl overflow-hidden">
+      <main className="flex-1 flex items-start lg:items-center justify-center px-4 sm:px-page-margin py-3 lg:py-8">
+        {isDesktop ? (
+          /* === DESKTOP DOUBLE SLIDER (>= lg) === */
+          <div className="relative w-full max-w-5xl min-h-[630px] rounded-2xl border border-slate-200/90 bg-white shadow-2xl overflow-hidden">
           <div className="grid grid-cols-2 min-h-[630px]">
             {/* Kiri: Form Masuk (memudar cepat sebelum panel gelap melintas) */}
             <motion.div
@@ -755,72 +775,84 @@ export default function AuthPage() {
               </div>
             </div>
           </motion.div>
-        </div>
+          </div>
+        ) : (
+          /* === MOBILE / TABLET SINGLE AUTH CARD (< lg) - Form & Demo Autofill Above The Fold === */
+          <div className="w-full max-w-md rounded-2xl border border-slate-200/90 bg-white shadow-xl overflow-hidden flex flex-col">
+            {/* Slim Dark Telemetry Strip */}
+            <div className="px-4 py-2.5 bg-[#0B0E14] text-white flex items-center justify-between gap-2">
+              <LuminaGateWordmark variant="dark" compact size="sm" />
+              <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-secondary-container tabular-nums">
+                {summary?.gateLatencyP50 ?? 14} ms · 0 PII
+              </span>
+            </div>
 
-        {/* === MOBILE (< md) === */}
-        <div className="md:hidden w-full max-w-md rounded-2xl border border-outline-variant bg-white shadow-xl overflow-hidden flex flex-col">
-          <div className="relative h-40 bg-obsidian text-white overflow-hidden">
-            <LuminaGateMotionCanvas className="absolute inset-0 z-0 w-full h-full" />
-            <div className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-obsidian/85 via-obsidian/45 to-obsidian/55" />
-            <div className="relative z-20 h-full p-5 flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-2">
-                <LuminaGateWordmark variant="dark" compact size="sm" />
-                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-secondary-container tabular-nums">
-                  {summary?.gateLatencyP50 ?? 14} ms · 0 PII
-                </span>
+            {/* Segmented Switch Masuk / Daftar + Demo Autofill 2 Kolom */}
+            <div className="px-4 pt-4 flex flex-col gap-2.5">
+              <div
+                className="grid grid-cols-2 p-1 rounded-full bg-slate-100 border border-slate-200"
+                role="tablist"
+                aria-label="Pilih mode autentikasi"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isRegister}
+                  onClick={() => switchMode('login')}
+                  className={`min-h-[40px] rounded-full font-label text-label-md transition-colors ${
+                    !isRegister ? 'bg-obsidian text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Masuk
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isRegister}
+                  onClick={() => switchMode('register')}
+                  className={`min-h-[40px] rounded-full font-label text-label-md transition-colors ${
+                    isRegister ? 'bg-obsidian text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Daftar
+                </button>
               </div>
-              <div>
-                <p className="font-title text-title-md text-white">
-                  {isRegister ? 'Mulai dengan akun toko Anda.' : 'Terang alasannya, tegas batasnya.'}
-                </p>
-                <p className="font-body text-body-sm text-slate-200 mt-0.5">
-                  Gerbang validasi deterministik 3-Tier untuk UMKM.
-                </p>
+
+              <div className="grid grid-cols-2 gap-2" aria-label="Isi Kredensial Akun Demo">
+                <button
+                  type="button"
+                  disabled={loginBusy}
+                  onClick={() => applyDemoPreset('owner')}
+                  className="min-h-[40px] inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-obsidian text-on-obsidian hover:bg-primary font-label text-label-sm transition-colors"
+                >
+                  Isi Demo Owner
+                </button>
+                <button
+                  type="button"
+                  disabled={loginBusy}
+                  onClick={() => applyDemoPreset('staf')}
+                  className="min-h-[40px] inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 font-label text-label-sm transition-colors"
+                >
+                  Isi Demo Staf
+                </button>
               </div>
             </div>
-          </div>
 
-          <div className="px-5 pt-5">
-            <div className="grid grid-cols-2 p-1 rounded-full bg-slate-100 border border-slate-200" role="tablist" aria-label="Pilih mode autentikasi">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!isRegister}
-                onClick={() => switchMode('login')}
-                className={`min-h-[40px] rounded-full font-label text-label-md transition-colors ${
-                  !isRegister ? 'bg-obsidian text-white' : 'text-slate-600'
-                }`}
-              >
-                Masuk
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isRegister}
-                onClick={() => switchMode('register')}
-                className={`min-h-[40px] rounded-full font-label text-label-md transition-colors ${
-                  isRegister ? 'bg-obsidian text-white' : 'text-slate-600'
-                }`}
-              >
-                Daftar
-              </button>
+            <div className="p-4 sm:p-5 overflow-hidden">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={mode}
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? 10 : -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? -10 : 10 }}
+                  transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
+                >
+                  {isRegister ? registerFormContent : loginFormContent}
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
-
-          <div className="p-5 overflow-hidden">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={mode}
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? 10 : -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? -10 : 10 }}
-                transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
-              >
-                {isRegister ? registerFormContent : loginFormContent}
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
+        )}
       </main>
 
       <SiteFooter />

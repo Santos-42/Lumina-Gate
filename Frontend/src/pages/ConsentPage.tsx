@@ -195,10 +195,10 @@ export default function ConsentPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
         <div className="flex flex-col gap-4 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Filter Tab dengan indikator geser layoutId="consentFilterTab" */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+            {/* Filter Tab horizontal scroll halus tanpa scrollbar kasar di mobile */}
             <div
-              className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-white border border-slate-200/80 shadow-sm"
+              className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full items-center gap-1 p-1 rounded-2xl bg-white border border-slate-200/80 shadow-sm"
               role="tablist"
               aria-label="Filter status izin promosi"
             >
@@ -211,7 +211,7 @@ export default function ConsentPage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilter(t.key)}
-                    className={`relative min-h-[34px] px-3.5 py-1.5 rounded-xl font-label text-label-sm transition-colors tabular-nums ${
+                    className={`relative min-h-[38px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl font-label text-label-sm whitespace-nowrap shrink-0 transition-colors tabular-nums ${
                       active
                         ? 'text-white'
                         : 'text-slate-600 hover:text-on-surface'
@@ -235,7 +235,7 @@ export default function ConsentPage() {
             <span className="font-mono text-mono-sm text-slate-500">0 PII mentah</span>
           </div>
 
-          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
+          <div className="hidden md:block bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <div className="overflow-x-auto lg-scroll-thin">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] uppercase tracking-[0.06em] font-label text-slate-500">
@@ -356,6 +356,116 @@ export default function ConsentPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Mobile Customer Consent Cards (< md) */}
+          <div className="md:hidden flex flex-col gap-3">
+            {filtered.length === 0 ? (
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-8 text-center text-on-surface-variant font-body text-body-sm">
+                Tidak ada profil pelanggan pada kategori filter ini.
+              </div>
+            ) : (
+              filtered.map((row) => {
+                const isRedacted = Boolean(
+                  row.redactedAt || row.sourceAndValidity.startsWith('[REDACTED-')
+                );
+                return (
+                  <div
+                    key={`mob-${row.id}`}
+                    className={`rounded-2xl border border-slate-200/85 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_-10px_rgba(15,23,42,0.08)] flex flex-col gap-3 ${
+                      isRedacted ? 'bg-slate-50/90' : 'bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="font-mono font-semibold text-slate-950">{row.id}</span>
+                        {isRedacted ? (
+                          <span className="px-2 py-0.5 rounded-full bg-[#0B0E14] text-white font-label text-[10px]">
+                            Direduksi UU PDP
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="shrink-0">{promoPill(row.promoStatus)}</div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-600">
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-label text-[11px] ${
+                          row.transactionalStatus === 'aktif'
+                            ? 'bg-tier-1-container text-on-tier-1-container'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        Transaksional: {row.transactionalStatus === 'aktif' ? 'Aktif' : 'Nonaktif'}
+                      </span>
+                      <span className="text-slate-500 break-words">{row.sourceAndValidity}</span>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                      {row.promoStatus === 'aktif' ? (
+                        <button
+                          type="button"
+                          disabled={busyKey !== null}
+                          onClick={() =>
+                            void handleRevoke(row.id, 'Tindakan Manual Admin', `revoke:${row.id}`)
+                          }
+                          className="min-h-[40px] flex-1 px-3 py-1.5 rounded-xl border border-tier-3/40 text-tier-3 hover:bg-tier-3 hover:text-on-tier-3 font-label text-label-sm transition-colors"
+                        >
+                          Cabut Izin
+                        </button>
+                      ) : row.promoStatus === 'opt-out' ? (
+                        <button
+                          type="button"
+                          disabled={!isOwner || busyKey !== null}
+                          onClick={() => setRenewTarget(row)}
+                          className={`min-h-[40px] flex-1 px-3 py-1.5 rounded-xl border font-label text-label-sm transition-colors ${
+                            isOwner
+                              ? 'border-primary/40 text-primary hover:bg-primary hover:text-on-primary'
+                              : 'border-slate-200 text-slate-400 cursor-not-allowed'
+                          }`}
+                        >
+                          {isOwner ? 'Aktifkan Ulang' : 'Tercabut (Owner)'}
+                        </button>
+                      ) : row.promoStatus === 'kedaluwarsa' ? (
+                        <button
+                          type="button"
+                          disabled={!isOwner || busyKey !== null}
+                          onClick={() => void handleRenew(row.id)}
+                          className={`min-h-[40px] flex-1 px-3 py-1.5 rounded-xl border font-label text-label-sm transition-colors ${
+                            isOwner
+                              ? 'border-primary/40 text-primary hover:bg-primary hover:text-on-primary'
+                              : 'border-slate-200 text-slate-400 cursor-not-allowed'
+                          }`}
+                        >
+                          {isOwner ? 'Minta Ulang' : 'Khusus Owner'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busyKey !== null}
+                          onClick={() =>
+                            void handleRevoke(row.id, 'Catat Opt-out Awal', `revoke:${row.id}`)
+                          }
+                          className="min-h-[40px] flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-on-surface font-label text-label-sm"
+                        >
+                          Catat Opt-out
+                        </button>
+                      )}
+                      {isOwner && !isRedacted ? (
+                        <button
+                          type="button"
+                          disabled={busyKey !== null}
+                          onClick={() => setRedactTarget(row.id)}
+                          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 font-label text-label-sm"
+                        >
+                          Redaksi UU PDP
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
 

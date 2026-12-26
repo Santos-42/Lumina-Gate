@@ -24,7 +24,6 @@ import {
   Search,
   ShieldAlert,
   SlidersHorizontal,
-  Store,
   UserCheck,
   UserCog,
   X,
@@ -415,9 +414,6 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
     setControlOpen((prev) => !prev);
   }
 
-  const glassSurfaceClass =
-    'bg-white/[0.86] backdrop-blur-2xl backdrop-saturate-150 border border-white/85 ring-1 ring-slate-900/[0.08] shadow-[0_14px_38px_-12px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)]';
-
   const controlPopoverPortal =
     typeof document !== 'undefined'
       ? createPortal(
@@ -579,6 +575,209 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   </button>
                 </div>
               </motion.div>
+            ) : null}
+          </AnimatePresence>,
+          document.body
+        )
+      : null;
+
+  const mobileNavSheetPortal =
+    typeof document !== 'undefined'
+      ? createPortal(
+          <AnimatePresence>
+            {mobileMenuOpen ? (
+              <div className="lg:hidden fixed inset-0 z-50" data-lenis-overlay-lock="true" data-drawer-open="true">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+                  aria-hidden="true"
+                />
+                <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Navigasi dan Kontrol Ruang Kerja"
+                  data-mobile-nav-sheet="true"
+                  data-lenis-prevent
+                  data-lenis-overlay-lock="true"
+                  initial={prefersReducedMotion ? { opacity: 0 } : { y: '100%' }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { y: '100%' }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.08 }
+                      : { duration: 0.28, ease: EASE_EDITORIAL }
+                  }
+                  className="fixed inset-x-0 bottom-0 z-10 rounded-t-3xl bg-white/[0.96] backdrop-blur-2xl border-t border-slate-200/90 shadow-[0_-20px_60px_-15px_rgba(15,23,42,0.28)] max-h-[85dvh] overflow-y-auto px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4"
+                >
+                  {/* Drag Handle */}
+                  <div className="w-10 h-1 rounded-full bg-slate-300/90 mx-auto shrink-0" aria-hidden="true" />
+
+                  {/* Header Identitas & Status */}
+                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200/80">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-title text-title-md text-slate-950 truncate">
+                          {user?.name ?? 'Pengelola Ruang Kerja'}
+                        </p>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-[11px] shrink-0 ${
+                            isOwner
+                              ? 'bg-cobalt-bright/10 text-primary'
+                              : 'bg-secondary/10 text-secondary'
+                          }`}
+                        >
+                          {user?.role ?? 'Tamu'}
+                        </span>
+                      </div>
+                      <p className="font-body text-[12px] text-slate-500 truncate mt-0.5">
+                        {storeName}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 mt-2 font-mono text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 tabular-nums">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              isFrozen || health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {isFrozen
+                              ? killSwitchActive
+                                ? 'KILL SWITCH'
+                                : 'AUTO-PAUSE'
+                              : `DB OK · ${summary?.gateLatencyP50 ?? 14} ms`}
+                          </span>
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                          {runtimeLabel}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setMobileMenuOpen(false)}
+                      aria-label="Tutup menu navigasi"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:text-slate-950 shrink-0"
+                    >
+                      <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {/* 5 Rute Workspace (Tap Target >= 48px) */}
+                  <nav className="flex flex-col gap-1.5" aria-label="Menu Mobile Ruang Kerja">
+                    {NAV_ITEMS.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = pathname.startsWith(item.to);
+                      return (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={`min-h-[48px] flex items-center justify-between px-4 py-2.5 rounded-2xl font-label text-label-md transition-colors ${
+                            isActive
+                              ? 'bg-[#0B0E14] text-white'
+                              : 'bg-slate-50 text-slate-800 hover:bg-slate-100'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-3">
+                            <Icon
+                              className={`w-4 h-4 shrink-0 ${
+                                isActive ? 'text-secondary-container' : 'text-slate-500'
+                              }`}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            <span>{item.label}</span>
+                          </span>
+                          {item.showBadge ? (
+                            <span
+                              className={`inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full font-mono text-[11px] tabular-nums ${
+                                pendingCount > 0
+                                  ? 'bg-tier-3 text-white'
+                                  : isActive
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-slate-200 text-slate-700'
+                              }`}
+                            >
+                              {pendingCount}
+                            </span>
+                          ) : null}
+                        </NavLink>
+                      );
+                    })}
+                  </nav>
+
+                  {/* Kontrol Sistem RBAC */}
+                  <div className="pt-2 border-t border-slate-200/80 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={!isOwner}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setModalMode(killSwitchActive ? 'kill-off' : 'kill-on');
+                      }}
+                      className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl font-label text-label-sm ${
+                        !isOwner
+                          ? 'bg-slate-100 text-slate-400 border border-slate-200/70 cursor-not-allowed'
+                          : killSwitchActive
+                            ? 'bg-[#0B0E14] text-white'
+                            : 'bg-tier-3 text-white'
+                      }`}
+                    >
+                      {isOwner ? (
+                        <Power className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                      <span className="truncate">{killSwitchActive ? 'Pulihkan' : 'Kill Switch'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={!isOwner}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setModalMode('reset');
+                      }}
+                      className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border font-label text-label-sm ${
+                        isOwner
+                          ? 'border-slate-200 bg-white text-slate-900'
+                          : 'border-slate-200/70 bg-slate-100 text-slate-400 cursor-not-allowed'
+                      }`}
+                    >
+                      {isOwner ? (
+                        <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                      <span className="truncate">Reset Demo</span>
+                    </button>
+                  </div>
+
+                  {/* Footer Aksi Akun */}
+                  <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2">
+                    <Link
+                      to="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="min-h-[44px] inline-flex items-center px-2 font-label text-label-sm text-primary"
+                    >
+                      Ganti Akun
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleLogout()}
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl text-slate-700 hover:text-tier-3 hover:bg-tier-3-container/40 font-label text-label-sm"
+                    >
+                      <LogOut className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Keluar Sesi</span>
+                    </button>
+                  </div>
+                </motion.div>
+              </div>
             ) : null}
           </AnimatePresence>,
           document.body
@@ -915,129 +1114,77 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
             </motion.nav>
           </div>
 
-          {/* Mobile Floating Glass Bar (< lg) */}
-          <div className={`lg:hidden pointer-events-auto rounded-2xl px-3 py-2 ${glassSurfaceClass}`}>
-            <div className="flex items-center justify-between gap-2">
+          {/* Mobile Floating Glass Top Pill (< lg) - 3 zona bersih, tap target >= 44px */}
+          <div className="lg:hidden pointer-events-auto h-[52px] mx-1 rounded-full px-2.5 bg-white/[0.88] backdrop-blur-xl border border-white/85 ring-1 ring-slate-900/[0.08] shadow-[0_10px_28px_-10px_rgba(15,23,42,0.16)] flex items-center justify-between gap-2">
+            {/* Kiri: Logo ringkas + Nama Halaman Aktif */}
+            <div className="flex items-center gap-2 min-w-0 pl-1">
               <Link
                 to="/"
-                className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity"
+                className="inline-flex items-center shrink-0 min-h-[40px] rounded-full hover:opacity-90 transition-opacity"
               >
-                <LuminaGateWordmark variant="light" size="sm" />
+                <LuminaGateWordmark variant="light" compact size="sm" />
               </Link>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={openQuickPalette}
-                  aria-label="Buka navigasi cepat (Command K)"
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-slate-200/85 bg-white/85 text-slate-600 hover:bg-white hover:text-slate-900"
-                >
-                  <Search className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                </button>
-
-                <button
-                  type="button"
-                  aria-expanded={controlOpen}
-                  aria-haspopup="menu"
-                  aria-label="Buka Control Center dan akun"
-                  onClick={(e) => toggleControlPopover(e.currentTarget)}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-xl border border-slate-200/85 bg-white/85 text-slate-900"
-                >
+              <span className="h-4 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+              <div className="inline-flex items-center gap-1.5 min-w-0">
+                <ActiveNavIcon
+                  className="w-3.5 h-3.5 text-cobalt-bright shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span className="font-label text-label-sm text-slate-900 truncate">
+                  {activeNav.label}
+                </span>
+                {pendingCount > 0 ? (
                   <span
-                    className={`w-6 h-6 rounded-lg inline-flex items-center justify-center font-mono text-[11px] font-semibold ${
-                      isOwner ? 'bg-cobalt-bright text-white' : 'bg-secondary text-white'
-                    }`}
-                  >
-                    {initials}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setControlOpen(false);
-                    setMobileMenuOpen((prev) => !prev);
-                  }}
-                  aria-expanded={mobileMenuOpen}
-                  aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-                  className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-slate-200/85 bg-white/85 text-on-surface hover:bg-slate-100"
-                >
-                  {mobileMenuOpen ? (
-                    <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <Menu className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                  )}
-                </button>
+                    className="w-2 h-2 rounded-full bg-tier-3 shrink-0"
+                    title={`${pendingCount} antrean menunggu`}
+                    aria-hidden="true"
+                  />
+                ) : null}
               </div>
             </div>
 
-            {/* Glass Slide-Down Drawer untuk Mobile (< lg) */}
-            <AnimatePresence>
-              {mobileMenuOpen ? (
-                <motion.div
-                  data-lenis-prevent
-                  data-lenis-overlay-lock="true"
-                  data-drawer-open="true"
-                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
-                  className="mt-3 pt-3 border-t border-slate-200/80 flex flex-col gap-2 max-h-[75vh] overflow-y-auto"
-                >
-                  <div className="flex items-center justify-between gap-2 px-1 pb-1">
-                    <span className="inline-flex items-center gap-1.5 font-label text-[11px] text-slate-600 truncate">
-                      <Store className="w-3.5 h-3.5 text-primary shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span className="truncate">{storeName}</span>
-                    </span>
-                    <span className="font-mono text-[11px] text-primary tabular-nums shrink-0">
-                      {summary?.gateLatencyP50 ?? 14} ms · {summary?.activeVersion ?? 'v3'}
-                    </span>
-                  </div>
+            {/* Kanan: Search mungil + Tombol Menu/Akun Bottom Sheet */}
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={openQuickPalette}
+                aria-label="Buka navigasi cepat (Command K)"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
+              >
+                <Search className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
 
-                  <nav className="grid grid-cols-1 sm:grid-cols-2 gap-1.5" aria-label="Menu Mobile Ruang Kerja">
-                    {NAV_ITEMS.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = pathname.startsWith(item.to);
-                      return (
-                        <NavLink
-                          key={item.to}
-                          to={item.to}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className={`min-h-[42px] flex items-center justify-between px-3.5 py-2 rounded-xl font-label text-label-md transition-colors ${
-                            isActive
-                              ? 'bg-[#0B0E14] text-white'
-                              : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <span className="inline-flex items-center gap-2.5">
-                            <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                            <span>{item.label}</span>
-                          </span>
-                          {item.showBadge ? (
-                            <span
-                              className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full font-mono text-[11px] tabular-nums ${
-                                pendingCount > 0
-                                  ? 'bg-tier-3 text-white'
-                                  : isActive
-                                    ? 'bg-white/20 text-white'
-                                    : 'bg-slate-200 text-slate-700'
-                              }`}
-                            >
-                              {pendingCount}
-                            </span>
-                          ) : null}
-                        </NavLink>
-                      );
-                    })}
-                  </nav>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+              <button
+                type="button"
+                onClick={() => {
+                  setControlOpen(false);
+                  setMobileMenuOpen((prev) => !prev);
+                }}
+                aria-expanded={mobileMenuOpen}
+                aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+                className="min-h-[44px] inline-flex items-center gap-1.5 pl-1.5 pr-2.5 rounded-full border border-slate-200/85 bg-white/90 text-slate-900 hover:bg-slate-50 transition-colors"
+              >
+                <span
+                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold ${
+                    isOwner ? 'bg-cobalt-bright text-white' : 'bg-secondary text-white'
+                  }`}
+                >
+                  {initials}
+                </span>
+                {mobileMenuOpen ? (
+                  <X className="w-4 h-4 text-slate-600" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Menu className="w-4 h-4 text-slate-600" strokeWidth={1.75} aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
         </header>
 
-        {/* Portal Control Center Popover (bebas nested backdrop-filter Chromium) */}
+        {/* Portal Control Center Popover & Mobile Navigation Bottom Sheet */}
         {controlPopoverPortal}
+        {mobileNavSheetPortal}
 
         {/* Area Konten Utama Proporsional (fixed top clearance agar CLS = 0) */}
         <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 pt-20 sm:pt-[84px] pb-14">
