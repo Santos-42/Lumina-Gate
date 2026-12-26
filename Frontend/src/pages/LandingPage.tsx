@@ -13,11 +13,13 @@ import { useLenisScroll } from '@/hooks/useLenisScroll';
 
 export default function LandingPage() {
   useLenisScroll(true);
-  const { user, summary, refreshSummary } = useAuth();
+  const { user, loading, summary, refreshSummary } = useAuth();
 
   useEffect(() => {
-    void refreshSummary();
-  }, [refreshSummary]);
+    if (!loading && summary === null) {
+      void refreshSummary();
+    }
+  }, [loading, summary, refreshSummary]);
 
   const passedChecks = summary?.passedChecks ?? 4;
   const totalChecks = summary?.totalChecks ?? 5;
@@ -34,12 +36,7 @@ export default function LandingPage() {
         {/* Hero */}
         <section className="relative bg-surface pb-12 sm:pb-16">
           <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }}
-              className="flex flex-col gap-5 max-w-4xl"
-            >
+            <div className="flex flex-col gap-5 max-w-4xl">
               <h1 className="font-headline text-display-lg-mobile sm:text-display-lg text-on-surface text-balance">
                 Kendali agen AI untuk UMKM,
                 <br />
@@ -67,7 +64,7 @@ export default function LandingPage() {
                   </Link>
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Panel Live Hero tersinkronisasi API /api/v1/public/summary */}
             <motion.div

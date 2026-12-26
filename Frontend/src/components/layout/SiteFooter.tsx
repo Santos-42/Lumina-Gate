@@ -284,10 +284,10 @@ export function SiteFooter() {
                 <button
                   type="button"
                   onClick={() => setActiveDocKey('api-v1')}
-                  aria-label="Pembaruan produk di X"
+                  aria-label="Pembaruan produk Lumina Gate di X"
                   className="w-9 h-9 rounded-full border border-white/[0.09] bg-white/[0.03] text-slate-300 hover:text-white hover:border-white/25 flex items-center justify-center transition-colors font-title text-sm font-semibold"
                 >
-                  𝕏
+                  <span aria-hidden="true">𝕏</span>
                 </button>
                 <a
                   href="mailto:halo@luminagate.id"
