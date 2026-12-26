@@ -76,6 +76,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
 
   const [scrolled, setScrolled] = useState(false);
   const [farScrolled, setFarScrolled] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280
+  );
+  const [compactWidth, setCompactWidth] = useState(408);
   const [navHovered, setNavHovered] = useState(false);
   const [navFocused, setNavFocused] = useState(false);
   const [inTopZone, setInTopZone] = useState(false);
@@ -94,8 +98,12 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
 
   const controlBtnRef = useRef<HTMLButtonElement | null>(null);
   const controlPopoverRef = useRef<HTMLDivElement | null>(null);
+  const compactMeasureRef = useRef<HTMLDivElement | null>(null);
   const idleTimerRef = useRef<number | null>(null);
+  const hoverGraceTimerRef = useRef<number | null>(null);
   const topZoneRef = useRef(false);
+
+  const expandedWidth = Math.min(1180, Math.max(960, viewportWidth - 32));
 
   const measureControlButton = useCallback((el?: HTMLButtonElement | null) => {
     const target = el ?? controlBtnRef.current;
@@ -121,6 +129,35 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    function handleResize() {
+      setViewportWidth(window.innerWidth);
+    }
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (hoverGraceTimerRef.current !== null) {
+        window.clearTimeout(hoverGraceTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = compactMeasureRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const updateWidth = () => {
+      const measured = Math.ceil(el.scrollWidth || el.getBoundingClientRect().width);
+      if (measured > 0) {
+        setCompactWidth(Math.min(Math.max(measured, 340), expandedWidth));
+      }
+    };
+    updateWidth();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(updateWidth);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [expandedWidth, pathname, summary?.pendingTotal, summary?.operationalStatus, user?.name, user?.role]);
 
   useEffect(() => {
     function handleScroll() {
@@ -542,22 +579,35 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
       <div className="min-h-screen bg-[#F7F8FA] text-on-surface flex flex-col">
         {/* Fixed Floating Glass Top Navbar (Zero CLS saat morphing idle-compact <-> expanded) */}
         <header className="fixed top-3 inset-x-0 z-40 px-4 sm:px-6 pointer-events-none">
-          {/* Desktop Single-Shell Fluid Morph Glass Capsule (Zero blink / zero unmount) */}
+          {/* Desktop Single-Shell Fixed-Center Glass Capsule (Zero FLIP scaleX, Zero Overlap) */}
           <div className="hidden lg:flex justify-center">
             <motion.nav
               aria-label="Menu Utama Ruang Kerja"
               data-nav-mode={navCompact ? 'compact' : 'expanded'}
-              layout
+              initial={false}
+              animate={{ width: navCompact ? compactWidth : expandedWidth }}
               transition={
                 prefersReducedMotion
                   ? { duration: 0.01 }
-                  : { layout: { type: 'spring', stiffness: 320, damping: 34, mass: 0.9 } }
+                  : { duration: 0.38, ease: EASE_EDITORIAL }
               }
               onMouseEnter={() => {
+                if (hoverGraceTimerRef.current !== null) {
+                  window.clearTimeout(hoverGraceTimerRef.current);
+                  hoverGraceTimerRef.current = null;
+                }
                 setNavHovered(true);
                 setNavCompact(false);
               }}
-              onMouseLeave={() => setNavHovered(false)}
+              onMouseLeave={() => {
+                if (hoverGraceTimerRef.current !== null) {
+                  window.clearTimeout(hoverGraceTimerRef.current);
+                }
+                hoverGraceTimerRef.current = window.setTimeout(() => {
+                  hoverGraceTimerRef.current = null;
+                  setNavHovered(false);
+                }, 450);
+              }}
               onFocusCapture={() => {
                 setNavFocused(true);
                 setNavCompact(false);
@@ -567,250 +617,164 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   setNavFocused(false);
                 }
               }}
-              className={`pointer-events-auto flex items-center justify-between gap-2.5 ${glassSurfaceClass} ${
-                navCompact
-                  ? 'w-fit rounded-full px-3 py-1.5'
-                  : scrolled
-                    ? 'w-full max-w-[1360px] rounded-2xl px-3.5 py-1.5'
-                    : 'w-full max-w-[1360px] rounded-2xl px-4 py-2'
+              className={`relative h-[56px] rounded-full overflow-hidden pointer-events-auto bg-white/[0.86] backdrop-blur-2xl backdrop-saturate-150 border border-white/90 ring-1 ring-slate-900/[0.08] transition-shadow duration-300 ${
+                scrolled
+                  ? 'shadow-[0_18px_42px_-12px_rgba(15,23,42,0.20),inset_0_1px_0_rgba(255,255,255,0.98)]'
+                  : 'shadow-[0_14px_38px_-12px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)]'
               }`}
             >
-              {/* Zona Kiri: Brand permanen + Pill Nama Toko */}
-              <motion.div
-                layout="position"
-                className="flex items-center gap-2.5 min-w-0 shrink-0"
+              {/* Lapisan 1: Expanded Layer (lebar tetap terpusat agar elemen tidak pernah bertabrakan) */}
+              <div
+                className="absolute inset-y-0 left-1/2 -translate-x-1/2"
+                style={{ width: expandedWidth }}
               >
-                <Link
-                  to="/"
-                  className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
+                <motion.div
+                  data-nav-layer="expanded"
+                  initial={false}
+                  animate={
+                    navCompact
+                      ? { opacity: 0, scale: 0.985 }
+                      : { opacity: 1, scale: 1 }
+                  }
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.01 }
+                      : navCompact
+                        ? { duration: 0.11, delay: 0, ease: [0.4, 0, 1, 1] }
+                        : { duration: 0.24, delay: 0.11, ease: EASE_EDITORIAL }
+                  }
+                  aria-hidden={navCompact}
+                  className={`h-full w-full flex items-center justify-between gap-3 px-4 whitespace-nowrap ${
+                    navCompact ? 'pointer-events-none' : 'pointer-events-auto'
+                  }`}
                 >
-                  <LuminaGateWordmark variant="light" size="sm" />
-                </Link>
-                {!navCompact ? (
-                  <span
-                    title={storeName}
-                    className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/[0.04] border border-slate-900/[0.06] font-label text-[11px] text-slate-600 max-w-[185px]"
-                  >
-                    <Store
-                      className="w-3 h-3 shrink-0 text-primary"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{storeName}</span>
-                  </span>
-                ) : (
-                  <span className="h-4 w-px bg-slate-900/10" aria-hidden="true" />
-                )}
-              </motion.div>
+                  {/* Zona Kiri: Brand */}
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <Link
+                      to="/"
+                      tabIndex={navCompact ? -1 : 0}
+                      className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
+                    >
+                      <LuminaGateWordmark variant="light" size="sm" />
+                    </Link>
+                  </div>
 
-              {/* Zona Tengah: Morph kontinu antara 5 Tab dan Pill Aktif Ringkas (tanpa mode=wait) */}
-              <motion.div
-                layout="position"
-                className="relative flex items-center justify-center overflow-hidden"
-              >
-                <AnimatePresence mode="popLayout" initial={false}>
-                  {navCompact ? (
-                    <motion.button
-                      key="compact-active-pill"
-                      type="button"
-                      onClick={() => setNavCompact(false)}
-                      title="Klik atau arahkan kursor untuk menampilkan semua menu"
-                      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0.01 }
-                          : { duration: 0.2, ease: EASE_EDITORIAL }
-                      }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/[0.045] border border-slate-900/[0.06] font-label text-label-sm text-slate-900 hover:bg-slate-900/[0.08] transition-colors whitespace-nowrap"
-                    >
-                      <ActiveNavIcon
-                        className="w-3.5 h-3.5 text-cobalt-bright shrink-0"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      <span>{activeNav.label}</span>
-                      {pendingCount > 0 ? (
-                        <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-tier-3 text-white font-mono text-[10px] tabular-nums">
-                          {pendingCount}
-                        </span>
-                      ) : null}
-                    </motion.button>
-                  ) : (
-                    <motion.div
-                      key="expanded-tabs"
-                      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.98 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0.01 }
-                          : { duration: 0.2, ease: EASE_EDITORIAL }
-                      }
-                      className="flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.045] backdrop-blur-md border border-slate-900/[0.06]"
-                    >
-                      {NAV_ITEMS.map((item) => {
-                        const Icon = item.icon;
-                        const isActive = pathname.startsWith(item.to);
-                        return (
-                          <NavLink
-                            key={item.to}
-                            to={item.to}
-                            className={`relative min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-1 ${
-                              isActive
-                                ? 'text-slate-900 font-semibold'
-                                : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                          >
-                            {isActive ? (
-                              <motion.span
-                                layoutId="workspaceGlassPill"
-                                transition={
-                                  prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV
-                                }
-                                className="absolute inset-0 rounded-full bg-white/95 border border-slate-200/80 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,1)]"
-                                aria-hidden="true"
-                              />
-                            ) : null}
-                            <Icon
-                              className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-colors duration-200 ${
-                                isActive ? 'text-cobalt-bright' : 'text-slate-500'
-                              }`}
-                              strokeWidth={1.75}
+                  {/* Zona Tengah: Glass Nav Track + Frosted Glass Elevated Pill */}
+                  <div className="flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.045] backdrop-blur-md border border-slate-900/[0.06] shrink-0">
+                    {NAV_ITEMS.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = pathname.startsWith(item.to);
+                      return (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          tabIndex={navCompact ? -1 : 0}
+                          data-nav-item={item.to}
+                          className={`relative min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-1 ${
+                            isActive
+                              ? 'text-slate-900 font-semibold'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {isActive ? (
+                            <motion.span
+                              layoutId="workspaceGlassPill"
+                              transition={
+                                prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV
+                              }
+                              className="absolute inset-0 rounded-full bg-white/95 border border-slate-200/80 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,1)]"
                               aria-hidden="true"
                             />
-                            <span className="relative z-10">{item.label}</span>
-                            {item.showBadge ? (
-                              <span
-                                className={`relative z-10 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full font-mono text-[11px] tabular-nums ${
-                                  pendingCount > 0
-                                    ? 'bg-tier-3 text-white'
-                                    : 'bg-slate-200/85 text-slate-700'
-                                }`}
-                              >
-                                {pendingCount}
-                              </span>
-                            ) : null}
-                          </NavLink>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
+                          ) : null}
+                          <Icon
+                            className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-colors duration-200 ${
+                              isActive ? 'text-cobalt-bright' : 'text-slate-500'
+                            }`}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          <span className="relative z-10">{item.label}</span>
+                          {item.showBadge ? (
+                            <span
+                              className={`relative z-10 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full font-mono text-[11px] tabular-nums ${
+                                pendingCount > 0
+                                  ? 'bg-tier-3 text-white'
+                                  : 'bg-slate-200/85 text-slate-700'
+                              }`}
+                            >
+                              {pendingCount}
+                            </span>
+                          ) : null}
+                        </NavLink>
+                      );
+                    })}
+                  </div>
 
-              {/* Zona Kanan: Telemetri + Command Palette + Control Center (permanen terpasang) */}
-              <motion.div
-                layout="position"
-                className="flex items-center gap-2 shrink-0"
-              >
-                {navCompact ? (
-                  <>
-                    <span className="h-4 w-px bg-slate-900/10" aria-hidden="true" />
-                    <span
-                      className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-700 tabular-nums"
-                      title={
-                        isFrozen
-                          ? 'Eksekusi agen dibekukan'
-                          : `DB OK · ${summary?.gateLatencyP50 ?? 14} ms`
-                      }
+                  {/* Zona Kanan: Telemetri + Command Palette + Control Center */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isFrozen ? (
+                      <span
+                        data-nav-telemetry="true"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-tier-3/40 bg-tier-3-container text-tier-3 font-mono text-[11px] font-semibold tabular-nums"
+                        title="Eksekusi agen sedang dibekukan"
+                      >
+                        <span className="w-2 h-2 rounded-full bg-tier-3" aria-hidden="true" />
+                        <span>{killSwitchActive ? 'KILL SWITCH' : 'AUTO-PAUSE'}</span>
+                      </span>
+                    ) : (
+                      <span
+                        data-nav-telemetry="true"
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200/80 bg-white/85 font-mono text-[11px] text-slate-700 tabular-nums"
+                        title="Status database dan latensi gerbang p50"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span>{health?.db_ok === false ? 'DB OFF' : 'DB OK'}</span>
+                        </span>
+                        <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
+                        <span className="text-primary font-medium">
+                          {summary?.gateLatencyP50 ?? 14} ms
+                        </span>
+                      </span>
+                    )}
+
+                    <motion.button
+                      whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                      type="button"
+                      tabIndex={navCompact ? -1 : 0}
+                      onClick={openQuickPalette}
+                      aria-label="Buka navigasi cepat (Command K)"
+                      title="Navigasi Cepat (⌘K atau Esc)"
+                      className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
+                    >
+                      <Search className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 text-slate-700 leading-none">
+                        ⌘K
+                      </kbd>
+                    </motion.button>
+
+                    <motion.button
+                      ref={controlBtnRef}
+                      whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                      type="button"
+                      tabIndex={navCompact ? -1 : 0}
+                      aria-expanded={controlOpen}
+                      aria-haspopup="menu"
+                      aria-label="Buka Control Center dan akun"
+                      onClick={(e) => toggleControlPopover(e.currentTarget)}
+                      className={`min-h-[36px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2 ${
+                        controlOpen
+                          ? 'border-sky-400/60 bg-white shadow-sm'
+                          : 'border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300'
+                      }`}
                     >
                       <span
-                        className={`w-2 h-2 rounded-full ${
-                          isFrozen || health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>{isFrozen ? (killSwitchActive ? 'KS' : 'AP') : 'DB'}</span>
-                    </span>
-                  </>
-                ) : isFrozen ? (
-                  <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-tier-3/40 bg-tier-3-container text-tier-3 font-mono text-[11px] font-semibold tabular-nums"
-                    title="Eksekusi agen sedang dibekukan"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-tier-3" aria-hidden="true" />
-                    <span>{killSwitchActive ? 'KILL SWITCH' : 'AUTO-PAUSE'}</span>
-                  </span>
-                ) : (
-                  <span
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200/80 bg-white/85 font-mono text-[11px] text-slate-700 tabular-nums"
-                    title="Status database dan latensi gerbang p50"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>{health?.db_ok === false ? 'DB OFF' : 'DB OK'}</span>
-                    </span>
-                    <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
-                    <span className="text-primary font-medium">
-                      {summary?.gateLatencyP50 ?? 14} ms
-                    </span>
-                  </span>
-                )}
-
-                <motion.button
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                  type="button"
-                  onClick={openQuickPalette}
-                  aria-label="Buka navigasi cepat (Command K)"
-                  title="Navigasi Cepat (⌘K atau Esc)"
-                  className={
-                    navCompact
-                      ? 'inline-flex items-center gap-1 px-2 py-1 rounded-full border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-150'
-                      : 'min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2'
-                  }
-                >
-                  <Search
-                    className={navCompact ? 'w-3 h-3' : 'w-3.5 h-3.5'}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <kbd
-                    className={
-                      navCompact
-                        ? 'font-mono text-[10px] text-slate-700 leading-none'
-                        : 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 text-slate-700 leading-none'
-                    }
-                  >
-                    ⌘K
-                  </kbd>
-                </motion.button>
-
-                <motion.button
-                  ref={controlBtnRef}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                  type="button"
-                  aria-expanded={controlOpen}
-                  aria-haspopup="menu"
-                  aria-label="Buka Control Center dan akun"
-                  onClick={(e) => toggleControlPopover(e.currentTarget)}
-                  className={
-                    navCompact
-                      ? 'w-7 h-7 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold text-white shadow-sm hover:opacity-95 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2'
-                      : `min-h-[36px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2 ${
-                          controlOpen
-                            ? 'border-sky-400/60 bg-white shadow-sm'
-                            : 'border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300'
-                        }`
-                  }
-                  style={
-                    navCompact
-                      ? { backgroundColor: isOwner ? '#1D4ED8' : '#0284C7' }
-                      : undefined
-                  }
-                >
-                  {navCompact ? (
-                    initials
-                  ) : (
-                    <>
-                      <span
-                        className={`w-6 h-6 rounded-lg inline-flex items-center justify-center font-mono text-[11px] font-semibold ${
+                        className={`w-6 h-6 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold ${
                           isOwner ? 'bg-cobalt-bright text-white' : 'bg-secondary text-white'
                         }`}
                       >
@@ -826,10 +790,111 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                    </>
-                  )}
-                </motion.button>
-              </motion.div>
+                    </motion.button>
+                  </div>
+                </motion.div>
+              </div>
+
+              {/* Lapisan 2: Compact Layer (terpusat intrinsik, masuk setelah expanded memudar) */}
+              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-max">
+                <motion.div
+                  ref={compactMeasureRef}
+                  data-nav-layer="compact"
+                  initial={false}
+                  animate={
+                    navCompact
+                      ? { opacity: 1, scale: 1 }
+                      : { opacity: 0, scale: 0.97 }
+                  }
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.01 }
+                      : navCompact
+                        ? { duration: 0.22, delay: 0.13, ease: EASE_EDITORIAL }
+                        : { duration: 0.1, delay: 0, ease: [0.4, 0, 1, 1] }
+                  }
+                  aria-hidden={!navCompact}
+                  className={`h-full w-max flex items-center justify-center gap-3 px-4 whitespace-nowrap ${
+                    navCompact ? 'pointer-events-auto' : 'pointer-events-none'
+                  }`}
+                >
+                  <Link
+                    to="/"
+                    tabIndex={navCompact ? 0 : -1}
+                    className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
+                  >
+                    <LuminaGateWordmark variant="light" size="sm" />
+                  </Link>
+
+                  <span className="h-4 w-px bg-slate-200/90 shrink-0" aria-hidden="true" />
+
+                  <button
+                    type="button"
+                    tabIndex={navCompact ? 0 : -1}
+                    onClick={() => setNavCompact(false)}
+                    title="Klik atau arahkan kursor untuk menampilkan semua menu"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/[0.045] border border-slate-900/[0.06] font-label text-label-sm text-slate-900 hover:bg-slate-900/[0.08] transition-colors whitespace-nowrap"
+                  >
+                    <ActiveNavIcon
+                      className="w-3.5 h-3.5 text-cobalt-bright shrink-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>{activeNav.label}</span>
+                    {pendingCount > 0 ? (
+                      <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-tier-3 text-white font-mono text-[10px] tabular-nums">
+                        {pendingCount}
+                      </span>
+                    ) : null}
+                  </button>
+
+                  <span className="h-4 w-px bg-slate-200/90 shrink-0" aria-hidden="true" />
+
+                  <span
+                    className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-700 tabular-nums shrink-0"
+                    title={
+                      isFrozen
+                        ? 'Eksekusi agen dibekukan'
+                        : `DB OK · ${summary?.gateLatencyP50 ?? 14} ms`
+                    }
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isFrozen || health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{isFrozen ? (killSwitchActive ? 'KS' : 'AP') : 'DB'}</span>
+                  </span>
+
+                  <button
+                    type="button"
+                    tabIndex={navCompact ? 0 : -1}
+                    onClick={openQuickPalette}
+                    aria-label="Buka navigasi cepat (Command K)"
+                    title="Navigasi Cepat (⌘K)"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-150 shrink-0"
+                  >
+                    <Search className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+                    <kbd className="font-mono text-[10px] text-slate-700 leading-none">⌘K</kbd>
+                  </button>
+
+                  <button
+                    type="button"
+                    tabIndex={navCompact ? 0 : -1}
+                    aria-expanded={controlOpen}
+                    aria-haspopup="menu"
+                    aria-label="Buka Control Center dan akun"
+                    onClick={(e) => toggleControlPopover(e.currentTarget)}
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold text-white shadow-sm hover:opacity-95 transition-opacity focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2 shrink-0"
+                    style={{
+                      backgroundColor: isOwner ? '#1D4ED8' : '#0284C7',
+                    }}
+                  >
+                    {initials}
+                  </button>
+                </motion.div>
+              </div>
             </motion.nav>
           </div>
 
