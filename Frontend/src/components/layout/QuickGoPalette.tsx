@@ -334,11 +334,11 @@ export function QuickGoPalette() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -8 }}
             transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-            className="w-full max-w-xl rounded-2xl bg-[#0B0E14]/[0.91] backdrop-blur-2xl backdrop-saturate-150 text-slate-50 border border-white/[0.14] ring-1 ring-inset ring-white/[0.08] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[80dvh] sm:max-h-[82vh]"
+            className="w-full max-w-xl rounded-2xl bg-[#0E1117]/[0.93] backdrop-blur-2xl backdrop-saturate-150 text-[#F4F3EF] border border-white/[0.14] ring-1 ring-inset ring-white/[0.08] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[80dvh] sm:max-h-[82vh]"
           >
             {/* Header & Kotak Pencarian Cepat */}
             <div className="px-4 py-3 border-b border-white/[0.08] flex items-center gap-3 bg-white/[0.02]">
-              <Search className="w-4 h-4 text-sky-300/80 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <Search className="w-4 h-4 text-[#D49538] shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <input
                 ref={searchRef}
                 type="text"
@@ -404,7 +404,7 @@ export function QuickGoPalette() {
                               onClick={() => executeAction(item)}
                               className={`min-h-[44px] text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all duration-150 ease-out ${
                                 isSelected
-                                  ? 'bg-white/[0.10] border border-sky-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] text-white'
+                                  ? 'bg-white/[0.10] border border-[#D49538]/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] text-white'
                                   : 'border border-transparent text-slate-200 hover:bg-white/[0.06] hover:text-white'
                               }`}
                             >

@@ -24,6 +24,8 @@ import {
 } from '@/components/auth/OAuthModal';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { InlineFeedback, type InlineFeedbackState } from '@/components/ui/InlineFeedback';
+import { MagneticButton } from '@/components/ui/MagneticButton';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useLenisScroll } from '@/hooks/useLenisScroll';
@@ -101,6 +103,7 @@ export default function AuthPage() {
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPwd, setShowLoginPwd] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [loginFeedback, setLoginFeedback] = useState<InlineFeedbackState | null>(null);
   const [loginBusy, setLoginBusy] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
 
@@ -112,6 +115,7 @@ export default function AuthPage() {
   const [regConfirm, setRegConfirm] = useState('');
   const [showRegPwd, setShowRegPwd] = useState(false);
   const [regError, setRegError] = useState('');
+  const [regFeedback, setRegFeedback] = useState<InlineFeedbackState | null>(null);
   const [regBusy, setRegBusy] = useState(false);
 
   useEffect(() => {
@@ -133,7 +137,9 @@ export default function AuthPage() {
   function switchMode(nextMode: 'login' | 'register') {
     setMode(nextMode);
     setLoginError('');
+    setLoginFeedback(null);
     setRegError('');
+    setRegFeedback(null);
     const targetPath = nextMode === 'register' ? '/register' : '/login';
     if (pathname !== targetPath) {
       navigate(`${targetPath}${search}`, { replace: true });
@@ -144,14 +150,19 @@ export default function AuthPage() {
     e.preventDefault();
     const email = loginEmail.trim();
     if (!email || !email.includes('@')) {
-      setLoginError('Masukkan alamat email pengelola yang valid.');
+      const msg = 'Masukkan alamat email pengelola yang valid.';
+      setLoginError(msg);
+      setLoginFeedback({ tone: 'error', title: 'Email tidak valid', message: msg });
       return;
     }
     if (!loginPassword) {
-      setLoginError('Kata sandi wajib diisi, atau gunakan tombol Isi Akun Demo di kanan atas.');
+      const msg = 'Kata sandi wajib diisi, atau gunakan tombol Isi Demo Owner/Staf.';
+      setLoginError(msg);
+      setLoginFeedback({ tone: 'error', title: 'Kata sandi kosong', message: msg });
       return;
     }
     setLoginError('');
+    setLoginFeedback(null);
     setLoginBusy(true);
     try {
       const user = await loginWithCredentials(email, loginPassword);
@@ -164,7 +175,9 @@ export default function AuthPage() {
       showToast(`Berhasil masuk sebagai ${user.role}.`, 'ok');
       navigate(resolveSafeNextPath(search, user.role === 'Staf' ? '/inbox' : '/intent-studio'));
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : 'Gagal masuk ke sistem.');
+      const msg = err instanceof Error ? err.message : 'Gagal masuk ke sistem.';
+      setLoginError(msg);
+      setLoginFeedback({ tone: 'error', title: 'Autentikasi ditolak', message: msg });
     } finally {
       setLoginBusy(false);
     }
@@ -182,7 +195,11 @@ export default function AuthPage() {
       const nextQs = nextParam ? `?next=${encodeURIComponent(nextParam)}` : '';
       navigate(`/login${nextQs}`, { replace: true });
     }
-    showToast('Kredensial demo diisi. Klik Masuk untuk autentikasi via D1.', 'info');
+    setLoginFeedback({
+      tone: 'info',
+      title: `Kredensial Demo ${target.label} Siap`,
+      message: `${target.email} telah diisi. Tekan Masuk ke Ruang Kerja untuk verifikasi PBKDF2-SHA256 di Cloudflare D1.`,
+    });
     window.requestAnimationFrame(() => loginSubmitRef.current?.focus());
   }
 
@@ -193,27 +210,38 @@ export default function AuthPage() {
     const email = regEmail.trim().toLowerCase();
 
     if (name.length < 2) {
-      setRegError('Nama lengkap pengelola minimal 2 karakter.');
+      const msg = 'Nama lengkap pengelola minimal 2 karakter.';
+      setRegError(msg);
+      setRegFeedback({ tone: 'error', title: 'Periksa nama lengkap', message: msg });
       return;
     }
     if (storeName.length < 2) {
-      setRegError('Nama usaha atau toko UMKM minimal 2 karakter.');
+      const msg = 'Nama usaha atau toko UMKM minimal 2 karakter.';
+      setRegError(msg);
+      setRegFeedback({ tone: 'error', title: 'Periksa nama usaha', message: msg });
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setRegError('Format alamat email tidak valid.');
+      const msg = 'Format alamat email tidak valid.';
+      setRegError(msg);
+      setRegFeedback({ tone: 'error', title: 'Format email salah', message: msg });
       return;
     }
     if (regPassword.length < 8) {
-      setRegError('Kata sandi wajib minimal 8 karakter.');
+      const msg = 'Kata sandi wajib minimal 8 karakter.';
+      setRegError(msg);
+      setRegFeedback({ tone: 'error', title: 'Kata sandi terlalu pendek', message: msg });
       return;
     }
     if (regPassword !== regConfirm) {
-      setRegError('Konfirmasi kata sandi tidak cocok.');
+      const msg = 'Konfirmasi kata sandi tidak cocok.';
+      setRegError(msg);
+      setRegFeedback({ tone: 'error', title: 'Konfirmasi tidak cocok', message: msg });
       return;
     }
 
     setRegError('');
+    setRegFeedback(null);
     setRegBusy(true);
     try {
       const user = await registerAccount({
@@ -226,7 +254,9 @@ export default function AuthPage() {
       showToast(`Akun ${user.role} untuk ${user.storeName} berhasil dibuat.`, 'ok');
       navigate(resolveSafeNextPath(search, user.role === 'Staf' ? '/inbox' : '/intent-studio'));
     } catch (err) {
-      setRegError(err instanceof Error ? err.message : 'Pendaftaran akun gagal.');
+      const msg = err instanceof Error ? err.message : 'Pendaftaran akun gagal.';
+      setRegError(msg);
+      setRegFeedback({ tone: 'error', title: 'Pendaftaran gagal', message: msg });
     } finally {
       setRegBusy(false);
     }
@@ -352,23 +382,33 @@ export default function AuthPage() {
           </button>
         </div>
 
-        {loginError ? (
-          <p role="alert" className="font-body text-body-sm text-tier-3 bg-tier-3-container/70 border border-tier-3/30 rounded-lg px-3 py-2">
-            {loginError}
-          </p>
-        ) : null}
+        <InlineFeedback
+          feedback={
+            loginFeedback ??
+            (loginError
+              ? { tone: 'error', title: 'Gagal masuk', message: loginError }
+              : null)
+          }
+          onDismiss={() => {
+            setLoginFeedback(null);
+            setLoginError('');
+          }}
+        />
 
-        <motion.button
-          ref={loginSubmitRef}
-          whileTap={{ scale: 0.985 }}
-          type="submit"
-          disabled={loginBusy}
-          className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary transition-colors font-label text-label-lg"
-        >
-          {loginBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
-          <span>Masuk ke Ruang Kerja</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </motion.button>
+        <MagneticButton className="w-full">
+          <motion.button
+            ref={loginSubmitRef}
+            whileTap={{ scale: 0.985 }}
+            type="submit"
+            disabled={loginBusy}
+            aria-busy={loginBusy}
+            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#12263F] text-white hover:bg-[#1B3659] transition-colors font-label text-label-lg"
+          >
+            {loginBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
+            <span>{loginBusy ? 'Memverifikasi kredensial...' : 'Masuk ke Ruang Kerja'}</span>
+            {!loginBusy ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : null}
+          </motion.button>
+        </MagneticButton>
       </form>
 
       {/* Kartu Info Kredensial Uji Terverifikasi D1 */}
@@ -513,22 +553,32 @@ export default function AuthPage() {
           />
         </label>
 
-        {regError ? (
-          <p role="alert" className="font-body text-body-sm text-tier-3 bg-tier-3-container/70 border border-tier-3/30 rounded-lg px-3 py-2">
-            {regError}
-          </p>
-        ) : null}
+        <InlineFeedback
+          feedback={
+            regFeedback ??
+            (regError
+              ? { tone: 'error', title: 'Pendaftaran belum berhasil', message: regError }
+              : null)
+          }
+          onDismiss={() => {
+            setRegFeedback(null);
+            setRegError('');
+          }}
+        />
 
-        <motion.button
-          whileTap={{ scale: 0.985 }}
-          type="submit"
-          disabled={regBusy}
-          className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-obsidian text-on-obsidian hover:bg-primary transition-colors font-label text-label-md mt-0.5"
-        >
-          {regBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
-          <span>Buat Akun &amp; Masuk</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </motion.button>
+        <MagneticButton className="w-full mt-0.5">
+          <motion.button
+            whileTap={{ scale: 0.985 }}
+            type="submit"
+            disabled={regBusy}
+            aria-busy={regBusy}
+            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#12263F] text-white hover:bg-[#1B3659] transition-colors font-label text-label-md"
+          >
+            {regBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
+            <span>{regBusy ? 'Membuat akun di D1...' : 'Buat Akun & Masuk'}</span>
+            {!regBusy ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : null}
+          </motion.button>
+        </MagneticButton>
       </form>
 
       {renderOAuthButtons()}
@@ -635,7 +685,7 @@ export default function AuthPage() {
             initial={false}
             animate={{ x: isRegister ? '0%' : '100%' }}
             transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_SLIDER}
-            className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden bg-[#0B0E14] text-white shadow-[0_24px_60px_-24px_rgba(11,14,20,0.45)]"
+            className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden bg-[#0E1117] text-white shadow-[0_24px_60px_-24px_rgba(11,14,20,0.45)]"
           >
             <div className="relative h-full w-full overflow-hidden">
               {/* Pencahayaan ambient top-edge sangat halus */}
@@ -683,10 +733,10 @@ export default function AuthPage() {
                   </AnimatePresence>
                 </div>
 
-                {/* Tengah: Studio Product Explainer Video menyatu penuh pada #0B0E14 */}
+                {/* Tengah: Studio Product Explainer Video menyatu penuh pada #0E1117 */}
                 <div className="relative w-full my-auto flex items-center justify-center">
                   <div
-                    className="relative w-full overflow-hidden bg-[#0B0E14]"
+                    className="relative w-full overflow-hidden bg-[#0E1117]"
                     style={{
                       WebkitMaskImage:
                         'radial-gradient(ellipse 93% 90% at 50% 50%, #000 74%, transparent 100%)',
@@ -757,7 +807,7 @@ export default function AuthPage() {
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                     type="button"
                     onClick={() => switchMode(isRegister ? 'login' : 'register')}
-                    className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-[#0B0E14] backdrop-blur-sm text-white font-label text-label-md transition-[transform,border-color,background-color,color] duration-200 ease-out"
+                    className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-[#0E1117] backdrop-blur-sm text-white font-label text-label-md transition-[transform,border-color,background-color,color] duration-200 ease-out"
                   >
                     {isRegister ? (
                       <>
@@ -780,7 +830,7 @@ export default function AuthPage() {
           /* === MOBILE / TABLET SINGLE AUTH CARD (< lg) - Form & Demo Autofill Above The Fold === */
           <div className="w-full max-w-md rounded-2xl border border-slate-200/90 bg-white shadow-xl overflow-hidden flex flex-col">
             {/* Slim Dark Telemetry Strip */}
-            <div className="px-4 py-2.5 bg-[#0B0E14] text-white flex items-center justify-between gap-2">
+            <div className="px-4 py-2.5 bg-[#0E1117] text-white flex items-center justify-between gap-2">
               <LuminaGateWordmark variant="dark" compact size="sm" />
               <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-secondary-container tabular-nums">
                 {summary?.gateLatencyP50 ?? 14} ms · 0 PII

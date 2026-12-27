@@ -22,7 +22,7 @@ interface ToastContextValue {
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
-
+const TOAST_DURATION_MS = 4500;
 let nextToastId = 1;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -36,31 +36,32 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const showToast = useCallback(
     (message: string, tone: ToastTone = 'ok') => {
       const id = nextToastId++;
-      setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
+      // Cap active cross-area toasts to 2 items.
+      setToasts((prev) => [...prev.slice(-1), { id, message, tone }]);
       window.setTimeout(() => {
         dismiss(id);
-      }, 4500);
+      }, TOAST_DURATION_MS);
     },
     [dismiss]
   );
 
   const toneStyles: Record<ToastTone, string> = {
-    ok: 'bg-obsidian text-on-obsidian border-secondary-container/40',
-    error: 'bg-tier-3 text-on-tier-3 border-tier-3',
-    warn: 'bg-tier-2 text-on-tier-2 border-tier-2',
-    info: 'bg-primary text-on-primary border-primary',
+    ok: 'bg-[#0E1117] text-[#F4F3EF] border-[#0F6E56]/55',
+    error: 'bg-[#A61B2B] text-white border-[#A61B2B]',
+    warn: 'bg-[#78350F] text-[#FAF3E6] border-[#B87924]/70',
+    info: 'bg-[#12263F] text-white border-[#1B3659]',
   };
 
   function renderIcon(tone: ToastTone) {
     switch (tone) {
       case 'ok':
-        return <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-secondary-container" aria-hidden="true" />;
+        return <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#34D399]" aria-hidden="true" />;
       case 'error':
         return <XCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />;
       case 'warn':
-        return <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />;
+        return <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#F3D19C]" aria-hidden="true" />;
       default:
-        return <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />;
+        return <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#D49538]" aria-hidden="true" />;
     }
   }
 
@@ -69,17 +70,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="fixed top-20 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"
+        className="fixed bottom-20 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-20 sm:w-[380px] z-50 flex flex-col gap-2 pointer-events-none"
       >
         <AnimatePresence initial={false}>
           {toasts.map((t) => (
             <motion.div
               key={t.id}
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.97 }}
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.97 }}
               transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
-              className={`pointer-events-auto rounded-xl border px-4 py-3 shadow-lg flex items-start gap-2.5 text-body-sm ${toneStyles[t.tone]}`}
+              className={`pointer-events-auto relative overflow-hidden rounded-xl border px-4 py-3 shadow-[0_16px_40px_-14px_rgba(14,17,23,0.45)] flex items-start gap-2.5 text-body-sm ${toneStyles[t.tone]}`}
             >
               {renderIcon(t.tone)}
               <div className="flex-1 min-w-0 break-words">{t.message}</div>
@@ -91,6 +92,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
+              {!prefersReducedMotion ? (
+                <motion.span
+                  aria-hidden="true"
+                  initial={{ scaleX: 1 }}
+                  animate={{ scaleX: 0 }}
+                  transition={{ duration: TOAST_DURATION_MS / 1000, ease: 'linear' }}
+                  className="absolute bottom-0 inset-x-0 h-[2px] origin-left bg-[#D49538]/85"
+                />
+              ) : null}
             </motion.div>
           ))}
         </AnimatePresence>

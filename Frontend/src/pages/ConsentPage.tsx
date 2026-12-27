@@ -5,7 +5,10 @@ import type { ConsentCounts, ConsentStatus, CustomerConsent } from '@shared/poli
 import { useWorkspaceRevision } from '@/components/layout/AppShell';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { GlassSelect, type GlassSelectOption } from '@/components/ui/GlassSelect';
+import { InlineFeedback, type InlineFeedbackState } from '@/components/ui/InlineFeedback';
+import { MagneticButton } from '@/components/ui/MagneticButton';
 import { ConsentSkeleton } from '@/components/ui/Skeletons';
+import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { api, ApiError } from '@/lib/api';
@@ -55,6 +58,8 @@ export default function ConsentPage() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [redactTarget, setRedactTarget] = useState<string | null>(null);
   const [renewTarget, setRenewTarget] = useState<CustomerConsent | null>(null);
+  const [optOutFeedback, setOptOutFeedback] = useState<InlineFeedbackState | null>(null);
+  const [tableFeedback, setTableFeedback] = useState<InlineFeedbackState | null>(null);
 
   const loadData = useCallback(async () => {
     setLoadError('');
@@ -75,12 +80,23 @@ export default function ConsentPage() {
 
   async function handleRevoke(customerId: string, source: string, key: string) {
     setBusyKey(key);
+    const setTargetFeedback = key === 'form' ? setOptOutFeedback : setTableFeedback;
+    setTargetFeedback(null);
     try {
       const res = await api.revokeConsent(customerId, source);
-      showToast(res.message, 'warn');
+      setTargetFeedback({
+        tone: 'warn',
+        title: `Opt-out ${customerId} dicatat`,
+        message: res.message,
+        hint: 'Consent Gate langsung memblokir pesan promosi ke pelanggan ini dan menulis baris CONSENT_REVOKED.',
+      });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal mencabut izin.', 'error');
+      setTargetFeedback({
+        tone: 'error',
+        title: 'Gagal mencabut izin',
+        message: err instanceof Error ? err.message : 'Gagal mencabut izin.',
+      });
     } finally {
       setBusyKey(null);
     }
@@ -90,13 +106,22 @@ export default function ConsentPage() {
     if (!redactTarget) return;
     const customerId = redactTarget;
     setBusyKey(`redact:${customerId}`);
+    setTableFeedback(null);
     try {
       const res = await api.redactCustomer(customerId);
       setRedactTarget(null);
-      showToast(`Redaksi UU PDP untuk ${customerId} tercatat di Ledger #${res.ledgerRowNo}.`, 'ok');
+      setTableFeedback({
+        tone: 'ok',
+        title: `Redaksi UU PDP selesai (${customerId})`,
+        message: `Tercatat di Scope Ledger #${res.ledgerRowNo} tanpa merusak rantai hash.`,
+      });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Redaksi gagal.', 'error');
+      setTableFeedback({
+        tone: 'error',
+        title: 'Redaksi UU PDP gagal',
+        message: err instanceof Error ? err.message : 'Redaksi gagal.',
+      });
     } finally {
       setBusyKey(null);
     }
@@ -104,13 +129,22 @@ export default function ConsentPage() {
 
   async function handleRenew(customerId: string, reconsentEvidence?: string) {
     setBusyKey(`renew:${customerId}`);
+    setTableFeedback(null);
     try {
       const res = await api.renewConsent(customerId, reconsentEvidence);
       setRenewTarget(null);
-      showToast(res.message, 'ok');
+      setTableFeedback({
+        tone: 'ok',
+        title: `Izin promosi ${customerId} diperbarui`,
+        message: res.message,
+      });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal memperbarui izin.', 'error');
+      setTableFeedback({
+        tone: 'error',
+        title: 'Pembaruan izin gagal',
+        message: err instanceof Error ? err.message : 'Gagal memperbarui izin.',
+      });
     } finally {
       setBusyKey(null);
     }
@@ -221,7 +255,7 @@ export default function ConsentPage() {
                       <motion.span
                         layoutId="consentFilterTab"
                         transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV}
-                        className="absolute inset-0 rounded-xl bg-[#0B0E14]"
+                        className="absolute inset-0 rounded-xl bg-[#12263F]"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -232,10 +266,12 @@ export default function ConsentPage() {
                 );
               })}
             </div>
-            <span className="font-mono text-mono-sm text-slate-500">0 PII mentah</span>
+            <span className="font-mono text-mono-sm text-[#525B6B]">0 PII mentah</span>
           </div>
 
-          <div className="hidden md:block bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
+          <InlineFeedback feedback={tableFeedback} onDismiss={() => setTableFeedback(null)} />
+
+          <div className="hidden md:block bg-white border border-[#E4E0D7] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]">
             <div className="overflow-x-auto lg-scroll-thin">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] uppercase tracking-[0.06em] font-label text-slate-500">
@@ -265,7 +301,7 @@ export default function ConsentPage() {
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span>{row.id}</span>
                               {isRedacted ? (
-                                <span className="px-2 py-0.5 rounded-full bg-[#0B0E14] text-white font-label text-[10px]">
+                                <span className="px-2 py-0.5 rounded-full bg-[#0E1117] text-white font-label text-[10px]">
                                   Direduksi UU PDP
                                 </span>
                               ) : null}
@@ -380,7 +416,7 @@ export default function ConsentPage() {
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <span className="font-mono font-semibold text-slate-950">{row.id}</span>
                         {isRedacted ? (
-                          <span className="px-2 py-0.5 rounded-full bg-[#0B0E14] text-white font-label text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-[#0E1117] text-white font-label text-[10px]">
                             Direduksi UU PDP
                           </span>
                         ) : null}
@@ -471,7 +507,11 @@ export default function ConsentPage() {
 
         {/* Kolom Kanan Sticky: Catat Opt-out + Kontrol Ruang Kerja */}
         <div className="xl:sticky xl:top-24 flex flex-col gap-4 min-w-0">
-          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
+          <SpotlightCard
+            as="section"
+            variant="light"
+            className="bg-white border border-[#E4E0D7] rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
+          >
             <div>
               <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
                 Alur Cabut Izin Instan
@@ -495,7 +535,7 @@ export default function ConsentPage() {
                   value={optOutId}
                   onChange={(e) => setOptOutId(e.target.value)}
                   placeholder="#PLG-XXXX"
-                  className="px-3 py-2 rounded-xl border border-slate-200/90 bg-white font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary/20"
+                  className="px-3 py-2 rounded-xl border border-[#E4E0D7] bg-white font-mono text-mono-md focus:border-[#12263F] focus:ring-2 focus:ring-[#12263F]/15"
                 />
               </label>
 
@@ -511,24 +551,31 @@ export default function ConsentPage() {
                 />
               </div>
 
-              <motion.button
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                type="submit"
-                disabled={busyKey !== null}
-                className="min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-tier-3 text-on-tier-3 hover:bg-error hover:-translate-y-px font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2"
-              >
-                {busyKey === 'form' ? (
-                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <Ban className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                )}
-                <span>Simpan Opt-Out ke Ledger</span>
-              </motion.button>
-            </form>
-          </section>
+              <InlineFeedback feedback={optOutFeedback} onDismiss={() => setOptOutFeedback(null)} />
 
-          <section className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] text-on-obsidian p-6 flex flex-col gap-2.5 shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)]">
-            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-secondary-container">
+              <MagneticButton disabled={busyKey !== null} className="w-full">
+                <motion.button
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                  type="submit"
+                  disabled={busyKey !== null}
+                  aria-busy={busyKey === 'form'}
+                  className="min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-tier-3 text-on-tier-3 hover:bg-error hover:-translate-y-px font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/40 focus-visible:ring-offset-2"
+                >
+                  {busyKey === 'form' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <Ban className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>
+                    {busyKey === 'form' ? 'Menyimpan opt-out ke Ledger...' : 'Simpan Opt-Out ke Ledger'}
+                  </span>
+                </motion.button>
+              </MagneticButton>
+            </form>
+          </SpotlightCard>
+
+          <section className="rounded-2xl bg-[#0E1117] border border-white/[0.08] text-on-obsidian p-6 flex flex-col gap-2.5 shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)]">
+            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#D49538]">
               Kontrol Ruang Kerja
             </span>
             <h2 className="font-title text-title-lg text-white">
@@ -545,7 +592,7 @@ export default function ConsentPage() {
               onClick={() => void handleResetDemo()}
               className={`mt-2 min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md transition-colors ${
                 isOwner
-                  ? 'bg-white text-[#0B0E14] hover:bg-secondary-container'
+                  ? 'bg-white text-[#0E1117] hover:bg-[#FAF3E6]'
                   : 'bg-white/[0.06] text-slate-400 border border-white/10 cursor-not-allowed'
               }`}
             >
