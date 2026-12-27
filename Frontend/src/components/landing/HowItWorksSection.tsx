@@ -77,7 +77,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
   const operationalStatus = summary?.operationalStatus ?? 'operasional';
 
   return (
-    <section id="alur-kerja" className="w-full bg-[#0E1117] text-on-obsidian py-16 sm:py-20">
+    <section id="alur-kerja" className="w-full bg-[#0B0E14] text-on-obsidian py-16 sm:py-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10">
         {/* Header Seksi */}
         <div className="flex flex-wrap items-end justify-between gap-4">

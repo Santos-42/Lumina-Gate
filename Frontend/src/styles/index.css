@@ -8,8 +8,8 @@
   }
 
   html {
-    background-color: #F6F5F1;
-    color: #111622;
+    background-color: #FAFAFC;
+    color: #111318;
     font-family: 'Inter', system-ui, sans-serif;
   }
 
@@ -34,12 +34,12 @@
   }
 
   ::selection {
-    background-color: #12263F;
+    background-color: #1D4ED8;
     color: #FFFFFF;
   }
 
   *:focus-visible {
-    outline: 2px solid #12263F;
+    outline: 2px solid #1D4ED8;
     outline-offset: 2px;
   }
 }
@@ -115,39 +115,18 @@
   background: rgba(255, 255, 255, 0.34);
 }
 
-/* Solid high-contrast shimmer skeleton */
-@keyframes grSkeletonShimmer {
-  0% {
-    background-position: 200% 0;
+/* Shimmer skeleton */
+@keyframes grSkeletonPulse {
+  0%, 100% {
+    opacity: 1;
   }
-  100% {
-    background-position: -200% 0;
+  50% {
+    opacity: 0.45;
   }
 }
 
 .gr-skeleton {
-  background-color: #E5E1D8;
-  border: 1px solid #D8D3C8;
-  background-image: linear-gradient(110deg, #E5E1D8 25%, #F2EFE9 45%, #E5E1D8 65%);
-  background-size: 220% 100%;
-  animation: grSkeletonShimmer 1.45s ease-in-out infinite;
-}
-
-/* Spotlight overlays driven purely by CSS custom properties (--mx, --my) */
-.lg-spotlight-light {
-  background: radial-gradient(
-    320px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(184, 121, 36, 0.085),
-    transparent 65%
-  );
-}
-
-.lg-spotlight-dark {
-  background: radial-gradient(
-    340px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(212, 149, 56, 0.14),
-    transparent 65%
-  );
+  animation: grSkeletonPulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 /* Animasi Light-Slit Wordmark "Lumina | Gate" (GPU-friendly: transform & opacity) */
@@ -174,29 +153,29 @@
 /* Animasi lampu kelap-kelip organik terisolasi pada titik huruf "i" (3.4s ease-in-out) */
 @keyframes lgLampFlicker {
   0%, 100% {
-    opacity: 0.45;
+    opacity: 0.42;
     transform: translateX(-50%) scale(0.94);
     box-shadow: 0 0 0px transparent;
   }
   28% {
     opacity: 0.92;
     transform: translateX(-50%) scale(1.02);
-    box-shadow: 0 0 1.8px rgba(184, 121, 36, 0.55), 0 0 3.5px rgba(212, 149, 56, 0.24);
+    box-shadow: 0 0 1.6px rgba(37, 99, 235, 0.54), 0 0 3.5px rgba(56, 189, 248, 0.22);
   }
   44% {
-    opacity: 0.72;
+    opacity: 0.7;
     transform: translateX(-50%) scale(0.98);
-    box-shadow: 0 0 1px rgba(184, 121, 36, 0.32), 0 0 2px rgba(212, 149, 56, 0.14);
+    box-shadow: 0 0 1px rgba(37, 99, 235, 0.3), 0 0 2px rgba(56, 189, 248, 0.12);
   }
   60% {
     opacity: 1;
     transform: translateX(-50%) scale(1.04);
-    box-shadow: 0 0 2.2px rgba(184, 121, 36, 0.72), 0 0 4.5px rgba(212, 149, 56, 0.32);
+    box-shadow: 0 0 2px rgba(37, 99, 235, 0.7), 0 0 4.5px rgba(56, 189, 248, 0.3);
   }
   80% {
-    opacity: 0.58;
+    opacity: 0.56;
     transform: translateX(-50%) scale(0.96);
-    box-shadow: 0 0 0.8px rgba(184, 121, 36, 0.22), 0 0 1.8px rgba(212, 149, 56, 0.1);
+    box-shadow: 0 0 0.8px rgba(37, 99, 235, 0.2), 0 0 1.8px rgba(56, 189, 248, 0.08);
   }
 }
 
@@ -235,7 +214,7 @@
 
 .lg-lumen-lamp-static {
   opacity: 1;
-  box-shadow: 0 0 2px rgba(184, 121, 36, 0.7), 0 0 4.5px rgba(212, 149, 56, 0.32);
+  box-shadow: 0 0 2px rgba(37, 99, 235, 0.7), 0 0 4.5px rgba(56, 189, 248, 0.3);
 }
 
 .lg-loader-shimmer {
@@ -272,7 +251,7 @@
   .lg-lumen-lamp {
     opacity: 1 !important;
     transform: translateX(-50%) scale(1) !important;
-    box-shadow: 0 0 2px rgba(184, 121, 36, 0.7), 0 0 4.5px rgba(212, 149, 56, 0.32) !important;
+    box-shadow: 0 0 2px rgba(37, 99, 235, 0.7), 0 0 4.5px rgba(56, 189, 248, 0.3) !important;
   }
   html {
     scroll-behavior: auto !important;

@@ -15,10 +15,7 @@ import {
 import type { PolicyVersion, ToolPermissions } from '@shared/policy-engine/types';
 import { formatIDR, formatNum } from '@shared/policy-engine/router';
 import { useWorkspaceRevision } from '@/components/layout/AppShell';
-import { InlineFeedback, type InlineFeedbackState } from '@/components/ui/InlineFeedback';
-import { MagneticButton } from '@/components/ui/MagneticButton';
 import { IntentStudioSkeleton } from '@/components/ui/Skeletons';
-import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { api } from '@/lib/api';
@@ -51,8 +48,6 @@ export default function IntentStudioPage() {
   const [activating, setActivating] = useState(false);
   const [ttlManuallyEdited, setTtlManuallyEdited] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
-  const [compileFeedback, setCompileFeedback] = useState<InlineFeedbackState | null>(null);
-  const [activateFeedback, setActivateFeedback] = useState<InlineFeedbackState | null>(null);
   const [compileSource, setCompileSource] = useState<{
     llmUsed: boolean;
     modelId?: string;
@@ -124,26 +119,13 @@ export default function IntentStudioPage() {
       );
       if (!useManualThreshold) {
         const sourceLabel = usedLlm ? 'LLM Gerbang A' : 'Parser deterministik';
-        setCompileFeedback({
-          tone: c.conflicts.length > 0 ? 'warn' : 'ok',
-          title:
-            c.conflicts.length > 0
-              ? 'Pratinjau aturan mendeteksi konflik angka'
-              : `Pratinjau siap (${sourceLabel})`,
-          message: `Ambang Tier 2: ${formatIDR(c.maxPoTier2Idr)}, stok minimum < ${c.minStockTrigger} unit, TTL Tier 3 ${c.tier3TtlHours} jam.`,
-          hint:
-            c.conflicts.length > 0
-              ? 'Sesuaikan angka ambang atau teks aturan sebelum menekan Terapkan Aturan Ini.'
-              : 'Periksa skema JSON di panel kanan lalu tekan Terapkan Aturan Ini untuk menyimpan ke D1.',
-        });
+        showToast(
+          `${sourceLabel} mengekstrak: ambang ${formatIDR(c.maxPoTier2Idr)}, stok < ${c.minStockTrigger} unit, TTL ${c.tier3TtlHours} jam.`,
+          c.conflicts.length > 0 ? 'warn' : 'ok'
+        );
       }
     } catch (err) {
-      setCompileFeedback({
-        tone: 'error',
-        title: 'Gagal menyusun pratinjau aturan',
-        message: err instanceof Error ? err.message : 'Gagal mem-parse aturan.',
-        hint: 'Periksa format nominal (contoh: Rp5.000.000) lalu coba lagi.',
-      });
+      showToast(err instanceof Error ? err.message : 'Gagal mem-parse aturan.', 'error');
     } finally {
       setParsing(false);
     }
@@ -152,16 +134,11 @@ export default function IntentStudioPage() {
   async function handleActivate() {
     if (!draft) return;
     if (!isOwner) {
-      setActivateFeedback({
-        tone: 'warn',
-        title: 'Khusus peran Owner',
-        message: 'Hanya Owner yang dapat mengaktifkan versi aturan baru di server.',
-      });
+      showToast('Akses ditolak: hanya Owner yang dapat mengaktifkan versi aturan baru.', 'error');
       return;
     }
     const thresholdValue = parseInt(draft.thresholdRaw.replace(/\D/g, ''), 10) || 0;
     setActivating(true);
-    setActivateFeedback(null);
     try {
       const res = await api.activateIntent({
         ruleText: draft.ruleText,
@@ -171,19 +148,10 @@ export default function IntentStudioPage() {
         tier3TtlHours: draft.ttlHours,
         requirePromoConsent: draft.requirePromoConsent,
       });
-      setActivateFeedback({
-        tone: 'ok',
-        title: 'Versi aturan baru aktif',
-        message: res.message,
-        hint: 'Semua evaluasi Pre-Action Gate berikutnya langsung memakai versi ini.',
-      });
+      showToast(res.message, 'ok');
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
-      setActivateFeedback({
-        tone: 'error',
-        title: 'Aktivasi aturan gagal',
-        message: err instanceof Error ? err.message : 'Gagal mengaktifkan aturan.',
-      });
+      showToast(err instanceof Error ? err.message : 'Gagal mengaktifkan aturan.', 'error');
     } finally {
       setActivating(false);
     }
@@ -292,40 +260,36 @@ export default function IntentStudioPage() {
               <span>Mode Baca · Khusus Owner</span>
             </span>
           ) : null}
-          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-[#E4E0D7] text-[#111622] shadow-sm">
+          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-slate-900 shadow-sm">
             {active.version} · AKTIF ({active.dateLabel})
           </span>
         </div>
       </div>
 
       {!isOwner ? (
-        <div className="mb-5 rounded-2xl border border-[#E4E0D7] bg-white p-4 flex items-center gap-3 text-body-sm text-[#525B6B]">
-          <span className="w-8 h-8 rounded-xl bg-[#EFEDE7] border border-[#E4E0D7] flex items-center justify-center shrink-0 text-[#525B6B]">
+        <div className="mb-5 rounded-2xl border border-slate-200/85 bg-white p-4 flex items-center gap-3 text-body-sm text-slate-600">
+          <span className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center justify-center shrink-0 text-slate-500">
             <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <p>
-            <strong className="text-[#111622]">Mode Baca (Staf):</strong> Anda dapat meninjau kebijakan aktif beserta skema JSON. Perubahan dan penerapan aturan dikunci khusus untuk peran <strong>Owner</strong>.
+            <strong className="text-slate-900">Mode Baca (Staf):</strong> Anda dapat meninjau kebijakan aktif beserta skema JSON. Perubahan dan penerapan aturan dikunci khusus untuk peran <strong>Owner</strong>.
           </p>
         </div>
       ) : null}
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_420px] gap-5 items-start">
         <div className="flex flex-col gap-5 min-w-0">
-          <SpotlightCard
-            as="section"
-            variant="light"
-            className="bg-white border border-[#E4E0D7] rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
-          >
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-title text-title-md text-[#111622]">
+              <h2 className="font-title text-title-md text-slate-900">
                 01 · Aturan Bahasa Alami
               </h2>
               {compileSource ? (
                 <span
                   className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] ${
                     compileSource.llmUsed
-                      ? 'bg-[#EEF2F7] text-[#12263F]'
-                      : 'bg-[#EFEDE7] text-[#525B6B] border border-[#E4E0D7]'
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-slate-100 text-slate-600 border border-slate-200/80'
                   }`}
                 >
                   {compileSource.llmUsed
@@ -353,26 +317,24 @@ export default function IntentStudioPage() {
               }}
               className={`w-full p-3.5 rounded-xl border font-body text-body-md transition-all duration-200 ${
                 isOwner
-                  ? 'border-[#E4E0D7] bg-white text-[#111622] focus:border-[#12263F] focus:ring-2 focus:ring-[#12263F]/15'
-                  : 'border-[#E4E0D7]/80 bg-[#F6F5F1] text-[#525B6B] cursor-not-allowed'
+                  ? 'border-slate-200/90 bg-white text-slate-900 focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/20'
+                  : 'border-slate-200/70 bg-slate-50 text-slate-500 cursor-not-allowed'
               }`}
             />
-            <InlineFeedback feedback={compileFeedback} onDismiss={() => setCompileFeedback(null)} />
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 px-5 sm:px-6 pb-4 rounded-b-2xl border-t border-[#E4E0D7]/80 bg-[#F6F5F1]/70">
-              <span className="font-body text-body-sm text-[#525B6B]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 px-5 sm:px-6 pb-4 rounded-b-2xl border-t border-slate-100 bg-slate-50/50">
+              <span className="font-body text-body-sm text-slate-500">
                 Mendukung format Rp5.000.000, 3,5 juta, dan batas jam TTL.
               </span>
               <motion.button
                 whileTap={isOwner && !prefersReducedMotion ? { scale: 0.985 } : undefined}
                 type="button"
                 disabled={!isOwner || parsing}
-                aria-busy={parsing}
                 title={!isOwner ? 'Khusus Owner' : undefined}
                 onClick={() => void handleCompile(false)}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/40 focus-visible:ring-offset-2 ${
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2 ${
                   isOwner
-                    ? 'bg-[#12263F] text-white hover:bg-[#1B3659] hover:-translate-y-px'
-                    : 'bg-[#E5E1D8] text-[#525B6B] cursor-not-allowed'
+                    ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-px'
+                    : 'bg-slate-200/80 text-slate-500 cursor-not-allowed'
                 }`}
               >
                 {parsing ? (
@@ -382,18 +344,12 @@ export default function IntentStudioPage() {
                 ) : (
                   <Lock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 )}
-                <span>
-                  {parsing
-                    ? 'Menyusun pratinjau aturan...'
-                    : isOwner
-                      ? 'Uji & Pratinjau Aturan'
-                      : 'Khusus Owner'}
-                </span>
+                <span>{isOwner ? 'Uji & Pratinjau Aturan' : 'Khusus Owner'}</span>
               </motion.button>
             </div>
-          </SpotlightCard>
+          </section>
 
-          <section className="bg-white border border-[#E4E0D7] rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]">
+          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-title text-title-md text-on-surface">
                 02 · Izin Alat &amp; Ambang Nominal
@@ -657,16 +613,16 @@ export default function IntentStudioPage() {
             </div>
           </section>
 
-          {/* Modern Dark JSON Code Editor (#0E1117) - Collapsible di Mobile (< xl) agar CTA Terapkan langsung terjangkau */}
-          <section className="rounded-2xl bg-[#0E1117] border border-white/[0.08] text-on-obsidian overflow-hidden shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)] flex flex-col">
+          {/* Modern Dark JSON Code Editor (#0B0E14) - Collapsible di Mobile (< xl) agar CTA Terapkan langsung terjangkau */}
+          <section className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] text-on-obsidian overflow-hidden shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)] flex flex-col">
             <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2 h-2 rounded-full bg-[#D49538] shrink-0" aria-hidden="true" />
+                <span className="w-2 h-2 rounded-full bg-secondary-container shrink-0" aria-hidden="true" />
                 <span className="font-mono text-[12px] text-white truncate">
                   policy.{active.version}.json
                 </span>
                 {hasJsonChanges ? (
-                  <span className="px-2 py-0.5 rounded-full bg-[#D49538]/15 text-[#D49538] font-mono text-[10px] shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-secondary-container/15 text-secondary-container font-mono text-[10px] shrink-0">
                     Diubah
                   </span>
                 ) : null}
@@ -731,42 +687,28 @@ export default function IntentStudioPage() {
               })}
             </div>
 
-            <div className="p-5 pt-4 border-t border-white/[0.08] flex flex-col gap-3">
-              <InlineFeedback
-                feedback={activateFeedback}
-                onDismiss={() => setActivateFeedback(null)}
-              />
-              <MagneticButton
+            <div className="p-5 pt-4 border-t border-white/[0.08] flex flex-col gap-2.5">
+              <motion.button
+                whileTap={isOwner && draft.conflicts.length === 0 && !prefersReducedMotion ? { scale: 0.985 } : undefined}
+                type="button"
                 disabled={!isOwner || activating || draft.conflicts.length > 0}
-                className="w-full"
+                title={!isOwner ? 'Khusus Owner' : undefined}
+                onClick={() => void handleActivate()}
+                className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-400/50 ${
+                  isOwner && draft.conflicts.length === 0
+                    ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-px'
+                    : 'bg-white/[0.06] text-slate-400 border border-white/10 cursor-not-allowed'
+                }`}
               >
-                <motion.button
-                  whileTap={isOwner && draft.conflicts.length === 0 && !prefersReducedMotion ? { scale: 0.985 } : undefined}
-                  type="button"
-                  disabled={!isOwner || activating || draft.conflicts.length > 0}
-                  aria-busy={activating}
-                  title={!isOwner ? 'Khusus Owner' : undefined}
-                  onClick={() => void handleActivate()}
-                  className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#D49538]/60 ${
-                    isOwner && draft.conflicts.length === 0
-                      ? 'bg-[#12263F] text-white hover:bg-[#1B3659] border border-[#D49538]/35 hover:-translate-y-px'
-                      : 'bg-white/[0.06] text-slate-400 border border-white/10 cursor-not-allowed'
-                  }`}
-                >
-                  {activating ? (
-                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                  )}
-                  <span>
-                    {activating
-                      ? 'Menyimpan aturan ke D1...'
-                      : isOwner
-                        ? 'Terapkan Aturan Ini'
-                        : 'Terkunci · Khusus Owner'}
-                  </span>
-                </motion.button>
-              </MagneticButton>
+                {activating ? (
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>
+                  {isOwner ? 'Terapkan Aturan Ini' : 'Terkunci · Khusus Owner'}
+                </span>
+              </motion.button>
               {!isOwner ? (
                 <p className="font-body text-[12px] text-slate-400 text-center">
                   Server menolak aktivasi aturan dari peran Staf (HTTP 403).

@@ -8,8 +8,6 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
 import { SectionBlend } from '@/components/landing/SectionBlend';
 import { WhyLuminaSection } from '@/components/landing/WhyLuminaSection';
-import { MagneticButton } from '@/components/ui/MagneticButton';
-import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { useAuth } from '@/context/AuthContext';
 import { useLenisScroll } from '@/hooks/useLenisScroll';
 import { EASE_EDITORIAL, VIEWPORT_ONCE } from '@/lib/motion';
@@ -59,35 +57,31 @@ export default function LandingPage() {
                   Lumina Gate menyatukan kejelasan alasan keputusan agen AI, gerbang validasi deterministik 3-Tier, Consent Gate UU PDP, dan Scope Ledger SHA-256 dalam satu ruang kerja terukur.
                 </p>
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-                  <MagneticButton className="inline-flex w-full sm:w-auto">
-                    <motion.div
-                      whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                      className="inline-flex w-full sm:w-auto"
+                  <motion.div
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                    className="inline-flex w-full sm:w-auto"
+                  >
+                    <Link
+                      to="/login"
+                      className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 pl-5 pr-2 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
                     >
-                      <Link
-                        to="/login"
-                        className="group min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 pl-5 pr-2 py-2 rounded-full bg-[#12263F] text-white hover:bg-[#1B3659] hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
-                      >
-                        <span className="font-label text-label-lg">Masuk ke Aplikasi</span>
-                        <span className="w-7 h-7 rounded-full bg-[#FAF3E6] text-[#12263F] flex items-center justify-center">
-                          <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-                        </span>
-                      </Link>
-                    </motion.div>
-                  </MagneticButton>
-                  <MagneticButton className="inline-flex w-full sm:w-auto">
-                    <motion.div
-                      whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                      className="inline-flex w-full sm:w-auto"
+                      <span className="font-label text-label-lg">Masuk ke Aplikasi</span>
+                      <span className="w-7 h-7 rounded-full bg-surface-container-lowest text-cobalt-bright flex items-center justify-center">
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </motion.div>
+                  <motion.div
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                    className="inline-flex w-full sm:w-auto"
+                  >
+                    <Link
+                      to="/register"
+                      className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low hover:border-slate-300 hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
                     >
-                      <Link
-                        to="/register"
-                        className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-white border border-[#E4E0D7] text-[#111622] hover:bg-[#EFEDE7] hover:border-[#C9C3B6] hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
-                      >
-                        <span className="font-label text-label-lg">Buat Akun UMKM</span>
-                      </Link>
-                    </motion.div>
-                  </MagneticButton>
+                      <span className="font-label text-label-lg">Buat Akun UMKM</span>
+                    </Link>
+                  </motion.div>
                 </div>
               </div>
             </div>
@@ -119,7 +113,7 @@ export default function LandingPage() {
                         cy="60"
                         r="50"
                         fill="none"
-                        stroke="#D49538"
+                        stroke="#1D4ED8"
                         strokeWidth="6"
                         strokeDasharray="314"
                         strokeDashoffset={pctDash}
@@ -271,14 +265,14 @@ export default function LandingPage() {
         {/* Mengapa Lumina Gate: 3 Kartu Pilar Interaktif dengan Micro-UI */}
         <WhyLuminaSection summary={summary} />
 
-        {/* Transisi full-bleed halus: Mengapa (#F6F5F1) -> Cara Kerja (#0E1117) */}
-        <SectionBlend direction="light-to-dark" toColor="#0E1117" />
+        {/* Transisi full-bleed halus: Mengapa (#FAFAFC) -> Cara Kerja (#0B0E14) */}
+        <SectionBlend direction="light-to-dark" toColor="#0B0E14" />
 
         {/* Cara Kerja: Full-Bleed Dark Surface */}
         <HowItWorksSection summary={summary} isAuthenticated={Boolean(user)} />
 
-        {/* Transisi full-bleed halus: Cara Kerja (#0E1117) -> Fitur Inti (#F6F5F1) */}
-        <SectionBlend direction="dark-to-light" darkColor="#0E1117" toColor="#F6F5F1" />
+        {/* Transisi full-bleed halus: Cara Kerja (#0B0E14) -> Fitur Inti (#FAFAFC) */}
+        <SectionBlend direction="dark-to-light" darkColor="#0B0E14" toColor="#FAFAFC" />
 
         {/* Fitur Inti */}
         <section id="fitur-bento" className="max-w-6xl mx-auto px-4 sm:px-page-margin py-10 sm:py-14 flex flex-col gap-8 sm:gap-10">
@@ -312,81 +306,66 @@ export default function LandingPage() {
             transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
             className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch"
           >
-            <SpotlightCard
-              variant="light"
-              className="md:col-span-7 bg-white border border-[#E4E0D7] hover:border-[#12263F]/50 hover:-translate-y-0.5 hover:shadow-md rounded-2xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+            <Link
+              to={user ? '/intent-studio' : '/login'}
+              className="md:col-span-7 bg-surface-container-lowest border border-outline-variant hover:border-primary hover:-translate-y-0.5 hover:shadow-md rounded-md p-6 flex flex-col justify-between gap-4 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
             >
-              <Link
-                to={user ? '/intent-studio' : '/login'}
-                className="p-6 flex-1 flex flex-col justify-between gap-4"
-              >
-                <div>
-                  <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#8A5612]">Intent Studio</span>
-                  <h3 className="font-headline text-headline-md text-[#111622] mt-1">
-                    Aturan Bahasa Alami + Pratinjau JSON
-                  </h3>
-                  <p className="font-body text-body-md text-[#525B6B] mt-1">
-                    Kompilasi instruksi pemilik toko, deteksi konflik nominal maupun consent UU PDP, lalu kunci versi kebijakan.
-                  </p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-[#F6F5F1] border border-[#E4E0D7] font-mono text-mono-sm text-[#111622] break-words">
-                  max_po_tier2_idr: {summary?.maxPoTier2Idr ?? 5000000} · require_promo_consent:{' '}
-                  {String(summary?.requirePromoConsent ?? true)}
-                </div>
-              </Link>
-            </SpotlightCard>
-
-            <SpotlightCard
-              variant="dark"
-              className="md:col-span-5 bg-[#12263F] text-white hover:bg-[#1B3659] hover:-translate-y-0.5 hover:shadow-md rounded-2xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
-            >
-              <Link
-                to={user ? '/observabilitas' : '/login'}
-                className="p-6 flex-1 flex flex-col justify-between gap-4"
-              >
-                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#D49538]">Telemetri Gerbang</span>
-                <div className="flex items-baseline gap-2">
-                  <span className="font-headline text-display-lg tabular-nums">
-                    {summary?.gateLatencyP50 ?? 14}
-                  </span>
-                  <span className="font-title text-title-lg">ms (p50)</span>
-                </div>
-                <p className="font-body text-body-sm text-white/85">
-                  Distribusi persentase Tier dihitung memakai pembulatan Hamilton agar total selalu tepat 100%.
+              <div>
+                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Intent Studio</span>
+                <h3 className="font-headline text-headline-md text-on-surface mt-1">
+                  Aturan Bahasa Alami + Pratinjau JSON
+                </h3>
+                <p className="font-body text-body-md text-on-surface-variant mt-1">
+                  Kompilasi instruksi pemilik toko, deteksi konflik nominal maupun consent UU PDP, lalu kunci versi kebijakan.
                 </p>
-              </Link>
-            </SpotlightCard>
+              </div>
+              <div className="p-3.5 rounded bg-surface-container-low font-mono text-mono-sm text-on-surface break-words">
+                max_po_tier2_idr: {summary?.maxPoTier2Idr ?? 5000000} · require_promo_consent:{' '}
+                {String(summary?.requirePromoConsent ?? true)}
+              </div>
+            </Link>
 
-            <SpotlightCard
-              variant="dark"
-              className="md:col-span-6 bg-[#0E1117] text-[#F4F3EF] border border-[#252B37] hover:border-[#D49538]/60 hover:-translate-y-0.5 hover:shadow-md rounded-2xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+            <Link
+              to={user ? '/observabilitas' : '/login'}
+              className="md:col-span-5 bg-cobalt-bright text-on-cobalt-bright hover:bg-primary hover:-translate-y-0.5 hover:shadow-md rounded-md p-6 flex flex-col justify-between gap-4 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
             >
-              <Link
-                to={user ? '/ledger' : '/login'}
-                className="p-6 flex-1 flex flex-col justify-between gap-4"
-              >
-                <div>
-                  <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#D49538]">Scope Ledger</span>
-                  <h3 className="font-headline text-headline-md text-[#F4F3EF] mt-1">
-                    Jejak Audit SHA-256 + HMAC-SHA256
-                  </h3>
+              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-white/90">Telemetri Gerbang</span>
+              <div className="flex items-baseline gap-2">
+                <span className="font-headline text-display-lg tabular-nums">
+                  {summary?.gateLatencyP50 ?? 14}
+                </span>
+                <span className="font-title text-title-lg">ms (p50)</span>
+              </div>
+              <p className="font-body text-body-sm">
+                Distribusi persentase Tier dihitung memakai pembulatan Hamilton agar total selalu tepat 100%.
+              </p>
+            </Link>
+
+            <Link
+              to={user ? '/ledger' : '/login'}
+              className="md:col-span-6 bg-obsidian text-on-obsidian border border-obsidian-border hover:border-cobalt-bright hover:-translate-y-0.5 hover:shadow-md rounded-md p-6 flex flex-col justify-between gap-4 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+            >
+              <div>
+                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-secondary-container">Scope Ledger</span>
+                <h3 className="font-headline text-headline-md text-on-obsidian mt-1">
+                  Jejak Audit SHA-256 + HMAC-SHA256
+                </h3>
+              </div>
+              <div className="divide-y divide-obsidian-border font-mono text-mono-sm">
+                <div className="py-2 flex justify-between gap-2">
+                  <span className="text-on-obsidian-muted">HEAD Terbaru</span>
+                  <span className="text-secondary-container">
+                    {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : '-'}
+                  </span>
                 </div>
-                <div className="divide-y divide-[#252B37] font-mono text-mono-sm">
-                  <div className="py-2 flex justify-between gap-2">
-                    <span className="text-[#9AA3B2]">HEAD Terbaru</span>
-                    <span className="text-[#D49538]">
-                      {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : '-'}
-                    </span>
-                  </div>
-                  <div className="py-2 flex justify-between items-center gap-2">
-                    <span className="text-[#9AA3B2]">Ekspor CSV</span>
-                    <span className="px-2 py-0.5 rounded-full bg-tier-1-container text-on-tier-1-container">
-                      Anti Formula Injection
-                    </span>
-                  </div>
+                <div className="py-2 flex justify-between items-center gap-2">
+                  <span className="text-on-obsidian-muted">Ekspor CSV</span>
+                  <span className="px-2 py-0.5 rounded-full bg-tier-1-container text-on-tier-1-container">
+                    Anti Formula Injection
+                  </span>
                 </div>
-              </Link>
-            </SpotlightCard>
+              </div>
+            </Link>
 
             <div className="md:col-span-6 bg-surface-container-lowest border border-outline-variant rounded-md p-6 flex flex-col justify-between gap-4">
               <div>

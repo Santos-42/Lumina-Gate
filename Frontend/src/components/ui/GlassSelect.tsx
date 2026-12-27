@@ -131,12 +131,12 @@ export function GlassSelect({
         aria-controls={open ? listId : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleTriggerKeyDown}
-        className={`w-full min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-left font-body text-body-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/30 focus-visible:ring-offset-1 ${
+        className={`w-full min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-left font-body text-body-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-1 ${
           disabled
-            ? 'border-[#E4E0D7] bg-[#EFEDE7] text-slate-400 cursor-not-allowed'
+            ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
             : open
-              ? 'border-[#12263F]/60 bg-white text-[#111622] ring-2 ring-[#12263F]/15 shadow-sm'
-              : 'border-[#E4E0D7] bg-white text-[#111622] hover:border-[#C9C3B6]'
+              ? 'border-sky-500/60 bg-white text-slate-900 ring-2 ring-sky-500/15 shadow-sm'
+              : 'border-slate-200/90 bg-white text-slate-800 hover:border-slate-300'
         }`}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
@@ -175,10 +175,10 @@ export function GlassSelect({
                     onClick={() => selectAt(idx)}
                     className={`w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition-colors ${
                       isSelected
-                        ? 'bg-[#12263F] text-white'
+                        ? 'bg-[#0B0E14] text-white'
                         : isHighlighted
-                          ? 'bg-[#EFEDE7] text-[#111622]'
-                          : 'text-[#525B6B] hover:bg-[#F6F5F1]'
+                          ? 'bg-slate-100 text-on-surface'
+                          : 'text-slate-700 hover:bg-slate-100/80'
                     }`}
                   >
                     <div className="min-w-0">
