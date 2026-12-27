@@ -46,10 +46,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 
   const toneStyles: Record<ToastTone, string> = {
-    ok: 'bg-[#0E1117] text-[#F4F3EF] border-[#0F6E56]/55',
-    error: 'bg-[#A61B2B] text-white border-[#A61B2B]',
-    warn: 'bg-[#78350F] text-[#FAF3E6] border-[#B87924]/70',
-    info: 'bg-[#12263F] text-white border-[#1B3659]',
+    ok: 'bg-[#0B0E14] text-[#F8FAFC] border-[#10B981]/55',
+    error: 'bg-[#DC2626] text-white border-[#DC2626]',
+    warn: 'bg-[#92400E] text-[#FEF3C7] border-[#D97706]/70',
+    info: 'bg-[#1D4ED8] text-white border-[#2563EB]',
   };
 
   function renderIcon(tone: ToastTone) {
@@ -59,9 +59,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       case 'error':
         return <XCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />;
       case 'warn':
-        return <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#F3D19C]" aria-hidden="true" />;
+        return <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#FDE68A]" aria-hidden="true" />;
       default:
-        return <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#D49538]" aria-hidden="true" />;
+        return <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#93C5FD]" aria-hidden="true" />;
     }
   }
 
@@ -98,7 +98,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   initial={{ scaleX: 1 }}
                   animate={{ scaleX: 0 }}
                   transition={{ duration: TOAST_DURATION_MS / 1000, ease: 'linear' }}
-                  className="absolute bottom-0 inset-x-0 h-[2px] origin-left bg-[#D49538]/85"
+                  className="absolute bottom-0 inset-x-0 h-[2px] origin-left bg-[#3B82F6]/90"
                 />
               ) : null}
             </motion.div>

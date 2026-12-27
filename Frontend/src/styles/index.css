@@ -8,8 +8,8 @@
   }
 
   html {
-    background-color: #F6F5F1;
-    color: #111622;
+    background-color: #F8FAFC;
+    color: #0F172A;
     font-family: 'Inter', system-ui, sans-serif;
   }
 
@@ -34,12 +34,12 @@
   }
 
   ::selection {
-    background-color: #12263F;
+    background-color: #1D4ED8;
     color: #FFFFFF;
   }
 
   *:focus-visible {
-    outline: 2px solid #12263F;
+    outline: 2px solid #2563EB;
     outline-offset: 2px;
   }
 }
@@ -66,14 +66,14 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F3F4F6;
+  background: #F1F5F9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C7CCD6;
+  background: #CBD5E1;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9CA3AF;
+  background: #94A3B8;
 }
 
 /* Custom thin scrollbars untuk kontainer scroll internal */
@@ -115,7 +115,7 @@
   background: rgba(255, 255, 255, 0.34);
 }
 
-/* Solid high-contrast shimmer skeleton */
+/* Solid high-contrast shimmer skeleton (Cool Slate #DCE3EC) */
 @keyframes grSkeletonShimmer {
   0% {
     background-position: 200% 0;
@@ -126,9 +126,9 @@
 }
 
 .gr-skeleton {
-  background-color: #E5E1D8;
-  border: 1px solid #D8D3C8;
-  background-image: linear-gradient(110deg, #E5E1D8 25%, #F2EFE9 45%, #E5E1D8 65%);
+  background-color: #DCE3EC;
+  border: 1px solid #CBD5E1;
+  background-image: linear-gradient(110deg, #DCE3EC 25%, #EEF2F7 45%, #DCE3EC 65%);
   background-size: 220% 100%;
   animation: grSkeletonShimmer 1.45s ease-in-out infinite;
 }
@@ -137,7 +137,7 @@
 .lg-spotlight-light {
   background: radial-gradient(
     320px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(184, 121, 36, 0.085),
+    rgba(37, 99, 235, 0.09),
     transparent 65%
   );
 }
@@ -145,7 +145,7 @@
 .lg-spotlight-dark {
   background: radial-gradient(
     340px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(212, 149, 56, 0.14),
+    rgba(59, 130, 246, 0.16),
     transparent 65%
   );
 }
@@ -181,22 +181,22 @@
   28% {
     opacity: 0.92;
     transform: translateX(-50%) scale(1.02);
-    box-shadow: 0 0 1.8px rgba(184, 121, 36, 0.55), 0 0 3.5px rgba(212, 149, 56, 0.24);
+    box-shadow: 0 0 1.8px rgba(37, 99, 235, 0.6), 0 0 3.5px rgba(56, 189, 248, 0.28);
   }
   44% {
     opacity: 0.72;
     transform: translateX(-50%) scale(0.98);
-    box-shadow: 0 0 1px rgba(184, 121, 36, 0.32), 0 0 2px rgba(212, 149, 56, 0.14);
+    box-shadow: 0 0 1px rgba(37, 99, 235, 0.35), 0 0 2px rgba(56, 189, 248, 0.18);
   }
   60% {
     opacity: 1;
     transform: translateX(-50%) scale(1.04);
-    box-shadow: 0 0 2.2px rgba(184, 121, 36, 0.72), 0 0 4.5px rgba(212, 149, 56, 0.32);
+    box-shadow: 0 0 2.2px rgba(37, 99, 235, 0.75), 0 0 4.5px rgba(56, 189, 248, 0.36);
   }
   80% {
     opacity: 0.58;
     transform: translateX(-50%) scale(0.96);
-    box-shadow: 0 0 0.8px rgba(184, 121, 36, 0.22), 0 0 1.8px rgba(212, 149, 56, 0.1);
+    box-shadow: 0 0 0.8px rgba(37, 99, 235, 0.24), 0 0 1.8px rgba(56, 189, 248, 0.12);
   }
 }
 
@@ -235,7 +235,7 @@
 
 .lg-lumen-lamp-static {
   opacity: 1;
-  box-shadow: 0 0 2px rgba(184, 121, 36, 0.7), 0 0 4.5px rgba(212, 149, 56, 0.32);
+  box-shadow: 0 0 2px rgba(37, 99, 235, 0.72), 0 0 4.5px rgba(56, 189, 248, 0.35);
 }
 
 .lg-loader-shimmer {
@@ -272,7 +272,7 @@
   .lg-lumen-lamp {
     opacity: 1 !important;
     transform: translateX(-50%) scale(1) !important;
-    box-shadow: 0 0 2px rgba(184, 121, 36, 0.7), 0 0 4.5px rgba(212, 149, 56, 0.32) !important;
+    box-shadow: 0 0 2px rgba(37, 99, 235, 0.72), 0 0 4.5px rgba(56, 189, 248, 0.35) !important;
   }
   html {
     scroll-behavior: auto !important;

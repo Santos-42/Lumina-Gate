@@ -545,7 +545,7 @@ export default function InboxPage() {
           {/* Diagram Alir 5-Tahap ALUR GERBANG PRA-AKSI Interaktif */}
           <section
             aria-label="Diagram alir 5 tahap Alur Gerbang Pra-Aksi"
-            className="mb-6 p-4 sm:p-5 rounded-2xl bg-[#0E1117] text-white border border-white/[0.08] shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)] flex flex-col gap-3.5"
+            className="mb-6 p-4 sm:p-5 rounded-2xl bg-[#0B0E14] text-white border border-white/[0.10] shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)] flex flex-col gap-3.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -731,14 +731,14 @@ export default function InboxPage() {
                   onClick={() => void handleAgentRun()}
                   className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-colors ${
                     isFrozen
-                      ? 'bg-[#E5E1D8] text-[#525B6B] cursor-not-allowed'
-                      : 'bg-[#0E1117] text-white hover:bg-[#1B3659]'
+                      ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                      : 'bg-[#0B0E14] text-white hover:bg-[#1D4ED8]'
                   }`}
                 >
                   {busyId === 'agent-run' ? (
                     <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Brain className="w-4 h-4 text-[#D49538]" aria-hidden="true" />
+                    <Brain className="w-4 h-4 text-[#34D399]" aria-hidden="true" />
                   )}
                   <span>
                     {busyId === 'agent-run' ? 'Menjalankan agen AI...' : 'Jalankan Agen (LLM)'}
@@ -754,8 +754,8 @@ export default function InboxPage() {
                     onClick={() => void handleSimulate('daily-monitoring')}
                     className={`w-full sm:w-auto min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-colors ${
                       isFrozen
-                        ? 'bg-[#E5E1D8] text-[#525B6B] cursor-not-allowed'
-                        : 'bg-[#12263F] text-white hover:bg-[#1B3659]'
+                        ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                        : 'bg-[#1D4ED8] text-white hover:bg-[#1E40AF]'
                     }`}
                   >
                     {busyId === 'sim:daily-monitoring' ? (
@@ -1639,7 +1639,7 @@ export default function InboxPage() {
                                 onClick={() => void handleSaveProductStock(p)}
                                 className={`min-h-[34px] px-3 py-1 rounded-full font-label text-label-sm transition-colors ${
                                   isOwner
-                                    ? 'bg-[#12263F] text-white hover:bg-[#1B3659]'
+                                    ? 'bg-[#1D4ED8] text-white hover:bg-[#1E40AF]'
                                     : 'bg-slate-200/80 text-slate-400 opacity-60 cursor-not-allowed'
                                 }`}
                               >

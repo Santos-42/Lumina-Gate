@@ -77,7 +77,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
   const operationalStatus = summary?.operationalStatus ?? 'operasional';
 
   return (
-    <section id="alur-kerja" className="w-full bg-[#0E1117] text-on-obsidian py-16 sm:py-20">
+    <section id="alur-kerja" className="w-full bg-[#0B0E14] text-on-obsidian py-16 sm:py-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-10">
         {/* Header Seksi */}
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -231,7 +231,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
 
                       <pre
                         data-lenis-prevent
-                        className="p-4 rounded-xl bg-[#0B0D11] border border-obsidian-border font-mono text-mono-sm text-secondary-container overflow-x-auto leading-relaxed"
+                        className="p-4 rounded-xl bg-[#111622] border border-obsidian-border font-mono text-mono-sm text-secondary-container overflow-x-auto leading-relaxed"
                       >
 {`{
   "rule_version": "${activeVersion}",
@@ -366,7 +366,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                           </div>
                         </div>
                         <span className="font-mono text-mono-sm px-2.5 py-1 rounded-full bg-tier-3-container text-on-tier-3-container shrink-0 tabular-nums">
-                          {operationalStatus === 'operasional' ? '0/3 Blokir' : operationalStatus === 'beku' ? 'BEKU' : 'AUTO-PUSE'}
+                          {operationalStatus === 'operasional' ? '0/3 Blokir' : operationalStatus === 'beku' ? 'BEKU' : 'AUTO-PAUSE'}
                         </span>
                       </div>
                     </motion.div>

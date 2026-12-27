@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Full-coverage E2E functional + visual/design verification for Lumina Gate.
 // Covers Desktop (1440x900) and Mobile (390x844 & 360x800):
-// - Warm Alabaster (#F6F5F1) + Sovereign Navy (#12263F) + Deep Obsidian (#0E1117) + Luminous Amber (#B87924)
-// - Solid opaque skeletons (#E5E1D8, alpha === 1) & TopProgressBar
+// - Crisp White (#F8FAFC/#FFFFFF) + Bright Blue (#1D4ED8/#2563EB) + Deep Obsidian (#0B0E14) + Emerald (#10B981)
+// - Solid opaque skeletons (#DCE3EC, alpha === 1) & TopProgressBar
 // - Compact architectural SiteFooter (<= 420px on 1440x900)
 // - SpotlightCard (--mx/--my), MagneticButton, BackToTopButton
 // - Floating Glass Navbar 7/7 hit-tests + idle-compact -> hover expand cycle (CLS = 0, overlap = 0)
@@ -219,16 +219,16 @@ async function main() {
 
     assert(landingMetrics.h1Opacity === 1, `Hero LCP H1 opacity expected 1, got ${landingMetrics.h1Opacity}`);
     assert(
-      landingMetrics.htmlBg === 'rgb(246, 245, 241)',
-      `Expected Warm Alabaster html bg rgb(246, 245, 241), got ${landingMetrics.htmlBg}`
+      landingMetrics.htmlBg === 'rgb(248, 250, 252)' || landingMetrics.htmlBg === 'rgb(255, 255, 255)',
+      `Expected Crisp White/Slate-50 html bg rgb(248, 250, 252) or rgb(255, 255, 255), got ${landingMetrics.htmlBg}`
     );
     assert(
-      landingMetrics.primaryCtaBg === 'rgb(18, 38, 63)',
-      `Expected Sovereign Navy primary CTA bg rgb(18, 38, 63), got ${landingMetrics.primaryCtaBg}`
+      landingMetrics.primaryCtaBg === 'rgb(29, 78, 216)' || landingMetrics.primaryCtaBg === 'rgb(37, 99, 235)',
+      `Expected Bright Blue primary CTA bg rgb(29, 78, 216) or rgb(37, 99, 235), got ${landingMetrics.primaryCtaBg}`
     );
     assert(
-      landingMetrics.footerBg === 'rgb(14, 17, 23)',
-      `Expected Deep Obsidian footer bg rgb(14, 17, 23), got ${landingMetrics.footerBg}`
+      landingMetrics.footerBg === 'rgb(11, 14, 20)',
+      `Expected Deep Obsidian footer bg rgb(11, 14, 20), got ${landingMetrics.footerBg}`
     );
     assert(
       landingMetrics.footerHeight <= 420,
@@ -238,8 +238,8 @@ async function main() {
     assert(landingMetrics.magneticCount >= 1, 'Expected at least 1 MagneticButton on Landing Page');
     assert(landingMetrics.spotlightCount >= 3, 'Expected at least 3 SpotlightCards on Landing Page');
     assert(
-      landingMetrics.skelBg === 'rgb(229, 225, 216)',
-      `Expected solid opaque skeleton bg rgb(229, 225, 216), got ${landingMetrics.skelBg}`
+      landingMetrics.skelBg === 'rgb(220, 227, 236)',
+      `Expected solid opaque skeleton bg rgb(220, 227, 236), got ${landingMetrics.skelBg}`
     );
 
     const firstSpotlight = page.locator('[data-spotlight="true"]').first();
@@ -365,6 +365,14 @@ async function main() {
     await page.waitForURL((u) => u.pathname === '/ledger', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
     await page.locator('aside').first().waitFor({ state: 'visible', timeout: 10000 });
+    const ledgerAsideBg = await page.evaluate(() => {
+      const aside = document.querySelector('aside');
+      return aside ? getComputedStyle(aside).backgroundColor : '';
+    });
+    assert(
+      ledgerAsideBg === 'rgb(11, 14, 20)',
+      `Expected Deep Obsidian ledger detail aside bg rgb(11, 14, 20), got ${ledgerAsideBg}`
+    );
 
     // 6. Feature + Near-Action InlineFeedback across Ledger, Intent Studio, Inbox, Consent
     console.log('[e2e] 6/8 Testing Ledger (GlassSelect + Wheel + 3-Tab), Intent Studio, Inbox, Consent...');

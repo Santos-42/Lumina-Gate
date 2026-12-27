@@ -37,7 +37,7 @@ export function LuminaGateLoader({
         }`}
         aria-hidden="true"
       >
-        <div className="lg-loader-shimmer absolute inset-y-0 left-0 w-1/2 rounded-full bg-gradient-to-r from-[#12263F] via-[#B87924] to-[#D49538]" />
+        <div className="lg-loader-shimmer absolute inset-y-0 left-0 w-1/2 rounded-full bg-gradient-to-r from-[#1D4ED8] via-[#3B82F6] to-[#38BDF8]" />
       </div>
       {label ? (
         <p className={`font-body text-body-sm ${isDark ? 'text-slate-300' : 'text-on-surface-variant'}`}>

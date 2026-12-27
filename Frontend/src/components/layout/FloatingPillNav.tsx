@@ -134,7 +134,7 @@ export function FloatingPillNav() {
             ? '0 14px 36px -12px rgba(15, 17, 21, 0.18), 0 4px 12px -4px rgba(15, 17, 21, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92)'
             : '0 8px 24px -10px rgba(15, 17, 21, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95)',
         }}
-        className={`pointer-events-auto max-w-[calc(100vw-1.5rem)] flex items-center rounded-full border border-[#E4E0D7] bg-white/[0.90] backdrop-blur-xl transition-colors duration-state-change ${
+        className={`pointer-events-auto max-w-[calc(100vw-1.5rem)] flex items-center rounded-full border border-slate-200/90 bg-white/[0.90] backdrop-blur-xl transition-colors duration-state-change ${
           collapsed ? 'gap-2.5 sm:gap-3 pl-3.5 sm:pl-4 pr-1.5 py-1.5' : 'gap-2.5 sm:gap-4 pl-3.5 sm:pl-5 pr-1.5 sm:pr-2 py-1.5'
         }`}
       >
@@ -157,7 +157,7 @@ export function FloatingPillNav() {
               transition={{ duration: 0.16 }}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100/90 font-label text-label-sm text-on-surface whitespace-nowrap"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#B87924]" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" aria-hidden="true" />
               <span>{activeLabel}</span>
             </motion.span>
           ) : (

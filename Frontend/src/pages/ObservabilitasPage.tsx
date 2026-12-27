@@ -120,13 +120,13 @@ export default function ObservabilitasPage() {
           <SpotlightCard
             as="section"
             variant="dark"
-            className="w-full bg-gradient-to-br from-[#12263F] via-[#1B3659] to-[#0E1117] border border-white/[0.08] text-white rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_18px_40px_-24px_rgba(18,38,63,0.55)]"
+            className="w-full bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#1E3A8A] border border-white/[0.10] text-white rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_18px_40px_-24px_rgba(29,78,216,0.50)]"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#E8D4B0]">
+              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#BFDBFE]">
                 Total Keputusan Teraudit
               </span>
-              <Activity className="w-4 h-4 text-[#D49538]" strokeWidth={1.75} aria-hidden="true" />
+              <Activity className="w-4 h-4 text-white/90" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <div>
               <p className="font-headline text-4xl sm:text-display-lg tabular-nums">
@@ -172,19 +172,19 @@ export default function ObservabilitasPage() {
           <SpotlightCard
             as="section"
             variant="dark"
-            className="w-full bg-[#0E1117] border border-white/[0.08] text-on-obsidian rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)]"
+            className="w-full bg-[#0B0E14] border border-white/[0.10] text-on-obsidian rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)]"
           >
             <div
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(ellipse 60% 55% at 88% 12%, rgba(212, 149, 56, 0.14), transparent 68%)',
+                  'radial-gradient(ellipse 60% 55% at 88% 12%, rgba(59, 130, 246, 0.14), transparent 68%)',
               }}
               aria-hidden="true"
             />
 
             <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#D49538]">
+              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#34D399]">
                 Tier 1 Otomatis
               </span>
               <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-secondary-container tabular-nums">
@@ -208,12 +208,12 @@ export default function ObservabilitasPage() {
                   <span className="text-[11px] text-slate-400 tabular-nums">{data.tier1Count} aksi</span>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#D49538]">Tier 2 Staf</span>
+                  <span className="text-[10px] uppercase tracking-wider text-amber-300">Tier 2 Staf</span>
                   <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p2}%</p>
                   <span className="text-[11px] text-slate-400 tabular-nums">{data.tier2Count} aksi</span>
                 </div>
                 <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#E8D4B0]">Tier 3 Owner</span>
+                  <span className="text-[10px] uppercase tracking-wider text-[#60A5FA]">Tier 3 Owner</span>
                   <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p3}%</p>
                   <span className="text-[11px] text-slate-400 tabular-nums">{data.tier3Count} aksi</span>
                 </div>
@@ -324,7 +324,7 @@ export default function ObservabilitasPage() {
         <SpotlightCard
           as="section"
           variant="light"
-          className="bg-white border border-[#E4E0D7] rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
+          className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
@@ -345,13 +345,13 @@ export default function ObservabilitasPage() {
         <SpotlightCard
           as="section"
           variant="light"
-          className="bg-white border border-[#E4E0D7] rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
+          className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#525B6B]">
+            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-slate-600">
               Penghematan Waktu Operasional
             </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-[#EFEDE7] border border-[#E4E0D7] text-[#525B6B]">
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600">
               <Clock className="w-3 h-3" aria-hidden="true" />
               <span>Menunggu Baseline</span>
             </span>
@@ -364,10 +364,10 @@ export default function ObservabilitasPage() {
               Metrik ini dicatat jujur hanya setelah sesi evaluasi terstruktur bersama pemilik toko.
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E4E0D7]/70 font-mono text-[11px] text-[#525B6B]">
-            <span className="px-2.5 py-1.5 rounded-lg bg-[#F6F5F1] text-center">Tinjau PO</span>
-            <span className="px-2.5 py-1.5 rounded-lg bg-[#F6F5F1] text-center">Balas Tiket</span>
-            <span className="px-2.5 py-1.5 rounded-lg bg-[#F6F5F1] text-center">Rekap Audit</span>
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 font-mono text-[11px] text-slate-600">
+            <span className="px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] text-center">Tinjau PO</span>
+            <span className="px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] text-center">Balas Tiket</span>
+            <span className="px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] text-center">Rekap Audit</span>
           </div>
         </SpotlightCard>
       </div>

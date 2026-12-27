@@ -6,9 +6,9 @@ function ShimmerBlock({ className }: { className: string }) {
 
 function SkeletonStatusHeader({ label }: { label: string }) {
   return (
-    <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-[#E4E0D7] w-fit shadow-sm">
-      <Loader2 className="w-4 h-4 text-[#B87924] animate-spin shrink-0" strokeWidth={2} aria-hidden="true" />
-      <span className="font-label text-label-sm text-[#12263F]">{label}</span>
+    <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 w-fit shadow-sm">
+      <Loader2 className="w-4 h-4 text-[#2563EB] animate-spin shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span className="font-label text-label-sm text-[#0F172A]">{label}</span>
     </div>
   );
 }
