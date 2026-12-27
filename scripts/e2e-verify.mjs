@@ -1,7 +1,14 @@
 #!/usr/bin/env node
-// Automated E2E smoke test for Lumina Gate:
-// Verifies Owner & Staf login, 5 workspace pages, Cmd/Ctrl+K QuickGoPalette,
-// GlassSelect interaction, Staf RBAC UI locks, and 0 console/page errors.
+// Full-coverage E2E functional + visual/design verification for Lumina Gate.
+// Covers Desktop (1440x900) and Mobile (390x844 & 360x800):
+// - Warm Alabaster (#F6F5F1) + Sovereign Navy (#12263F) + Deep Obsidian (#0E1117) + Luminous Amber (#B87924)
+// - Solid opaque skeletons (#E5E1D8, alpha === 1) & TopProgressBar
+// - Compact architectural SiteFooter (<= 420px on 1440x900)
+// - SpotlightCard (--mx/--my), MagneticButton, BackToTopButton
+// - Floating Glass Navbar 7/7 hit-tests + idle-compact -> hover expand cycle (CLS = 0, overlap = 0)
+// - Near-action InlineFeedback on Auth, Intent Studio, Inbox, Ledger, Consent
+// - Owner & Staf login, RBAC locks, QuickGoPalette, GlassSelect, split Dari/Sampai, wheel scroll
+// - Mobile Card Views, Dark Bottom Sheet, and 0px horizontal overflow on all 8 routes
 
 import { execSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -70,6 +77,17 @@ function assert(condition, message) {
   }
 }
 
+async function assertNoHorizontalOverflow(page, label) {
+  const dims = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  assert(
+    dims.scrollWidth <= dims.clientWidth + 1,
+    `Horizontal overflow on ${label}: scrollWidth=${dims.scrollWidth} > clientWidth=${dims.clientWidth}`
+  );
+}
+
 async function loginAs(page, email, password, expectedPath) {
   await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
   const emailInput = page.locator('input[type="email"]').first();
@@ -81,6 +99,38 @@ async function loginAs(page, email, password, expectedPath) {
   await submitBtn.click();
   await page.waitForURL((u) => u.pathname === expectedPath, { timeout: 15000 });
   await page.waitForLoadState('networkidle');
+}
+
+async function verifyNavbarHitTests(page, phaseLabel) {
+  const result = await page.evaluate(() => {
+    const selectors = [
+      { name: 'Intent Studio', sel: '[data-nav-layer="expanded"] a[data-nav-item="/intent-studio"]' },
+      { name: 'Inbox', sel: '[data-nav-layer="expanded"] a[data-nav-item="/inbox"]' },
+      { name: 'Observabilitas', sel: '[data-nav-layer="expanded"] a[data-nav-item="/observabilitas"]' },
+      { name: 'Ledger', sel: '[data-nav-layer="expanded"] a[data-nav-item="/ledger"]' },
+      { name: 'Consent', sel: '[data-nav-layer="expanded"] a[data-nav-item="/consent"]' },
+      { name: 'CmdK', sel: '[data-nav-layer="expanded"] button[aria-label*="Command K"]' },
+      { name: 'Account', sel: '[data-nav-layer="expanded"] button[aria-haspopup="menu"]' },
+    ];
+    const failures = [];
+    for (const item of selectors) {
+      const el = document.querySelector(item.sel);
+      if (!el) {
+        failures.push(`${item.name}: missing`);
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!hit || !el.contains(hit)) {
+        failures.push(`${item.name}: blocked by ${hit ? hit.tagName + '.' + hit.className : 'null'}`);
+      }
+    }
+    return { total: selectors.length, failures };
+  });
+  assert(
+    result.failures.length === 0,
+    `Navbar hit-test failed (${phaseLabel}): ${result.failures.join('; ')}`
+  );
 }
 
 async function main() {
@@ -105,108 +155,331 @@ async function main() {
   const consoleErrors = [];
   const pageErrors = [];
 
-  try {
-    browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ viewport: { width: 1366, height: 840 } });
-    const page = await context.newPage();
-
+  const attachErrorListeners = (page, tag) => {
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
-        consoleErrors.push(msg.text());
+        const txt = msg.text();
+        if (txt.includes('401') && tag === 'desktop') return;
+        consoleErrors.push(`[${tag}] ${txt}`);
       }
     });
     page.on('pageerror', (err) => {
-      pageErrors.push(err instanceof Error ? err.message : String(err));
+      pageErrors.push(`[${tag}] ${err instanceof Error ? err.message : String(err)}`);
+    });
+  };
+
+  try {
+    browser = await chromium.launch({ headless: true });
+
+    // =========================================================================
+    // PART A: DESKTOP (1440x900)
+    // =========================================================================
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    attachErrorListeners(page, 'desktop');
+
+    // 1. Landing Page Design System, LCP, Spotlight, Magnetic, Footer, BackToTop
+    console.log('[e2e] 1/8 Testing Landing Page palette, LCP, Spotlight, Magnetic, Footer & BackToTop...');
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await assertNoHorizontalOverflow(page, 'desktop /');
+
+    const landingMetrics = await page.evaluate(() => {
+      const h1 = document.querySelector('h1');
+      const h1Opacity = h1 ? parseFloat(getComputedStyle(h1).opacity) : 0;
+      const htmlBg = getComputedStyle(document.documentElement).backgroundColor;
+      const primaryCta = document.querySelector('main a[href="/login"]');
+      const primaryCtaBg = primaryCta ? getComputedStyle(primaryCta).backgroundColor : '';
+      const footer = document.querySelector('footer');
+      const footerRect = footer ? footer.getBoundingClientRect() : null;
+      const footerBg = footer ? getComputedStyle(footer).backgroundColor : '';
+      const hasProgressBar = Boolean(document.querySelector('[data-top-progress-bar="true"]'));
+      const magneticCount = document.querySelectorAll('[data-magnetic="true"]').length;
+      const spotlightCount = document.querySelectorAll('[data-spotlight="true"]').length;
+
+      const probe = document.createElement('div');
+      probe.className = 'gr-skeleton';
+      probe.style.position = 'fixed';
+      probe.style.left = '-9999px';
+      document.body.appendChild(probe);
+      const skelBg = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+
+      return {
+        h1Opacity,
+        htmlBg,
+        primaryCtaBg,
+        footerHeight: footerRect ? Math.round(footerRect.height) : 9999,
+        footerBg,
+        hasProgressBar,
+        magneticCount,
+        spotlightCount,
+        skelBg,
+      };
     });
 
-    // 1. Owner flow: login & navigate all 5 workspace pages
-    console.log('[e2e] 1/5 Testing Owner login & 5 workspace pages...');
+    assert(landingMetrics.h1Opacity === 1, `Hero LCP H1 opacity expected 1, got ${landingMetrics.h1Opacity}`);
+    assert(
+      landingMetrics.htmlBg === 'rgb(246, 245, 241)',
+      `Expected Warm Alabaster html bg rgb(246, 245, 241), got ${landingMetrics.htmlBg}`
+    );
+    assert(
+      landingMetrics.primaryCtaBg === 'rgb(18, 38, 63)',
+      `Expected Sovereign Navy primary CTA bg rgb(18, 38, 63), got ${landingMetrics.primaryCtaBg}`
+    );
+    assert(
+      landingMetrics.footerBg === 'rgb(14, 17, 23)',
+      `Expected Deep Obsidian footer bg rgb(14, 17, 23), got ${landingMetrics.footerBg}`
+    );
+    assert(
+      landingMetrics.footerHeight <= 420,
+      `Expected compact SiteFooter height <= 420px on 1440px, got ${landingMetrics.footerHeight}px`
+    );
+    assert(landingMetrics.hasProgressBar, 'Expected TopProgressBar mounted');
+    assert(landingMetrics.magneticCount >= 1, 'Expected at least 1 MagneticButton on Landing Page');
+    assert(landingMetrics.spotlightCount >= 3, 'Expected at least 3 SpotlightCards on Landing Page');
+    assert(
+      landingMetrics.skelBg === 'rgb(229, 225, 216)',
+      `Expected solid opaque skeleton bg rgb(229, 225, 216), got ${landingMetrics.skelBg}`
+    );
+
+    const firstSpotlight = page.locator('[data-spotlight="true"]').first();
+    await firstSpotlight.scrollIntoViewIfNeeded();
+    const sBox = await firstSpotlight.boundingBox();
+    assert(Boolean(sBox), 'SpotlightCard boundingBox missing');
+    await page.mouse.move(sBox.x + 48, sBox.y + 36);
+    const spotlightVars = await firstSpotlight.evaluate((el) => ({
+      mx: el.style.getPropertyValue('--mx'),
+      my: el.style.getPropertyValue('--my'),
+    }));
+    assert(
+      spotlightVars.mx.endsWith('px') && spotlightVars.my.endsWith('px'),
+      `SpotlightCard failed to update --mx/--my: ${JSON.stringify(spotlightVars)}`
+    );
+
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await page.waitForTimeout(350);
+    const backToTop = page.locator('[data-back-to-top="true"]');
+    await backToTop.waitFor({ state: 'visible', timeout: 5000 });
+    await backToTop.click();
+    await page.waitForTimeout(950);
+    const scrollAfterTop = await page.evaluate(() => window.scrollY);
+    assert(scrollAfterTop <= 30, `BackToTop expected scrollY <= 30, got ${scrollAfterTop}`);
+
+    // 2. Auth InlineFeedback + Owner Login
+    console.log('[e2e] 2/8 Testing Auth InlineFeedback & Owner login...');
+    await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
+    await page.locator('input[type="email"]').first().fill('owner@sumberpangan.id');
+    await page.locator('input[type="password"]').first().fill('WrongPassword#123');
+    await page.locator('form button[type="submit"]').first().click();
+    await page.locator('[data-inline-feedback="true"]').first().waitFor({ state: 'visible', timeout: 8000 });
+
     await loginAs(page, 'owner@sumberpangan.id', 'OwnerDemo#Pass', '/intent-studio');
 
-    const workspaceRoutes = [
-      '/intent-studio',
-      '/inbox',
-      '/observabilitas',
-      '/ledger',
-      '/consent',
+    // 3. Floating Glass Navbar 7/7 hit-tests + idle-compact -> hover expand cycle (CLS = 0, overlap = 0)
+    console.log('[e2e] 3/8 Testing Floating Glass Navbar 7/7 hit-tests & idle-compact -> hover expand...');
+    await page.locator('header nav').first().waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('main h1').first().waitFor({ state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(350);
+
+    const overlapCount = await page.evaluate(() => {
+      const lastTab = document.querySelector('[data-nav-layer="expanded"] a[data-nav-item="/consent"]');
+      const telemetry = document.querySelector('[data-nav-layer="expanded"] [data-nav-telemetry="true"]');
+      if (!lastTab || !telemetry) return 1;
+      return lastTab.getBoundingClientRect().right >= telemetry.getBoundingClientRect().left ? 1 : 0;
+    });
+    assert(overlapCount === 0, `Navbar expanded items overlap telemetry pill (overlapCount=${overlapCount})`);
+
+    await verifyNavbarHitTests(page, 'before-compact');
+
+    const mainTopBefore = await page.evaluate(() => document.querySelector('main')?.getBoundingClientRect().top ?? 0);
+    await page.mouse.move(720, 460);
+    await page.locator('header nav[data-nav-mode="compact"]').waitFor({ state: 'visible', timeout: 9000 });
+    await page.waitForTimeout(420);
+
+    const compactCheck = await page.evaluate(() => {
+      const nav = document.querySelector('header nav');
+      const rect = nav ? nav.getBoundingClientRect() : null;
+      const op = nav ? parseFloat(getComputedStyle(nav).opacity) : 0;
+      const mainTop = document.querySelector('main')?.getBoundingClientRect().top ?? 0;
+      return {
+        width: rect ? Math.round(rect.width) : 0,
+        opacity: op,
+        mainTop,
+      };
+    });
+    assert(compactCheck.width >= 340, `Navbar compact width too small: ${compactCheck.width}`);
+    assert(compactCheck.opacity >= 0.99, `Navbar opacity dropped during compact: ${compactCheck.opacity}`);
+    assert(
+      Math.abs(compactCheck.mainTop - mainTopBefore) <= 1,
+      `CLS detected on main during compact (before=${mainTopBefore}, after=${compactCheck.mainTop})`
+    );
+
+    const navBox = await page.locator('header nav').first().boundingBox();
+    assert(Boolean(navBox), 'Navbar boundingBox missing');
+    await page.mouse.move(navBox.x + navBox.width / 2, navBox.y + navBox.height / 2);
+    await page.locator('header nav[data-nav-mode="expanded"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(420);
+
+    await verifyNavbarHitTests(page, 'after-expand');
+
+    await page.locator('[data-nav-layer="expanded"] button[aria-label*="Command K"]').first().click();
+    await page.locator('[data-quick-go="true"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-quick-go="true"]').waitFor({ state: 'hidden', timeout: 5000 });
+
+    await page.locator('[data-nav-layer="expanded"] button[aria-haspopup="menu"]').first().click();
+    await page.locator('[data-control-popover="true"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-control-popover="true"]').waitFor({ state: 'hidden', timeout: 5000 });
+
+    // 4. Real clicks across all 5 workspace routes
+    console.log('[e2e] 4/8 Testing real clicks across 5 workspace routes...');
+    const navSteps = [
+      { label: 'Inbox', path: '/inbox' },
+      { label: 'Observabilitas', path: '/observabilitas' },
+      { label: 'Ledger', path: '/ledger' },
+      { label: 'Consent', path: '/consent' },
+      { label: 'Intent Studio', path: '/intent-studio' },
     ];
-    for (const route of workspaceRoutes) {
-      await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' });
-      const currentPath = new URL(page.url()).pathname;
-      assert(currentPath === route, `Expected route ${route}, got ${currentPath}`);
-      const mainText = (await page.locator('main').innerText()).trim();
-      assert(mainText.length > 40, `Main content on ${route} appears empty.`);
+    for (const step of navSteps) {
+      const link = page.locator('[data-nav-layer="expanded"] a', { hasText: step.label }).first();
+      await link.waitFor({ state: 'visible', timeout: 8000 });
+      await link.click();
+      await page.waitForURL((u) => u.pathname === step.path, { timeout: 10000 });
+      await page.waitForLoadState('networkidle');
+      await page.locator('main h1').first().waitFor({ state: 'visible', timeout: 10000 });
+      await assertNoHorizontalOverflow(page, `desktop ${step.path}`);
     }
 
-    // 2. QuickGoPalette (Ctrl+K / Cmd+K)
-    console.log('[e2e] 2/5 Testing QuickGoPalette (Ctrl+K)...');
-    await page.goto(`${baseUrl}/intent-studio`, { waitUntil: 'networkidle' });
+    // 5. QuickGoPalette (Ctrl+K)
+    console.log('[e2e] 5/8 Testing QuickGoPalette (Ctrl+K)...');
+    await page.waitForTimeout(250);
     await page.keyboard.press('Control+k');
     const palette = page.locator('[data-quick-go="true"]');
     await palette.waitFor({ state: 'visible', timeout: 8000 });
-    const searchInput = palette.locator('input').first();
-    await searchInput.fill('Scope Ledger');
+    await page.waitForTimeout(220);
+    await palette.locator('input').first().fill('Scope Ledger');
+    await palette.locator('button', { hasText: 'Scope Ledger' }).first().waitFor({ state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(100);
     await page.keyboard.press('Enter');
     await page.waitForURL((u) => u.pathname === '/ledger', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
+    await page.locator('aside').first().waitFor({ state: 'visible', timeout: 10000 });
 
-    // 3. GlassSelect interaction on /ledger
-    console.log('[e2e] 3/5 Testing GlassSelect on /ledger...');
+    // 6. Feature + Near-Action InlineFeedback across Ledger, Intent Studio, Inbox, Consent
+    console.log('[e2e] 6/8 Testing Ledger (GlassSelect + Wheel + 3-Tab), Intent Studio, Inbox, Consent...');
     const selectTrigger = page.locator('button[aria-haspopup="listbox"]').first();
-    await selectTrigger.waitFor({ state: 'visible', timeout: 10000 });
     await selectTrigger.click();
     const listbox = page.locator('ul[role="listbox"]').first();
     await listbox.waitFor({ state: 'visible', timeout: 8000 });
-    const ownerOption = listbox.locator('button', { hasText: /^Owner$/ }).first();
-    await ownerOption.click();
+    await listbox.locator('button', { hasText: /^Owner$/ }).first().click();
     await listbox.waitFor({ state: 'hidden', timeout: 8000 });
-    const triggerLabel = (await selectTrigger.innerText()).trim();
-    assert(triggerLabel.includes('Owner'), `Expected GlassSelect to show Owner, got "${triggerLabel}"`);
+    assert((await selectTrigger.innerText()).includes('Owner'), 'GlassSelect did not select Owner');
 
-    // 4. Logout Owner (same-origin POST) & verify redirect on protected route
-    console.log('[e2e] 4/5 Logging out Owner & testing Staf login...');
+    await selectTrigger.click();
+    await listbox.waitFor({ state: 'visible', timeout: 8000 });
+    await listbox.locator('button', { hasText: /^Semua Atribusi$/ }).first().click();
+    await listbox.waitFor({ state: 'hidden', timeout: 8000 });
+
+    assert(
+      (await page.locator('input[aria-label="Dari tanggal"]').count()) === 1 &&
+        (await page.locator('input[aria-label="Sampai tanggal"]').count()) === 1,
+      'Split Dari:/Sampai: date inputs missing on /ledger'
+    );
+
+    await page.locator('button', { hasText: 'Verifikasi Rantai' }).first().click();
+    await page.locator('[data-inline-feedback="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
+
+    await page.locator('aside button[role="tab"]', { hasText: 'Payload' }).first().click();
+    await page.locator('aside button[role="tab"]', { hasText: 'Kriptografi' }).first().click();
+    await page.locator('aside button[role="tab"]', { hasText: 'Ringkasan' }).first().click();
+
+    const tblBox = await page.locator('table').first().boundingBox();
+    if (tblBox) {
+      await page.mouse.move(tblBox.x + tblBox.width / 2, tblBox.y + 120);
+      await page.mouse.wheel(0, 350);
+      await page.waitForTimeout(250);
+    }
+
+    await page.goto(`${baseUrl}/intent-studio`, { waitUntil: 'networkidle' });
+    await page.locator('button', { hasText: 'Uji & Pratinjau Aturan' }).first().click();
+    await page.locator('[data-inline-feedback="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
+
+    await page.goto(`${baseUrl}/inbox`, { waitUntil: 'networkidle' });
+    await page.locator('button', { hasText: 'Jalankan Pemantauan Harian' }).first().click();
+    await page.locator('[data-inline-feedback="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
+
+    await page.goto(`${baseUrl}/consent`, { waitUntil: 'networkidle' });
+    await page.locator('button[type="submit"]', { hasText: 'Simpan Opt-Out ke Ledger' }).first().click();
+    await page.locator('[data-inline-feedback="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
+
+    // 7. Logout Owner & Staf RBAC Locks
+    console.log('[e2e] 7/8 Testing Owner logout & Staf RBAC locks...');
     const logoutStatus = await page.evaluate(async () => {
-      const res = await fetch('/api/v1/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-      });
+      const res = await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' });
       return res.status;
     });
     assert(logoutStatus === 200, `Expected logout HTTP 200, got ${logoutStatus}`);
 
-    // 5. Staf login & RBAC UI lock checks
-    console.log('[e2e] 5/5 Testing Staf RBAC UI locks across workspace pages...');
     await loginAs(page, 'staf@sumberpangan.id', 'StafDemo#Pass', '/inbox');
+    await page.locator('button[disabled]', { hasText: 'Khusus Owner' }).first().waitFor({ state: 'visible', timeout: 10000 });
 
-    // Inbox: Tier 3 Owner button disabled
-    const lockedTier3Btn = page.locator('button[disabled]', { hasText: 'Khusus Owner' }).first();
-    await lockedTier3Btn.waitFor({ state: 'visible', timeout: 10000 });
-
-    // Intent Studio: Mode Baca (Staf) + disabled textarea
     await page.goto(`${baseUrl}/intent-studio`, { waitUntil: 'networkidle' });
-    const intentBody = await page.locator('main').innerText();
-    assert(
-      intentBody.includes('Mode Baca (Staf)'),
-      'Expected "Mode Baca (Staf)" notice on /intent-studio for Staf.'
-    );
-    const ruleTextarea = page.locator('textarea').first();
-    assert(await ruleTextarea.isDisabled(), 'Expected rule textarea to be disabled for Staf.');
+    assert((await page.locator('main').innerText()).includes('Mode Baca (Staf)'), 'Missing Mode Baca (Staf) on /intent-studio');
+    assert(await page.locator('textarea').first().isDisabled(), 'Textarea should be disabled for Staf');
 
-    // Ledger: Ekspor JSON & CSV disabled
     await page.goto(`${baseUrl}/ledger`, { waitUntil: 'networkidle' });
-    const exportJsonBtn = page.locator('button', { hasText: 'Ekspor JSON' }).first();
-    const exportCsvBtn = page.locator('button', { hasText: /^CSV$/ }).first();
-    assert(await exportJsonBtn.isDisabled(), 'Expected Ekspor JSON button to be disabled for Staf.');
-    assert(await exportCsvBtn.isDisabled(), 'Expected CSV button to be disabled for Staf.');
+    assert(await page.locator('button', { hasText: 'Ekspor JSON' }).first().isDisabled(), 'Ekspor JSON should be disabled for Staf');
+    assert(await page.locator('button', { hasText: /^CSV$/ }).first().isDisabled(), 'CSV should be disabled for Staf');
 
-    // Consent: Reset Demo / Khusus Owner disabled and Redaksi UU PDP absent
     await page.goto(`${baseUrl}/consent`, { waitUntil: 'networkidle' });
-    const lockedConsentBtn = page.locator('button[disabled]', { hasText: 'Khusus Owner' }).first();
-    await lockedConsentBtn.waitFor({ state: 'visible', timeout: 10000 });
-    const redactCount = await page.locator('button', { hasText: 'Redaksi UU PDP' }).count();
-    assert(redactCount === 0, `Expected 0 "Redaksi UU PDP" buttons for Staf, got ${redactCount}.`);
+    await page.locator('button[disabled]', { hasText: 'Khusus Owner' }).first().waitFor({ state: 'visible', timeout: 10000 });
+    assert((await page.locator('button', { hasText: 'Redaksi UU PDP' }).count()) === 0, 'Redaksi UU PDP must be hidden for Staf');
 
-    // Assert zero console errors & zero uncaught page errors
+    await context.close();
+
+    // =========================================================================
+    // PART B: MOBILE CHROME (390x844 & 360x800)
+    // =========================================================================
+    console.log('[e2e] 8/8 Testing Mobile Chrome (390x844 & 360x800) across all 8 routes...');
+    for (const vp of [
+      { width: 390, height: 844 },
+      { width: 360, height: 800 },
+    ]) {
+      const mCtx = await browser.newContext({
+        viewport: vp,
+        deviceScaleFactor: 2,
+        hasTouch: true,
+        isMobile: true,
+      });
+      const mPage = await mCtx.newPage();
+      attachErrorListeners(mPage, `mobile-${vp.width}`);
+
+      for (const pubRoute of ['/', '/login', '/register']) {
+        await mPage.goto(`${baseUrl}${pubRoute}`, { waitUntil: 'networkidle' });
+        await assertNoHorizontalOverflow(mPage, `mobile ${vp.width} ${pubRoute}`);
+      }
+
+      await loginAs(mPage, 'owner@sumberpangan.id', 'OwnerDemo#Pass', '/intent-studio');
+      for (const wsRoute of ['/intent-studio', '/inbox', '/observabilitas', '/ledger', '/consent']) {
+        await mPage.goto(`${baseUrl}${wsRoute}`, { waitUntil: 'networkidle' });
+        await assertNoHorizontalOverflow(mPage, `mobile ${vp.width} ${wsRoute}`);
+      }
+
+      if (vp.width === 390) {
+        await mPage.goto(`${baseUrl}/ledger`, { waitUntil: 'networkidle' });
+        const card = mPage.locator('[data-ledger-mobile-card="true"]').first();
+        await card.waitFor({ state: 'visible', timeout: 8000 });
+        await card.click();
+        const sheet = mPage.locator('[data-ledger-detail-sheet="true"]');
+        await sheet.waitFor({ state: 'visible', timeout: 8000 });
+        await mPage.keyboard.press('Escape');
+        await sheet.waitFor({ state: 'hidden', timeout: 8000 });
+      }
+
+      await mCtx.close();
+    }
+
     assert(
       consoleErrors.length === 0,
       `Detected ${consoleErrors.length} console error(s): ${consoleErrors.join(' | ')}`
@@ -216,7 +489,9 @@ async function main() {
       `Detected ${pageErrors.length} uncaught page error(s): ${pageErrors.join(' | ')}`
     );
 
-    console.log('[e2e] PASS: Owner & Staf login, 5 pages, Ctrl+K QuickGoPalette, GlassSelect, Staf RBAC locks, 0 console errors, 0 page errors.');
+    console.log(
+      `[e2e] PASS: Desktop (1440x900) + Mobile (390x844 & 360x800) | Palette=${landingMetrics.htmlBg}/${landingMetrics.primaryCtaBg}/${landingMetrics.footerBg} | Footer=${landingMetrics.footerHeight}px | Skeleton=${landingMetrics.skelBg} | 7/7 hit-tests + compact/expand (CLS=0, overlap=0) + Spotlight+Magnetic+BackToTop+InlineFeedback+RBAC+0px overflow | 0 console/page errors.`
+    );
   } finally {
     if (browser) {
       await browser.close().catch(() => {});

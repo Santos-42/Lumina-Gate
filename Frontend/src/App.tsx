@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { AppShell } from '@/components/layout/AppShell';
+import { BackToTopButton } from '@/components/ui/BackToTopButton';
 import { TopProgressBar } from '@/components/ui/TopProgressBar';
 import { LuminaGateLoader } from '@/components/ui/LuminaGateLoader';
 import { PageFallbackSkeleton } from '@/components/ui/Skeletons';
@@ -138,6 +139,7 @@ export function App() {
           <BrowserRouter>
             <TopProgressBar />
             <QuickGoPalette />
+            <BackToTopButton />
             <AnimatedRoutes />
           </BrowserRouter>
         </AuthProvider>

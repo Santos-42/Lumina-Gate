@@ -26,6 +26,8 @@ import { formatIDR } from '@shared/policy-engine/router';
 import { computeItemGaieBreakdown } from '@shared/policy-engine/scoring';
 import { useWorkspaceRevision } from '@/components/layout/AppShell';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { InlineFeedback, type InlineFeedbackState } from '@/components/ui/InlineFeedback';
+import { MagneticButton } from '@/components/ui/MagneticButton';
 import { InboxSkeleton } from '@/components/ui/Skeletons';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -146,6 +148,8 @@ export default function InboxPage() {
   const [catalogProducts, setCatalogProducts] = useState<CatalogProduct[]>([]);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [savingStockId, setSavingStockId] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<InlineFeedbackState | null>(null);
+  const [stockFeedback, setStockFeedback] = useState<InlineFeedbackState | null>(null);
 
   const GATE_STEPS = [
     {
@@ -235,32 +239,51 @@ export default function InboxPage() {
   }, []);
 
   function handleOpenStockDrawer() {
+    setStockFeedback(null);
     setStockDrawerOpen(true);
     void loadCatalogProducts();
   }
 
   async function handleSaveProductStock(product: CatalogProduct, overrideQty?: number) {
     if (!isOwner) {
-      showToast('Akses ditolak: hanya Owner yang dapat mengubah stok simulasi.', 'error');
+      setStockFeedback({
+        tone: 'warn',
+        title: 'Mode Baca (Staf)',
+        message: 'Hanya Owner yang dapat mengubah stok simulasi di server.',
+      });
       return;
     }
     const raw = overrideQty !== undefined ? String(overrideQty) : (stockDrafts[product.id] ?? String(product.stockQty));
     const parsed = Number(raw);
     if (!Number.isInteger(parsed) || parsed < 0 || parsed > 10000) {
-      showToast('Stok harus berupa bilangan bulat 0 sampai 10.000.', 'warn');
+      setStockFeedback({
+        tone: 'warn',
+        title: 'Nilai stok tidak valid',
+        message: 'Stok harus berupa bilangan bulat antara 0 sampai 10.000 unit.',
+      });
       return;
     }
     setSavingStockId(product.id);
+    setStockFeedback(null);
     try {
       const res = await api.updateProductStock(product.id, parsed);
       setCatalogProducts((prev) =>
         prev.map((p) => (p.id === product.id ? { ...p, stockQty: res.product.stockQty } : p))
       );
       setStockDrafts((prev) => ({ ...prev, [product.id]: String(res.product.stockQty) }));
-      showToast(res.message, 'ok');
+      setStockFeedback({
+        tone: 'ok',
+        title: `Stok ${product.sku} diperbarui`,
+        message: res.message,
+        hint: 'Tutup panel ini lalu klik Jalankan Pemantauan Harian atau Jalankan Agen (LLM).',
+      });
       await refreshSummary();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal memperbarui stok simulasi.', 'error');
+      setStockFeedback({
+        tone: 'error',
+        title: 'Gagal menyimpan stok',
+        message: err instanceof Error ? err.message : 'Gagal memperbarui stok simulasi.',
+      });
     } finally {
       setSavingStockId(null);
     }
@@ -316,15 +339,24 @@ export default function InboxPage() {
   async function handleApprove(item: InboxItem) {
     setBusyId(`approve:${item.id}`);
     flashGateFlow(4, 'ok');
+    setActionFeedback(null);
     try {
       const editedText = item.kind === 'message' ? msgDrafts[item.id] : undefined;
       const res = await api.approveInbox(item.id, editedText);
       flashGateFlow(4, 'ok');
-      showToast(res.message, 'ok');
+      setActionFeedback({
+        tone: 'ok',
+        title: 'Keputusan disetujui & tercatat',
+        message: res.message,
+      });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
       flashGateFlow(3, 'blocked');
-      showToast(err instanceof Error ? err.message : 'Persetujuan ditolak server.', 'error');
+      setActionFeedback({
+        tone: 'error',
+        title: 'Persetujuan ditolak server',
+        message: err instanceof Error ? err.message : 'Persetujuan ditolak server.',
+      });
     } finally {
       setBusyId(null);
     }
@@ -333,15 +365,24 @@ export default function InboxPage() {
   async function handleConfirmReject(reason: string) {
     if (!rejectTarget) return;
     setRejectBusy(true);
+    setActionFeedback(null);
     try {
       const res = await api.rejectInbox(rejectTarget.id, reason);
       flashGateFlow(4, 'warn');
-      showToast(res.message, 'warn');
+      setActionFeedback({
+        tone: 'warn',
+        title: 'Draf ditolak & dicatat ke Ledger',
+        message: res.message,
+      });
       setRejectTarget(null);
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
       flashGateFlow(3, 'blocked');
-      showToast(err instanceof Error ? err.message : 'Penolakan gagal.', 'error');
+      setActionFeedback({
+        tone: 'error',
+        title: 'Penolakan gagal diproses',
+        message: err instanceof Error ? err.message : 'Penolakan gagal.',
+      });
     } finally {
       setRejectBusy(false);
     }
@@ -350,15 +391,30 @@ export default function InboxPage() {
   async function handleAgentRun() {
     setBusyId('agent-run');
     flashGateFlow(1, 'ok');
+    setActionFeedback(null);
     try {
       const trimmed = agentInstruction.trim();
       const res = await api.runAgent(trimmed || undefined);
       flashGateFlow(4, 'ok');
-      showToast(`${res.message} ${res.drafts[0]?.title ?? ''}`.trim(), 'ok');
+      setActionFeedback({
+        tone: 'ok',
+        title: 'Eksekusi Agen AI selesai',
+        message: `${res.message} ${res.drafts[0]?.title ?? ''}`.trim(),
+        hint: 'Setiap draf otomatis disaring melalui 5 tahap Pre-Action Gate sebelum masuk antrean.',
+      });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
       flashGateFlow(2, 'blocked');
-      showToast(err instanceof Error ? err.message : 'Gerbang B gagal dijalankan.', 'error');
+      const msg = err instanceof Error ? err.message : 'Gerbang B gagal dijalankan.';
+      const isMissingKey = /LLM_API_KEY|API key|provider/i.test(msg);
+      setActionFeedback({
+        tone: isMissingKey ? 'warn' : 'error',
+        title: isMissingKey ? 'Kunci LLM eksternal belum dikonfigurasi' : 'Eksekusi Agen (LLM) tertahan',
+        message: msg,
+        hint: isMissingKey
+          ? 'Gunakan tombol Jalankan Pemantauan Harian untuk menguji alur Pre-Action Gate secara deterministik tanpa LLM eksternal.'
+          : 'Periksa status Kill Switch atau aturan aktif di Intent Studio.',
+      });
     } finally {
       setBusyId(null);
     }
@@ -366,17 +422,24 @@ export default function InboxPage() {
 
   async function handleExpireCheck() {
     setBusyId('expire-check');
+    setActionFeedback(null);
     try {
       const res = await api.expireCheck();
-      showToast(
-        res.expiredCount > 0
-          ? `${res.expiredCount} tugas Tier 3 kedaluwarsa digugurkan aman (tidak dieksekusi).`
-          : 'Tidak ada tugas Tier 3 yang melewati TTL.',
-        res.expiredCount > 0 ? 'warn' : 'info'
-      );
+      setActionFeedback({
+        tone: res.expiredCount > 0 ? 'warn' : 'info',
+        title: res.expiredCount > 0 ? `${res.expiredCount} tugas Tier 3 gugur aman` : 'Semua antrean dalam batas TTL',
+        message:
+          res.expiredCount > 0
+            ? `${res.expiredCount} tugas Tier 3 kedaluwarsa digugurkan aman (tidak dieksekusi).`
+            : 'Tidak ada tugas Tier 3 yang melewati batas waktu TTL saat ini.',
+      });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Cek TTL gagal.', 'error');
+      setActionFeedback({
+        tone: 'error',
+        title: 'Pemeriksaan TTL gagal',
+        message: err instanceof Error ? err.message : 'Cek TTL gagal.',
+      });
     } finally {
       setBusyId(null);
     }
@@ -385,20 +448,31 @@ export default function InboxPage() {
   async function handleSimulate(action: 'daily-monitoring' | 'undo-tier1' | 'promo-block') {
     setBusyId(`sim:${action}`);
     flashGateFlow(action === 'promo-block' ? 2 : 4, action === 'promo-block' ? 'blocked' : 'ok');
+    setActionFeedback(null);
     try {
       const res = await api.simulateInbox(
         action === 'promo-block' ? { action, customerId: '#PLG-4410' } : { action }
       );
       if (res.blocked) flashGateFlow(2, 'blocked');
       else flashGateFlow(4, 'ok');
-      showToast(
-        res.message,
-        res.autoPaused ? 'error' : res.blocked ? 'warn' : action === 'undo-tier1' ? 'info' : 'ok'
-      );
+      setActionFeedback({
+        tone: res.autoPaused ? 'error' : res.blocked ? 'warn' : action === 'undo-tier1' ? 'info' : 'ok',
+        title:
+          action === 'promo-block'
+            ? 'Consent Gate menahan pesan promosi'
+            : action === 'undo-tier1'
+              ? 'Undo Tier 1 berhasil dicatat'
+              : 'Pemantauan harian selesai',
+        message: res.message,
+      });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
       flashGateFlow(2, 'blocked');
-      showToast(err instanceof Error ? err.message : 'Simulasi gagal.', 'error');
+      setActionFeedback({
+        tone: 'error',
+        title: 'Simulasi gerbang tertahan',
+        message: err instanceof Error ? err.message : 'Simulasi gagal.',
+      });
       // NEW-01: sinkronkan ulang counter blokir & status Auto-Pause saat menerima 409 atau 423
       if (err instanceof ApiError && (err.status === 409 || err.status === 423)) {
         await Promise.all([loadData(), refreshSummary()]);
@@ -471,7 +545,7 @@ export default function InboxPage() {
           {/* Diagram Alir 5-Tahap ALUR GERBANG PRA-AKSI Interaktif */}
           <section
             aria-label="Diagram alir 5 tahap Alur Gerbang Pra-Aksi"
-            className="mb-6 p-4 sm:p-5 rounded-2xl bg-[#0B0E14] text-white border border-white/[0.08] shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)] flex flex-col gap-3.5"
+            className="mb-6 p-4 sm:p-5 rounded-2xl bg-[#0E1117] text-white border border-white/[0.08] shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)] flex flex-col gap-3.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -653,41 +727,53 @@ export default function InboxPage() {
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                   type="button"
                   disabled={isFrozen || busyId !== null}
+                  aria-busy={busyId === 'agent-run'}
                   onClick={() => void handleAgentRun()}
                   className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-colors ${
                     isFrozen
-                      ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                      : 'bg-[#0B0E14] text-white hover:bg-primary'
+                      ? 'bg-[#E5E1D8] text-[#525B6B] cursor-not-allowed'
+                      : 'bg-[#0E1117] text-white hover:bg-[#1B3659]'
                   }`}
                 >
                   {busyId === 'agent-run' ? (
                     <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Brain className="w-4 h-4 text-secondary-container" aria-hidden="true" />
+                    <Brain className="w-4 h-4 text-[#D49538]" aria-hidden="true" />
                   )}
-                  <span>Jalankan Agen (LLM)</span>
+                  <span>
+                    {busyId === 'agent-run' ? 'Menjalankan agen AI...' : 'Jalankan Agen (LLM)'}
+                  </span>
                 </motion.button>
 
-                <motion.button
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                  type="button"
-                  disabled={isFrozen || busyId !== null}
-                  onClick={() => void handleSimulate('daily-monitoring')}
-                  className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-colors ${
-                    isFrozen
-                      ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                      : 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary'
-                  }`}
-                >
-                  {busyId === 'sim:daily-monitoring' ? (
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Play className="w-4 h-4" aria-hidden="true" />
-                  )}
-                  <span>Jalankan Pemantauan Harian</span>
-                </motion.button>
+                <MagneticButton disabled={isFrozen || busyId !== null} className="w-full sm:w-auto">
+                  <motion.button
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                    type="button"
+                    disabled={isFrozen || busyId !== null}
+                    aria-busy={busyId === 'sim:daily-monitoring'}
+                    onClick={() => void handleSimulate('daily-monitoring')}
+                    className={`w-full sm:w-auto min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-colors ${
+                      isFrozen
+                        ? 'bg-[#E5E1D8] text-[#525B6B] cursor-not-allowed'
+                        : 'bg-[#12263F] text-white hover:bg-[#1B3659]'
+                    }`}
+                  >
+                    {busyId === 'sim:daily-monitoring' ? (
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Play className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {busyId === 'sim:daily-monitoring'
+                        ? 'Memantau stok harian...'
+                        : 'Jalankan Pemantauan Harian'}
+                    </span>
+                  </motion.button>
+                </MagneticButton>
               </div>
             </div>
+
+            <InlineFeedback feedback={actionFeedback} onDismiss={() => setActionFeedback(null)} />
           </div>
 
           {/* Instruksi Agen & Preset Uji Intent Drift */}
@@ -1477,6 +1563,7 @@ export default function InboxPage() {
                   </div>
 
                   <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-3 lg-scroll-thin" data-lenis-scroll-box="true">
+                    <InlineFeedback feedback={stockFeedback} onDismiss={() => setStockFeedback(null)} />
                     {!isOwner ? (
                       <div className="p-3 rounded bg-tier-2-container text-on-tier-2-container font-body text-body-sm flex items-center gap-2">
                         <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -1547,15 +1634,16 @@ export default function InboxPage() {
                               <button
                                 type="button"
                                 disabled={!isOwner || saving}
+                                aria-busy={saving}
                                 title={!isOwner ? 'Mode Baca (Staf) - Khusus Owner' : undefined}
                                 onClick={() => void handleSaveProductStock(p)}
                                 className={`min-h-[34px] px-3 py-1 rounded-full font-label text-label-sm transition-colors ${
                                   isOwner
-                                    ? 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary'
+                                    ? 'bg-[#12263F] text-white hover:bg-[#1B3659]'
                                     : 'bg-slate-200/80 text-slate-400 opacity-60 cursor-not-allowed'
                                 }`}
                               >
-                                {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+                                {saving ? 'Menyimpan ke D1...' : 'Simpan Perubahan'}
                               </button>
                               <button
                                 type="button"

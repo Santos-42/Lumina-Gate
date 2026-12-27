@@ -44,9 +44,9 @@ export function LuminaGateWordmark({
   const isDark = variant === 'dark';
   const sizeSpec = SIZE_CLASSES[size];
 
-  const primaryColor = isDark ? 'text-[#F8FAFC]' : 'text-[#0F1115]';
-  const secondaryColor = isDark ? 'text-[#94A3B8]' : 'text-[#475569]';
-  const slitTrackColor = isDark ? 'bg-white/15' : 'bg-slate-300/75';
+  const primaryColor = isDark ? 'text-[#F4F3EF]' : 'text-[#111622]';
+  const secondaryColor = isDark ? 'text-[#9AA3B2]' : 'text-[#525B6B]';
+  const slitTrackColor = isDark ? 'bg-white/15' : 'bg-[#D8D3C8]';
 
   const slitBar = (
     <span
@@ -54,9 +54,11 @@ export function LuminaGateWordmark({
       aria-hidden="true"
     >
       <span
-        className={`absolute inset-x-0 top-0 h-[55%] rounded-full bg-gradient-to-b from-[#2563EB] via-[#38BDF8] to-[#86F2E4] ${
-          animated ? 'lg-slit-beam' : 'translate-y-[40%] opacity-90'
-        }`}
+        className={`absolute inset-x-0 top-0 h-[55%] rounded-full ${
+          isDark
+            ? 'bg-gradient-to-b from-[#D49538] via-[#E6B566] to-[#FAF3E6]'
+            : 'bg-gradient-to-b from-[#12263F] via-[#B87924] to-[#E6B566]'
+        } ${animated ? 'lg-slit-beam' : 'translate-y-[40%] opacity-90'}`}
       />
     </span>
   );
@@ -97,7 +99,7 @@ export function LuminaGateWordmark({
                 {'\u0131'}
                 {/* Inti lampu titik "i" terisolasi dengan jarak vertikal bersih */}
                 <span
-                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-br from-[#2563EB] via-[#38BDF8] to-[#86F2E4] ${sizeSpec.dot} ${
+                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-br from-[#B87924] via-[#D49538] to-[#F3D19C] ${sizeSpec.dot} ${
                     animated ? 'lg-lumen-lamp' : 'lg-lumen-lamp-static'
                   }`}
                 />
