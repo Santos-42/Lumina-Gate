@@ -61,7 +61,7 @@ export function BackToTopButton() {
               onClick={handleScrollTop}
               aria-label="Kembali ke atas halaman"
               title="Kembali ke atas"
-              className="relative w-12 h-12 rounded-full bg-[#0E1117]/92 text-[#F4F3EF] border border-white/15 shadow-[0_12px_28px_-10px_rgba(14,17,23,0.45)] hover:bg-[#12263F] transition-colors duration-200 inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#B87924] focus-visible:ring-offset-2"
+              className="relative w-12 h-12 rounded-full bg-[#112250]/[0.95] text-[#F5F0E9] border border-[#E0C58F]/35 shadow-[0_12px_28px_-10px_rgba(17,34,80,0.48)] hover:bg-[#1B3370] transition-colors duration-200 inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#E0C58F] focus-visible:ring-offset-2"
             >
               <svg
                 className="absolute inset-0 w-12 h-12 -rotate-90 pointer-events-none"
@@ -73,7 +73,7 @@ export function BackToTopButton() {
                   cy="24"
                   r={RING_RADIUS}
                   fill="none"
-                  stroke="rgba(255,255,255,0.12)"
+                  stroke="rgba(224,197,143,0.18)"
                   strokeWidth="2.5"
                 />
                 <circle
@@ -81,14 +81,14 @@ export function BackToTopButton() {
                   cy="24"
                   r={RING_RADIUS}
                   fill="none"
-                  stroke="#B87924"
+                  stroke="#E0C58F"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeDasharray={RING_CIRCUMFERENCE}
                   strokeDashoffset={dashOffset}
                 />
               </svg>
-              <ArrowUp className="relative z-10 w-4 h-4 text-[#F4F3EF]" strokeWidth={2} aria-hidden="true" />
+              <ArrowUp className="relative z-10 w-4 h-4 text-[#F5F0E9]" strokeWidth={2} aria-hidden="true" />
             </button>
           </MagneticButton>
         </motion.div>

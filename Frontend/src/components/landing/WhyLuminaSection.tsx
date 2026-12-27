@@ -46,39 +46,39 @@ export function WhyLuminaSection({ summary }: WhyLuminaSectionProps) {
         >
           <SpotlightCard
             variant="light"
-            className="w-full rounded-2xl border border-[#E4E0D7] bg-white p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#B87924]/55 hover:shadow-[0_18px_40px_-20px_rgba(18,38,63,0.18)]"
+            className="w-full rounded-2xl border border-[#D9CBC2] bg-[#FDFBF7] p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#8A6828]/55 hover:shadow-[0_18px_40px_-20px_rgba(17,34,80,0.18)]"
           >
             <div className="flex-1 flex flex-col justify-between gap-5">
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-[#8A5612]">01</span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EEF2F7] text-[#12263F] font-label text-[11px]">
+                  <span className="font-mono text-[11px] font-semibold text-[#8A6828]">01</span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECE5DC] border border-[#D9CBC2] text-[#3C5070] font-label text-[11px]">
                     <Eye className="w-3 h-3" aria-hidden="true" />
                     Transparansi
                   </span>
                 </div>
-                <h3 className="font-headline text-title-lg text-[#111622]">
-                  Lumina: Alasan Jelas
+                <h3 className="font-headline text-title-lg text-[#112250]">
+                  Lumina: Alasan Terukur
                 </h3>
-                <p className="font-body text-body-sm text-[#525B6B] leading-relaxed">
-                  Setiap usulan PO dan draf pesan disertai perhitungan stok serta harga kontrak snapshot agar keputusan selalu terbaca.
+                <p className="font-body text-body-sm text-[#3C5070] leading-relaxed">
+                  Setiap draf PO dan pesan disertai perhitungan stok serta harga kontrak snapshot agar alasan keputusan selalu terbaca.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#E4E0D7] bg-[#F6F5F1] p-3.5 flex flex-col gap-2 font-mono text-[11px]">
+              <div className="rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] p-3.5 flex flex-col gap-2 font-mono text-[11px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#525B6B]">stok_saat_ini</span>
-                  <span className="font-semibold text-[#111622] tabular-nums">4 karton (&lt;10)</span>
+                  <span className="text-[#3C5070]">stok_saat_ini</span>
+                  <span className="font-semibold text-[#112250] tabular-nums">4 karton (&lt;10)</span>
                 </div>
-                <div className="h-px bg-[#E4E0D7]" aria-hidden="true" />
+                <div className="h-px bg-[#D9CBC2]" aria-hidden="true" />
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#525B6B]">proyeksi_tutup</span>
-                  <span className="font-semibold text-[#12263F] tabular-nums">15 hari jual</span>
+                  <span className="text-[#3C5070]">proyeksi_tutup</span>
+                  <span className="font-semibold text-[#112250] tabular-nums">15 hari jual</span>
                 </div>
-                <div className="h-px bg-[#E4E0D7]" aria-hidden="true" />
+                <div className="h-px bg-[#D9CBC2]" aria-hidden="true" />
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#525B6B]">harga_snapshot</span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#0F6E56] tabular-nums">
+                  <span className="text-[#3C5070]">harga_snapshot</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#1B6B50] tabular-nums">
                     <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                     Rp48.000
                   </span>
@@ -98,36 +98,36 @@ export function WhyLuminaSection({ summary }: WhyLuminaSectionProps) {
         >
           <SpotlightCard
             variant="light"
-            className="w-full rounded-2xl border border-[#E4E0D7] bg-white p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#B87924]/55 hover:shadow-[0_18px_40px_-20px_rgba(18,38,63,0.18)]"
+            className="w-full rounded-2xl border border-[#D9CBC2] bg-[#FDFBF7] p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#8A6828]/55 hover:shadow-[0_18px_40px_-20px_rgba(17,34,80,0.18)]"
           >
             <div className="flex-1 flex flex-col justify-between gap-5">
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-[#8A5612]">02</span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FAF3E6] text-[#78350F] border border-[#E8D4B0] font-label text-[11px]">
+                  <span className="font-mono text-[11px] font-semibold text-[#8A6828]">02</span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F8F0DF] text-[#6E4B15] border border-[#D9CBC2] font-label text-[11px]">
                     RBAC Server
                   </span>
                 </div>
-                <h3 className="font-headline text-title-lg text-[#111622]">
+                <h3 className="font-headline text-title-lg text-[#112250]">
                   Gate: Validasi 3-Tier
                 </h3>
-                <p className="font-body text-body-sm text-[#525B6B] leading-relaxed">
-                  Rekap kecil otomatis (Tier 1), draf menengah ditinjau Staf (Tier 2), dan transaksi di atas {maxPo} dikunci khusus Owner.
+                <p className="font-body text-body-sm text-[#3C5070] leading-relaxed">
+                  Rekap rutin otomatis (Tier 1), draf menengah ditinjau Staf (Tier 2), dan transaksi di atas {maxPo} dikunci khusus Owner.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#252B37] bg-[#0E1117] p-3.5 flex flex-col gap-2.5">
+              <div className="rounded-xl border border-[#3C5070]/65 bg-[#112250] p-3.5 flex flex-col gap-2.5">
                 {[
-                  { label: 'Tier 1 · Otomatis', width: `${Math.min(100, Math.max(45, tier1Pct))}%`, cls: 'bg-[#34D399]', text: 'text-[#34D399]', delay: '0s' },
-                  { label: 'Tier 2 · Staf', width: '58%', cls: 'bg-[#D49538]', text: 'text-[#D49538]', delay: '0.7s' },
-                  { label: 'Tier 3 · Owner', width: '34%', cls: 'bg-[#F87171]', text: 'text-[#FCA5A5]', delay: '1.4s' },
+                  { label: 'Tier 1 · Otomatis', width: `${Math.min(100, Math.max(45, tier1Pct))}%`, cls: 'bg-[#4ADE80]', text: 'text-[#4ADE80]', delay: '0s' },
+                  { label: 'Tier 2 · Staf', width: '58%', cls: 'bg-[#E0C58F]', text: 'text-[#E0C58F]', delay: '0.7s' },
+                  { label: 'Tier 3 · Owner', width: '34%', cls: 'bg-[#FCA5A5]', text: 'text-[#FCA5A5]', delay: '1.4s' },
                 ].map((track) => (
                   <div key={track.label} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between font-mono text-[10px]">
                       <span className={track.text}>{track.label}</span>
-                      <span className="text-[#9AA3B2]">Aktif</span>
+                      <span className="text-[#C4CEDF]">Aktif</span>
                     </div>
-                    <div className="relative h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div className="relative h-1.5 w-full rounded-full bg-[#182C61] overflow-hidden">
                       <div
                         className={`relative h-full rounded-full overflow-hidden ${track.cls}`}
                         style={{ width: track.width }}
@@ -156,41 +156,41 @@ export function WhyLuminaSection({ summary }: WhyLuminaSectionProps) {
         >
           <SpotlightCard
             variant="light"
-            className="w-full rounded-2xl border border-[#E4E0D7] bg-white p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#B87924]/55 hover:shadow-[0_18px_40px_-20px_rgba(18,38,63,0.18)]"
+            className="w-full rounded-2xl border border-[#D9CBC2] bg-[#FDFBF7] p-6 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#8A6828]/55 hover:shadow-[0_18px_40px_-20px_rgba(17,34,80,0.18)]"
           >
             <div className="flex-1 flex flex-col justify-between gap-5">
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-[#8A5612]">03</span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E6F4EF] text-[#0A4A3A] font-label text-[11px]">
+                  <span className="font-mono text-[11px] font-semibold text-[#8A6828]">03</span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E8F3EE] text-[#114835] font-label text-[11px]">
                     <ShieldCheck className="w-3 h-3" aria-hidden="true" />
                     Append-Only
                   </span>
                 </div>
-                <h3 className="font-headline text-title-lg text-[#111622]">
+                <h3 className="font-headline text-title-lg text-[#112250]">
                   Atribusi Jujur &amp; Audit
                 </h3>
-                <p className="font-body text-body-sm text-[#525B6B] leading-relaxed">
-                  Scope Ledger memisahkan draf AI, edit Staf, dan putusan Owner dengan rantai SHA-256 bertanda tangan HMAC-SHA256.
+                <p className="font-body text-body-sm text-[#3C5070] leading-relaxed">
+                  Scope Ledger memisahkan draf AI, edit Staf, dan putusan Owner pada rantai SHA-256 bertanda tangan HMAC-SHA256.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#E4E0D7] bg-[#F6F5F1] p-3.5 flex flex-col gap-2.5 font-mono text-[11px]">
+              <div className="rounded-xl border border-[#D9CBC2] bg-[#F5F0E9] p-3.5 flex flex-col gap-2.5 font-mono text-[11px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[#111622] font-semibold">
-                    <GitCommitHorizontal className="w-3.5 h-3.5 text-[#12263F]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-[#112250] font-semibold">
+                    <GitCommitHorizontal className="w-3.5 h-3.5 text-[#112250]" aria-hidden="true" />
                     #141 → #142
                   </span>
-                  <span className="text-[#0F6E56] font-semibold">UTUH</span>
+                  <span className="text-[#1B6B50] font-semibold">UTUH</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  <span className="px-2 py-0.5 rounded bg-[#E5E1D8] text-[#111622]">AI</span>
-                  <span className="px-2 py-0.5 rounded bg-[#FAF3E6] text-[#78350F] border border-[#E8D4B0]">Staf</span>
-                  <span className="px-2 py-0.5 rounded bg-[#EEF2F7] text-[#12263F]">Owner</span>
+                  <span className="px-2 py-0.5 rounded bg-[#D9CBC2] text-[#112250]">AI</span>
+                  <span className="px-2 py-0.5 rounded bg-[#F8F0DF] text-[#6E4B15] border border-[#D9CBC2]">Staf</span>
+                  <span className="px-2 py-0.5 rounded bg-[#112250] text-[#F5F0E9]">Owner</span>
                 </div>
-                <div className="px-2.5 py-1.5 rounded-lg bg-white border border-[#E4E0D7] text-[#525B6B] flex items-center justify-between gap-2">
+                <div className="px-2.5 py-1.5 rounded-lg bg-[#FDFBF7] border border-[#D9CBC2] text-[#3C5070] flex items-center justify-between gap-2">
                   <span>HEAD</span>
-                  <span className="text-[#12263F] font-medium truncate">{headShort}</span>
+                  <span className="text-[#112250] font-medium truncate">{headShort}</span>
                 </div>
               </div>
             </div>

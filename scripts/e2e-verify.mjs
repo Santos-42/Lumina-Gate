@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Full-coverage E2E functional + visual/design verification for Lumina Gate.
-// Covers Desktop (1440x900) and Mobile (390x844 & 360x800):
-// - Sovereign Navy + Warm Alabaster + Luminous Amber palette tokens
-// - Solid opaque skeletons & TopProgressBar
-// - Compact architectural SiteFooter (<= 420px on 1440x900)
-// - SpotlightCard, MagneticButton, BackToTopButton
+// Full-coverage E2E functional + visual/design + typography verification for Lumina Gate.
+// Covers Desktop (1440x900) and Mobile (360x800, 390x844, 430x932):
+// - Royal Heritage palette (Swan Wing #F5F0E9, Royal Blue #112250, Shellstone #D9CBC2)
+// - Self-hosted typography (Newsreader, IBM Plex Sans, IBM Plex Mono, fonts.status === 'loaded')
+// - Single-shell Royal Blue glass navbar 7/7 hit-tests + idle-compact -> hover expand cycle
+// - Compact architectural SiteFooter (<= 340px on 1440x900)
+// - SpotlightCard, MagneticButton, BackToTopButton, TopProgressBar
 // - Near-action InlineFeedback on Auth, Intent Studio, Inbox, Ledger, Consent
-// - Owner & Staf login, RBAC locks, QuickGoPalette, GlassSelect, wheel scroll
+// - Owner & Staf login, RBAC locks, QuickGoPalette, GlassSelect, split Dari/Sampai, wheel scroll
 // - Mobile Card Views, Dark Bottom Sheet, and 0px horizontal overflow on all 8 routes
 
 import { execSync, spawn, spawnSync } from 'node:child_process';
@@ -100,6 +101,38 @@ async function loginAs(page, email, password, expectedPath) {
   await page.waitForLoadState('networkidle');
 }
 
+async function verifyNavbarHitTests(page, phaseLabel) {
+  const result = await page.evaluate(() => {
+    const selectors = [
+      { name: 'Intent Studio', sel: '[data-nav-layer="expanded"] a[data-nav-item="/intent-studio"]' },
+      { name: 'Inbox', sel: '[data-nav-layer="expanded"] a[data-nav-item="/inbox"]' },
+      { name: 'Observabilitas', sel: '[data-nav-layer="expanded"] a[data-nav-item="/observabilitas"]' },
+      { name: 'Ledger', sel: '[data-nav-layer="expanded"] a[data-nav-item="/ledger"]' },
+      { name: 'Consent', sel: '[data-nav-layer="expanded"] a[data-nav-item="/consent"]' },
+      { name: 'CmdK', sel: '[data-nav-layer="expanded"] button[aria-label*="Command K"]' },
+      { name: 'Account', sel: '[data-nav-layer="expanded"] button[aria-haspopup="menu"]' },
+    ];
+    const failures = [];
+    for (const item of selectors) {
+      const el = document.querySelector(item.sel);
+      if (!el) {
+        failures.push(`${item.name}: missing`);
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!hit || !el.contains(hit)) {
+        failures.push(`${item.name}: blocked by ${hit ? hit.tagName + '.' + hit.className : 'null'}`);
+      }
+    }
+    return { total: selectors.length, failures };
+  });
+  assert(
+    result.failures.length === 0,
+    `Navbar hit-test failed (${phaseLabel}): ${result.failures.join('; ')}`
+  );
+}
+
 async function main() {
   const { chromium } = await loadPlaywright();
   let devProc = null;
@@ -126,7 +159,6 @@ async function main() {
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
         const txt = msg.text();
-        // Ignore expected 401 from deliberate invalid-credential InlineFeedback check
         if (txt.includes('401') && tag === 'desktop') return;
         consoleErrors.push(`[${tag}] ${txt}`);
       }
@@ -146,14 +178,18 @@ async function main() {
     const page = await context.newPage();
     attachErrorListeners(page, 'desktop');
 
-    // 1. Landing Page Design System, LCP, Spotlight, Magnetic, Footer, BackToTop
-    console.log('[e2e] 1/7 Testing Landing Page palette, LCP, Spotlight, Magnetic, Footer & BackToTop...');
+    // 1. Landing Page Royal Heritage Palette, Typography, LCP, Spotlight, Magnetic, Footer, BackToTop
+    console.log('[e2e] 1/8 Testing Landing Page palette, Newsreader/IBM Plex fonts, LCP, Spotlight, Footer & BackToTop...');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await assertNoHorizontalOverflow(page, 'desktop /');
 
-    const landingMetrics = await page.evaluate(() => {
+    const landingMetrics = await page.evaluate(async () => {
+      await document.fonts.ready;
       const h1 = document.querySelector('h1');
-      const h1Opacity = h1 ? parseFloat(getComputedStyle(h1).opacity) : 0;
+      const h1Style = h1 ? getComputedStyle(h1) : null;
+      const bodyStyle = getComputedStyle(document.body);
+      const monoEl = document.querySelector('code, .font-mono');
+      const monoStyle = monoEl ? getComputedStyle(monoEl) : null;
       const htmlBg = getComputedStyle(document.documentElement).backgroundColor;
       const footer = document.querySelector('footer');
       const footerRect = footer ? footer.getBoundingClientRect() : null;
@@ -162,7 +198,6 @@ async function main() {
       const magneticCount = document.querySelectorAll('[data-magnetic="true"]').length;
       const spotlightCount = document.querySelectorAll('[data-spotlight="true"]').length;
 
-      // Probe .gr-skeleton computed background color (solid opaque check)
       const probe = document.createElement('div');
       probe.className = 'gr-skeleton';
       probe.style.position = 'fixed';
@@ -172,7 +207,11 @@ async function main() {
       probe.remove();
 
       return {
-        h1Opacity,
+        fontsStatus: document.fonts.status,
+        h1Opacity: h1Style ? parseFloat(h1Style.opacity) : 0,
+        h1Font: h1Style ? h1Style.fontFamily : '',
+        bodyFont: bodyStyle.fontFamily,
+        monoFont: monoStyle ? monoStyle.fontFamily : '',
         htmlBg,
         footerHeight: footerRect ? Math.round(footerRect.height) : 9999,
         footerBg,
@@ -183,28 +222,31 @@ async function main() {
       };
     });
 
+    assert(landingMetrics.fontsStatus === 'loaded', `Expected document.fonts.status === 'loaded', got ${landingMetrics.fontsStatus}`);
+    assert(landingMetrics.h1Font.includes('Newsreader'), `Expected h1 fontFamily to include Newsreader, got ${landingMetrics.h1Font}`);
+    assert(landingMetrics.bodyFont.includes('IBM Plex Sans'), `Expected body fontFamily to include IBM Plex Sans, got ${landingMetrics.bodyFont}`);
+    assert(landingMetrics.monoFont.includes('IBM Plex Mono'), `Expected mono fontFamily to include IBM Plex Mono, got ${landingMetrics.monoFont}`);
     assert(landingMetrics.h1Opacity === 1, `Hero LCP H1 opacity expected 1, got ${landingMetrics.h1Opacity}`);
     assert(
-      landingMetrics.htmlBg === 'rgb(246, 245, 241)',
-      `Expected Warm Alabaster html bg rgb(246, 245, 241), got ${landingMetrics.htmlBg}`
+      landingMetrics.htmlBg === 'rgb(245, 240, 233)',
+      `Expected Swan Wing html bg rgb(245, 240, 233), got ${landingMetrics.htmlBg}`
     );
     assert(
-      landingMetrics.footerBg === 'rgb(14, 17, 23)',
-      `Expected Deep Obsidian footer bg rgb(14, 17, 23), got ${landingMetrics.footerBg}`
+      landingMetrics.footerBg === 'rgb(17, 34, 80)',
+      `Expected Royal Blue footer bg rgb(17, 34, 80), got ${landingMetrics.footerBg}`
     );
     assert(
-      landingMetrics.footerHeight <= 420,
-      `Expected compact SiteFooter height <= 420px on 1440px, got ${landingMetrics.footerHeight}px`
+      landingMetrics.footerHeight <= 340,
+      `Expected compact SiteFooter height <= 340px on 1440px, got ${landingMetrics.footerHeight}px`
     );
     assert(landingMetrics.hasProgressBar, 'Expected TopProgressBar mounted');
     assert(landingMetrics.magneticCount >= 1, 'Expected at least 1 MagneticButton on Landing Page');
     assert(landingMetrics.spotlightCount >= 3, 'Expected at least 3 SpotlightCards on Landing Page');
     assert(
-      landingMetrics.skelBg === 'rgb(229, 225, 216)',
-      `Expected solid opaque skeleton bg rgb(229, 225, 216), got ${landingMetrics.skelBg}`
+      landingMetrics.skelBg === 'rgb(217, 203, 194)',
+      `Expected Shellstone skeleton bg rgb(217, 203, 194), got ${landingMetrics.skelBg}`
     );
 
-    // Verify SpotlightCard updates --mx and --my on pointer move
     const firstSpotlight = page.locator('[data-spotlight="true"]').first();
     await firstSpotlight.scrollIntoViewIfNeeded();
     const sBox = await firstSpotlight.boundingBox();
@@ -219,7 +261,6 @@ async function main() {
       `SpotlightCard failed to update --mx/--my: ${JSON.stringify(spotlightVars)}`
     );
 
-    // Verify BackToTopButton appears on scroll > 360 and scrolls back to top
     await page.evaluate(() => window.scrollTo(0, 900));
     await page.waitForTimeout(350);
     const backToTop = page.locator('[data-back-to-top="true"]');
@@ -230,7 +271,7 @@ async function main() {
     assert(scrollAfterTop <= 30, `BackToTop expected scrollY <= 30, got ${scrollAfterTop}`);
 
     // 2. Auth InlineFeedback + Owner Login
-    console.log('[e2e] 2/7 Testing Auth InlineFeedback & Owner login...');
+    console.log('[e2e] 2/8 Testing Auth InlineFeedback & Owner login...');
     await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle' });
     await page.locator('input[type="email"]').first().fill('owner@sumberpangan.id');
     await page.locator('input[type="password"]').first().fill('WrongPassword#123');
@@ -239,8 +280,77 @@ async function main() {
 
     await loginAs(page, 'owner@sumberpangan.id', 'OwnerDemo#Pass', '/intent-studio');
 
-    // 3. Floating Glass Navbar real clicks + hit-test across all 5 routes
-    console.log('[e2e] 3/7 Testing Floating Glass Navbar real clicks & 5 workspace routes...');
+    // 3. Royal Blue Navbar computed bg + 7/7 hit-tests + idle-compact -> hover expand cycle
+    console.log('[e2e] 3/8 Testing Royal Blue Navbar 7/7 hit-tests & idle-compact -> hover expand...');
+    await page.locator('header nav').first().waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('main h1').first().waitFor({ state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(350);
+
+    const navBg = await page.evaluate(() => {
+      const nav = document.querySelector('header nav');
+      return nav ? getComputedStyle(nav).backgroundColor : '';
+    });
+    assert(
+      navBg === 'rgba(17, 34, 80, 0.92)' || navBg === 'rgb(17, 34, 80)',
+      `Expected Royal Blue navbar bg rgba(17, 34, 80, 0.92), got ${navBg}`
+    );
+
+    const overlapCount = await page.evaluate(() => {
+      const lastTab = document.querySelector('[data-nav-layer="expanded"] a[data-nav-item="/consent"]');
+      const telemetry = document.querySelector('[data-nav-layer="expanded"] [data-nav-telemetry="true"]');
+      if (!lastTab || !telemetry) return 1;
+      return lastTab.getBoundingClientRect().right >= telemetry.getBoundingClientRect().left ? 1 : 0;
+    });
+    assert(overlapCount === 0, `Navbar expanded items overlap telemetry pill (overlapCount=${overlapCount})`);
+
+    await verifyNavbarHitTests(page, 'before-compact');
+
+    // Trigger idle-compact by moving pointer away from top zone (<108px) and waiting ~6.5s
+    const mainTopBefore = await page.evaluate(() => document.querySelector('main')?.getBoundingClientRect().top ?? 0);
+    await page.mouse.move(720, 460);
+    await page.locator('header nav[data-nav-mode="compact"]').waitFor({ state: 'visible', timeout: 9000 });
+    await page.waitForTimeout(420);
+
+    const compactCheck = await page.evaluate(() => {
+      const nav = document.querySelector('header nav');
+      const rect = nav ? nav.getBoundingClientRect() : null;
+      const op = nav ? parseFloat(getComputedStyle(nav).opacity) : 0;
+      const mainTop = document.querySelector('main')?.getBoundingClientRect().top ?? 0;
+      return {
+        width: rect ? Math.round(rect.width) : 0,
+        opacity: op,
+        mainTop,
+      };
+    });
+    assert(compactCheck.width >= 340, `Navbar compact width too small: ${compactCheck.width}`);
+    assert(compactCheck.opacity >= 0.99, `Navbar opacity dropped during compact: ${compactCheck.opacity}`);
+    assert(
+      Math.abs(compactCheck.mainTop - mainTopBefore) <= 1,
+      `CLS detected on main during compact (before=${mainTopBefore}, after=${compactCheck.mainTop})`
+    );
+
+    // Hover back over navbar to expand
+    const navBox = await page.locator('header nav').first().boundingBox();
+    assert(Boolean(navBox), 'Navbar boundingBox missing');
+    await page.mouse.move(navBox.x + navBox.width / 2, navBox.y + navBox.height / 2);
+    await page.locator('header nav[data-nav-mode="expanded"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(420);
+
+    await verifyNavbarHitTests(page, 'after-expand');
+
+    // Real clicks on CmdK and Account button after expand
+    await page.locator('[data-nav-layer="expanded"] button[aria-label*="Command K"]').first().click();
+    await page.locator('[data-quick-go="true"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-quick-go="true"]').waitFor({ state: 'hidden', timeout: 5000 });
+
+    await page.locator('[data-nav-layer="expanded"] button[aria-haspopup="menu"]').first().click();
+    await page.locator('[data-control-popover="true"]').waitFor({ state: 'visible', timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-control-popover="true"]').waitFor({ state: 'hidden', timeout: 5000 });
+
+    // Real clicks across all 5 routes
+    console.log('[e2e] 4/8 Testing real clicks across 5 workspace routes...');
     const navSteps = [
       { label: 'Inbox', path: '/inbox' },
       { label: 'Observabilitas', path: '/observabilitas' },
@@ -249,27 +359,43 @@ async function main() {
       { label: 'Intent Studio', path: '/intent-studio' },
     ];
     for (const step of navSteps) {
-      const link = page.locator('header nav a', { hasText: step.label }).first();
+      const link = page.locator('[data-nav-layer="expanded"] a', { hasText: step.label }).first();
       await link.waitFor({ state: 'visible', timeout: 8000 });
       await link.click();
       await page.waitForURL((u) => u.pathname === step.path, { timeout: 10000 });
       await page.waitForLoadState('networkidle');
+      await page.locator('main h1').first().waitFor({ state: 'visible', timeout: 10000 });
       await assertNoHorizontalOverflow(page, `desktop ${step.path}`);
     }
 
-    // 4. QuickGoPalette (Ctrl+K)
-    console.log('[e2e] 4/7 Testing QuickGoPalette (Ctrl+K)...');
+    // 5. QuickGoPalette (Ctrl+K)
+    console.log('[e2e] 5/8 Testing QuickGoPalette (Ctrl+K)...');
+    await page.waitForTimeout(250);
     await page.keyboard.press('Control+k');
     const palette = page.locator('[data-quick-go="true"]');
     await palette.waitFor({ state: 'visible', timeout: 8000 });
-    await palette.locator('input').first().fill('Scope Ledger');
+    await page.waitForTimeout(220);
+    const paletteInput = palette.locator('input').first();
+    await paletteInput.fill('Scope Ledger');
+    await palette.locator('button', { hasText: 'Scope Ledger' }).first().waitFor({ state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(100);
     await page.keyboard.press('Enter');
     await page.waitForURL((u) => u.pathname === '/ledger', { timeout: 10000 });
     await page.waitForLoadState('networkidle');
+    await page.locator('main h1').first().waitFor({ state: 'visible', timeout: 10000 });
 
-    // 5. Feature + Near-Action InlineFeedback across Intent Studio, Inbox, Ledger, Consent
-    console.log('[e2e] 5/7 Testing Intent Studio, Inbox, Ledger (GlassSelect + Wheel + 3-Tab), Consent...');
-    // Ledger: GlassSelect, split Dari/Sampai, Verifikasi Rantai InlineFeedback, 3-Tab Detail, Wheel scroll
+    // 6. Feature + Near-Action InlineFeedback across Ledger, Intent Studio, Inbox, Consent
+    console.log('[e2e] 6/8 Testing Ledger (Royal Detail + GlassSelect + Wheel + 3-Tab), Intent Studio, Inbox, Consent...');
+    await page.locator('aside').first().waitFor({ state: 'visible', timeout: 10000 });
+    const detailAsideBg = await page.evaluate(() => {
+      const aside = document.querySelector('aside');
+      return aside ? getComputedStyle(aside).backgroundColor : '';
+    });
+    assert(
+      detailAsideBg === 'rgb(17, 34, 80)',
+      `Expected Royal Blue Ledger Detail bg rgb(17, 34, 80), got ${detailAsideBg}`
+    );
+
     const selectTrigger = page.locator('button[aria-haspopup="listbox"]').first();
     await selectTrigger.click();
     const listbox = page.locator('ul[role="listbox"]').first();
@@ -278,7 +404,6 @@ async function main() {
     await listbox.waitFor({ state: 'hidden', timeout: 8000 });
     assert((await selectTrigger.innerText()).includes('Owner'), 'GlassSelect did not select Owner');
 
-    // Reset back to Semua Atribusi so table has plenty of rows for wheel scroll
     await selectTrigger.click();
     await listbox.waitFor({ state: 'visible', timeout: 8000 });
     await listbox.locator('button', { hasText: /^Semua Atribusi$/ }).first().click();
@@ -293,12 +418,10 @@ async function main() {
     await page.locator('button', { hasText: 'Verifikasi Rantai' }).first().click();
     await page.locator('[data-inline-feedback="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
 
-    // Ledger 3-tab detail switcher
     await page.locator('aside button[role="tab"]', { hasText: 'Payload' }).first().click();
     await page.locator('aside button[role="tab"]', { hasText: 'Kriptografi' }).first().click();
     await page.locator('aside button[role="tab"]', { hasText: 'Ringkasan' }).first().click();
 
-    // Ledger wheel scroll anti-stuck check
     const tblBox = await page.locator('table').first().boundingBox();
     if (tblBox) {
       await page.mouse.move(tblBox.x + tblBox.width / 2, tblBox.y + 120);
@@ -306,23 +429,20 @@ async function main() {
       await page.waitForTimeout(250);
     }
 
-    // Intent Studio: Uji & Pratinjau Aturan -> InlineFeedback
     await page.goto(`${baseUrl}/intent-studio`, { waitUntil: 'networkidle' });
-    await page.locator('button', { hasText: 'Uji & Pratinjau Aturan' }).first().click();
+    await page.locator('button', { hasText: 'Uji Aturan' }).first().click();
     await page.locator('[data-inline-feedback="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
 
-    // Inbox: Pemantauan Harian -> InlineFeedback & Stock Drawer
     await page.goto(`${baseUrl}/inbox`, { waitUntil: 'networkidle' });
-    await page.locator('button', { hasText: 'Jalankan Pemantauan Harian' }).first().click();
+    await page.locator('button', { hasText: 'Pemantauan Harian' }).first().click();
     await page.locator('[data-inline-feedback="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
 
-    // Consent: Opt-out form -> InlineFeedback
     await page.goto(`${baseUrl}/consent`, { waitUntil: 'networkidle' });
-    await page.locator('button[type="submit"]', { hasText: 'Simpan Opt-Out ke Ledger' }).first().click();
+    await page.locator('button[type="submit"]', { hasText: 'Simpan Opt-Out' }).first().click();
     await page.locator('[data-inline-feedback="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
 
-    // 6. Logout Owner & Staf RBAC Locks
-    console.log('[e2e] 6/7 Testing Owner logout & Staf RBAC locks...');
+    // 7. Logout Owner & Staf RBAC Locks
+    console.log('[e2e] 7/8 Testing Owner logout & Staf RBAC locks...');
     const logoutStatus = await page.evaluate(async () => {
       const res = await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' });
       return res.status;
@@ -347,12 +467,13 @@ async function main() {
     await context.close();
 
     // =========================================================================
-    // PART B: MOBILE CHROME (390x844 & 360x800)
+    // PART B: MOBILE CHROME (360x800, 390x844, 430x932)
     // =========================================================================
-    console.log('[e2e] 7/7 Testing Mobile Chrome (390x844 & 360x800) across all 8 routes...');
+    console.log('[e2e] 8/8 Testing Mobile Chrome (360x800, 390x844, 430x932) across all 8 routes...');
     for (const vp of [
-      { width: 390, height: 844 },
       { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 430, height: 932 },
     ]) {
       const mCtx = await browser.newContext({
         viewport: vp,
@@ -374,7 +495,6 @@ async function main() {
         await assertNoHorizontalOverflow(mPage, `mobile ${vp.width} ${wsRoute}`);
       }
 
-      // Mobile Ledger Card -> Dark Bottom Sheet check (on 390x844)
       if (vp.width === 390) {
         await mPage.goto(`${baseUrl}/ledger`, { waitUntil: 'networkidle' });
         const card = mPage.locator('[data-ledger-mobile-card="true"]').first();
@@ -399,7 +519,7 @@ async function main() {
     );
 
     console.log(
-      `[e2e] PASS: Desktop (1440x900) + Mobile (390x844 & 360x800) | Palette=${landingMetrics.htmlBg}/${landingMetrics.footerBg} | Footer=${landingMetrics.footerHeight}px | Skeleton=${landingMetrics.skelBg} | Spotlight+Magnetic+BackToTop+InlineFeedback+RBAC+0px overflow | 0 console/page errors.`
+      `[e2e] PASS: Desktop (1440x900) + Mobile (360/390/430) | html=${landingMetrics.htmlBg} | nav=${navBg} | footer=${landingMetrics.footerBg} (${landingMetrics.footerHeight}px) | detail=${detailAsideBg} | skeleton=${landingMetrics.skelBg} | fonts=[${landingMetrics.h1Font} | ${landingMetrics.bodyFont} | ${landingMetrics.monoFont}] (${landingMetrics.fontsStatus}) | 7/7 hit-tests + compact/expand + RBAC + 0px overflow | 0 console/page errors.`
     );
   } finally {
     if (browser) {

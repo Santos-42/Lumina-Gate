@@ -30,7 +30,7 @@ const SIZE_CLASSES: Record<
 };
 
 /**
- * Bespoke Typographic Wordmark "Lumina | Gate" (Space Grotesk, Light-Slit Wordmark).
+ * Bespoke Typographic Wordmark "Lumina | Gate" (Newsreader, Light-Slit Wordmark).
  * 100% tipografi murni tanpa kotak, squircle, lingkaran, atau background box.
  * Titik huruf "i" memiliki jarak bersih dari batang dotless "ı" dan cahaya ketat terisolasi (3.4s).
  */
@@ -44,9 +44,9 @@ export function LuminaGateWordmark({
   const isDark = variant === 'dark';
   const sizeSpec = SIZE_CLASSES[size];
 
-  const primaryColor = isDark ? 'text-[#F4F3EF]' : 'text-[#111622]';
-  const secondaryColor = isDark ? 'text-[#9AA3B2]' : 'text-[#525B6B]';
-  const slitTrackColor = isDark ? 'bg-white/15' : 'bg-[#D8D3C8]';
+  const primaryColor = isDark ? 'text-[#F5F0E9]' : 'text-[#112250]';
+  const secondaryColor = isDark ? 'text-[#C4CEDF]' : 'text-[#3C5070]';
+  const slitTrackColor = isDark ? 'bg-[#3C5070]/60' : 'bg-[#D9CBC2]';
 
   const slitBar = (
     <span
@@ -56,8 +56,8 @@ export function LuminaGateWordmark({
       <span
         className={`absolute inset-x-0 top-0 h-[55%] rounded-full ${
           isDark
-            ? 'bg-gradient-to-b from-[#D49538] via-[#E6B566] to-[#FAF3E6]'
-            : 'bg-gradient-to-b from-[#12263F] via-[#B87924] to-[#E6B566]'
+            ? 'bg-gradient-to-b from-[#E0C58F] via-[#F5F0E9] to-[#E0C58F]'
+            : 'bg-gradient-to-b from-[#112250] via-[#3C5070] to-[#E0C58F]'
         } ${animated ? 'lg-slit-beam' : 'translate-y-[40%] opacity-90'}`}
       />
     </span>
@@ -99,7 +99,7 @@ export function LuminaGateWordmark({
                 {'\u0131'}
                 {/* Inti lampu titik "i" terisolasi dengan jarak vertikal bersih */}
                 <span
-                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-br from-[#B87924] via-[#D49538] to-[#F3D19C] ${sizeSpec.dot} ${
+                  className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-br from-[#E0C58F] via-[#F0DEC0] to-[#E0C58F] ${sizeSpec.dot} ${
                     animated ? 'lg-lumen-lamp' : 'lg-lumen-lamp-static'
                   }`}
                 />

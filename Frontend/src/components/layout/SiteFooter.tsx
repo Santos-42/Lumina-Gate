@@ -112,11 +112,11 @@ export function SiteFooter() {
 
   return (
     <>
-      <SectionBlend direction="light-to-dark" toColor="#0E1117" />
-      <footer id="site-footer" className="relative w-full bg-[#0E1117] text-[#F4F3EF]">
+      <SectionBlend direction="light-to-dark" toColor="#112250" />
+      <footer id="site-footer" className="relative w-full bg-[#112250] text-[#F5F0E9]">
         <div className="relative overflow-hidden w-full">
           <div
-            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[60%] max-w-2xl h-px bg-gradient-to-r from-transparent via-[#D49538]/45 to-transparent"
+            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[60%] max-w-2xl h-px bg-gradient-to-r from-transparent via-[#E0C58F]/45 to-transparent"
             aria-hidden="true"
           />
 
@@ -128,21 +128,21 @@ export function SiteFooter() {
                 <Link to="/" className="inline-flex items-center w-fit hover:opacity-90 transition-opacity">
                   <LuminaGateWordmark variant="dark" size="md" />
                 </Link>
-                <p className="font-body text-body-sm text-[#9AA3B2] leading-relaxed max-w-md">
-                  Gerbang pengawasan deterministik 3-Tier untuk kolaborasi manusia dan agen AI UMKM, dilengkapi Consent Gate UU PDP dan jejak audit SHA-256.
+                <p className="font-body text-body-sm text-[#C4CEDF] leading-relaxed max-w-md">
+                  Gerbang validasi deterministik 3-Tier untuk operasional agen AI UMKM, dilengkapi Consent Gate UU PDP dan jejak audit SHA-256.
                 </p>
 
-                <div className="inline-flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-[#151922] border border-white/[0.09] w-fit max-w-full">
+                <div className="inline-flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-[#182C61] border border-[#3C5070]/70 w-fit max-w-full">
                   <span
                     className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium ${
-                      summary?.chainValid === false ? 'text-[#FAD2D6]' : 'text-[#34D399]'
+                      summary?.chainValid === false ? 'text-[#F8E8EA]' : 'text-[#4ADE80]'
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                     <span>SHA-256 + HMAC · {summary?.chainValid === false ? 'Cek' : 'Utuh'}</span>
                   </span>
-                  <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
-                  <code className="font-mono text-[11px] text-[#D49538] truncate">
+                  <span className="h-3.5 w-px bg-[#3C5070]" aria-hidden="true" />
+                  <code className="font-mono text-[11px] text-[#E0C58F] truncate">
                     {chainHeadShort ? shortHash(chainHeadShort) : 'Memuat...'}
                   </code>
                   {chainHeadShort ? (
@@ -150,10 +150,10 @@ export function SiteFooter() {
                       type="button"
                       onClick={() => void handleCopyHead()}
                       aria-label="Salin hash chain head"
-                      className="p-1 rounded-md border border-white/10 text-[#9AA3B2] hover:text-white hover:border-[#D49538]/50 transition-colors shrink-0"
+                      className="p-1 rounded-md border border-[#3C5070] text-[#C4CEDF] hover:text-white hover:border-[#E0C58F]/60 transition-colors shrink-0"
                     >
                       {copied ? (
-                        <Check className="w-3 h-3 text-[#34D399]" aria-hidden="true" />
+                        <Check className="w-3 h-3 text-[#4ADE80]" aria-hidden="true" />
                       ) : (
                         <Copy className="w-3 h-3" aria-hidden="true" />
                       )}
@@ -164,7 +164,7 @@ export function SiteFooter() {
 
               {/* Kolom 2 (3 kolom): PLATFORM (5 tautan aktif) */}
               <div className="lg:col-span-3 flex flex-col gap-2.5">
-                <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#9AA3B2]">
+                <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#C4CEDF]">
                   Platform
                 </h3>
                 <ul className="flex flex-col gap-2 font-body text-body-sm">
@@ -173,7 +173,7 @@ export function SiteFooter() {
                       <button
                         type="button"
                         onClick={() => handlePlatformNavigate(item.to)}
-                        className="group inline-flex items-center gap-1.5 text-left text-[#F4F3EF]/90 hover:text-[#D49538] transition-colors"
+                        className="group inline-flex items-center gap-1.5 text-left text-[#F5F0E9]/90 hover:text-[#E0C58F] transition-colors"
                       >
                         <span>{item.label}</span>
                         <ArrowRight
@@ -188,14 +188,14 @@ export function SiteFooter() {
 
               {/* Kolom 3 (2 kolom): TATA KELOLA */}
               <div className="lg:col-span-2 flex flex-col gap-2.5">
-                <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#9AA3B2]">
+                <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#C4CEDF]">
                   Tata Kelola
                 </h3>
                 <ul className="flex flex-col gap-2 font-body text-body-sm">
                   <li>
                     <a
                       href="/#alur-kerja"
-                      className="text-[#F4F3EF]/90 hover:text-[#D49538] transition-colors"
+                      className="text-[#F5F0E9]/90 hover:text-[#E0C58F] transition-colors"
                     >
                       Cara Kerja
                     </a>
@@ -204,7 +204,7 @@ export function SiteFooter() {
                     <button
                       type="button"
                       onClick={() => setActiveDocKey('engine-3tier')}
-                      className="text-left text-[#F4F3EF]/90 hover:text-[#D49538] transition-colors"
+                      className="text-left text-[#F5F0E9]/90 hover:text-[#E0C58F] transition-colors"
                     >
                       3-Tier Gate
                     </button>
@@ -213,7 +213,7 @@ export function SiteFooter() {
                     <button
                       type="button"
                       onClick={() => setActiveDocKey('uu-pdp')}
-                      className="text-left text-[#F4F3EF]/90 hover:text-[#D49538] transition-colors"
+                      className="text-left text-[#F5F0E9]/90 hover:text-[#E0C58F] transition-colors"
                     >
                       Masking UU PDP
                     </button>
@@ -222,7 +222,7 @@ export function SiteFooter() {
                     <button
                       type="button"
                       onClick={() => setActiveDocKey('audit-summary')}
-                      className="text-left text-[#F4F3EF]/90 hover:text-[#D49538] transition-colors"
+                      className="text-left text-[#F5F0E9]/90 hover:text-[#E0C58F] transition-colors"
                     >
                       Kriptografi
                     </button>
@@ -232,14 +232,14 @@ export function SiteFooter() {
 
               {/* Kolom 4 (2 kolom): AKSES */}
               <div className="lg:col-span-2 flex flex-col gap-2.5">
-                <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#9AA3B2]">
+                <h3 className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#C4CEDF]">
                   Akses
                 </h3>
                 <ul className="flex flex-col gap-2 font-body text-body-sm">
                   <li>
                     <Link
                       to="/login"
-                      className="text-[#F4F3EF]/90 hover:text-[#D49538] transition-colors"
+                      className="text-[#F5F0E9]/90 hover:text-[#E0C58F] transition-colors"
                     >
                       Masuk Workspace
                     </Link>
@@ -247,7 +247,7 @@ export function SiteFooter() {
                   <li>
                     <Link
                       to="/register"
-                      className="text-[#F4F3EF]/90 hover:text-[#D49538] transition-colors"
+                      className="text-[#F5F0E9]/90 hover:text-[#E0C58F] transition-colors"
                     >
                       Daftar Toko
                     </Link>
@@ -256,7 +256,7 @@ export function SiteFooter() {
                 <button
                   type="button"
                   onClick={handleScrollTop}
-                  className="mt-1 min-h-[36px] w-fit inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#D49538]/40 bg-[#151922] text-[#F4F3EF] hover:border-[#D49538] hover:text-[#D49538] font-label text-label-sm transition-colors"
+                  className="mt-1 min-h-[36px] w-fit inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E0C58F]/45 bg-[#182C61] text-[#F5F0E9] hover:border-[#E0C58F] hover:text-[#E0C58F] font-label text-label-sm transition-colors"
                 >
                   <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>Kembali ke Atas</span>
@@ -265,13 +265,13 @@ export function SiteFooter() {
             </div>
 
             {/* Bottom Strip Ringkas */}
-            <div className="mt-7 pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 font-body text-body-sm text-[#9AA3B2]">
+            <div className="mt-7 pt-4 border-t border-[#3C5070]/60 flex flex-wrap items-center justify-between gap-3 font-body text-body-sm text-[#C4CEDF]">
               <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-                <span className="text-[#F4F3EF]">© {currentYear} Lumina Gate</span>
+                <span className="text-[#F5F0E9]">© {currentYear} Lumina Gate</span>
                 <span>{storeName}</span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F4F3EF]/85">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F5F0E9]/90">
                   <span
-                    className={`w-1.5 h-1.5 rounded-full ${isFrozen ? 'bg-[#A61B2B]' : 'bg-[#34D399]'}`}
+                    className={`w-1.5 h-1.5 rounded-full ${isFrozen ? 'bg-[#F87171]' : 'bg-[#4ADE80]'}`}
                     aria-hidden="true"
                   />
                   {runtimeMode === 'cloudflare-d1' ? 'Cloudflare D1 Edge' : 'Cloudflare D1 Lokal'}
@@ -283,14 +283,14 @@ export function SiteFooter() {
                   type="button"
                   onClick={() => setActiveDocKey('audit-summary')}
                   aria-label="Pembaruan produk Lumina Gate di X"
-                  className="w-8 h-8 rounded-full border border-white/10 bg-white/[0.03] text-[#9AA3B2] hover:text-white hover:border-[#D49538]/50 inline-flex items-center justify-center transition-colors font-title text-xs font-semibold"
+                  className="w-8 h-8 rounded-full border border-[#3C5070] bg-[#182C61]/80 text-[#C4CEDF] hover:text-white hover:border-[#E0C58F]/60 inline-flex items-center justify-center transition-colors font-title text-xs font-semibold"
                 >
                   <span aria-hidden="true">𝕏</span>
                 </button>
                 <a
                   href="mailto:halo@luminagate.id"
                   aria-label="Kirim email ke tim Lumina Gate"
-                  className="w-8 h-8 rounded-full border border-white/10 bg-white/[0.03] text-[#9AA3B2] hover:text-white hover:border-[#D49538]/50 inline-flex items-center justify-center transition-colors"
+                  className="w-8 h-8 rounded-full border border-[#3C5070] bg-[#182C61]/80 text-[#C4CEDF] hover:text-white hover:border-[#E0C58F]/60 inline-flex items-center justify-center transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
@@ -314,21 +314,21 @@ export function SiteFooter() {
               onClick={(e) => {
                 if (e.target === e.currentTarget) setActiveDocKey(null);
               }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1117]/75 backdrop-blur-xs"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C193B]/75 backdrop-blur-xs"
             >
               <motion.div
                 initial={{ opacity: 0, scale: 0.96, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: 10 }}
                 transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full max-w-lg rounded-2xl bg-white text-[#111622] border border-[#E4E0D7] p-6 shadow-2xl flex flex-col gap-4"
+                className="w-full max-w-lg rounded-2xl bg-[#FDFBF7] text-[#112250] border border-[#D9CBC2] p-6 shadow-2xl flex flex-col gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#8A5612]">
+                    <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#8A6828]">
                       {activeDoc.tag}
                     </span>
-                    <h3 id="footer-doc-title" className="font-headline text-title-lg text-[#111622] mt-1">
+                    <h3 id="footer-doc-title" className="font-headline text-title-lg text-[#112250] mt-1">
                       {activeDoc.title}
                     </h3>
                   </div>
@@ -336,18 +336,18 @@ export function SiteFooter() {
                     type="button"
                     onClick={() => setActiveDocKey(null)}
                     aria-label="Tutup dialog"
-                    className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-full text-[#525B6B] hover:bg-[#EFEDE7]"
+                    className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-full text-[#3C5070] hover:bg-[#ECE5DC]"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
-                <p className="font-body text-body-sm text-[#525B6B] leading-relaxed">
+                <p className="font-body text-body-sm text-[#3C5070] leading-relaxed">
                   {activeDoc.summary}
                 </p>
-                <ul className="flex flex-col gap-2 bg-[#F6F5F1] border border-[#E4E0D7] rounded-xl p-4">
+                <ul className="flex flex-col gap-2 bg-[#F5F0E9] border border-[#D9CBC2] rounded-xl p-4">
                   {activeDoc.points.map((pt) => (
-                    <li key={pt} className="flex items-start gap-2 font-body text-body-sm text-[#111622]">
-                      <ShieldCheck className="w-4 h-4 text-[#12263F] shrink-0 mt-0.5" aria-hidden="true" />
+                    <li key={pt} className="flex items-start gap-2 font-body text-body-sm text-[#112250]">
+                      <ShieldCheck className="w-4 h-4 text-[#112250] shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{pt}</span>
                     </li>
                   ))}
@@ -356,7 +356,7 @@ export function SiteFooter() {
                   <button
                     type="button"
                     onClick={() => setActiveDocKey(null)}
-                    className="min-h-[40px] px-5 py-1.5 rounded-full bg-[#12263F] text-white hover:bg-[#1B3659] font-label text-label-sm transition-colors"
+                    className="min-h-[40px] px-5 py-1.5 rounded-full bg-[#112250] text-[#F5F0E9] hover:bg-[#1B3370] font-label text-label-sm transition-colors"
                   >
                     Mengerti
                   </button>

@@ -120,41 +120,41 @@ export default function ObservabilitasPage() {
           <SpotlightCard
             as="section"
             variant="dark"
-            className="w-full bg-gradient-to-br from-[#12263F] via-[#1B3659] to-[#0E1117] border border-white/[0.08] text-white rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_18px_40px_-24px_rgba(18,38,63,0.55)]"
+            className="w-full bg-gradient-to-br from-[#112250] via-[#182C61] to-[#0C193B] border border-[#3C5070]/70 text-[#F5F0E9] rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_18px_40px_-24px_rgba(17,34,80,0.55)]"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#E8D4B0]">
+              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#E0C58F]">
                 Total Keputusan Teraudit
               </span>
-              <Activity className="w-4 h-4 text-[#D49538]" strokeWidth={1.75} aria-hidden="true" />
+              <Activity className="w-4 h-4 text-[#E0C58F]" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <div>
               <p className="font-headline text-4xl sm:text-display-lg tabular-nums">
                 {formatNum(data.total)}
               </p>
-              <p className="font-body text-body-sm mt-1 text-white/85">
+              <p className="font-body text-body-sm mt-1 text-[#C4CEDF]">
                 100% tercatat di Scope Ledger ({data.ledgerEntryCount} entri rantai aktif di server)
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/15 text-body-sm">
+            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-[#3C5070]/60 text-body-sm">
               <div className="min-w-0">
-                <p className="text-white/70 text-[11px]">Model Aktif</p>
+                <p className="text-[#C4CEDF] text-[11px]">Model Aktif</p>
                 <p className="font-mono text-xs sm:text-sm font-medium mt-0.5 truncate">{data.modelName}</p>
               </div>
               <div className="min-w-0">
-                <p className="text-white/70 text-[11px]">Latensi Gate (p50/p95)</p>
+                <p className="text-[#C4CEDF] text-[11px]">Latensi Gate (p50/p95)</p>
                 <p className="font-mono text-xs sm:text-sm font-medium tabular-nums mt-0.5 truncate">
                   {data.gateLatencyP50} ms / {data.gateLatencyP95} ms
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="text-white/70 text-[11px]">Token (In / Out)</p>
+                <p className="text-[#C4CEDF] text-[11px]">Token (In / Out)</p>
                 <p className="font-mono text-xs sm:text-sm font-medium tabular-nums mt-0.5 truncate">
                   {formatNum(data.tokensIn)} / {formatNum(data.tokensOut)}
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="text-white/70 text-[11px]">Error · Retry · Biaya</p>
+                <p className="text-[#C4CEDF] text-[11px]">Error · Retry · Biaya</p>
                 <p className="font-mono text-xs sm:text-sm font-medium tabular-nums mt-0.5 truncate">
                   {data.llmErrors} err · {data.llmRetries} retry · ${data.llmCostUsd.toFixed(4).replace(/0$/, '')}
                 </p>
@@ -172,66 +172,66 @@ export default function ObservabilitasPage() {
           <SpotlightCard
             as="section"
             variant="dark"
-            className="w-full bg-[#0E1117] border border-white/[0.08] text-on-obsidian rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)]"
+            className="w-full bg-[#112250] border border-[#3C5070]/70 text-[#F5F0E9] rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-[0_20px_50px_-24px_rgba(17,34,80,0.48)]"
           >
             <div
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(ellipse 60% 55% at 88% 12%, rgba(212, 149, 56, 0.14), transparent 68%)',
+                  'radial-gradient(ellipse 60% 55% at 88% 12%, rgba(224, 197, 143, 0.16), transparent 68%)',
               }}
               aria-hidden="true"
             />
 
             <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#D49538]">
+              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#E0C58F]">
                 Tier 1 Otomatis
               </span>
-              <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-secondary-container tabular-nums">
+              <span className="font-mono text-mono-sm px-2.5 py-0.5 rounded-full bg-[#182C61] border border-[#3C5070]/70 text-[#E0C58F] tabular-nums">
                 {data.tier1Count} AKSI
               </span>
             </div>
 
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_228px] gap-4 sm:gap-5 items-center">
               <div>
-                <p className="font-headline text-4xl sm:text-display-lg text-white tabular-nums">{data.p1}%</p>
-                <p className="font-body text-body-sm sm:text-body-md text-slate-400 mt-1.5 max-w-md leading-relaxed">
+                <p className="font-headline text-4xl sm:text-display-lg text-[#F5F0E9] tabular-nums">{data.p1}%</p>
+                <p className="font-body text-body-sm sm:text-body-md text-[#C4CEDF] mt-1.5 max-w-md leading-relaxed">
                   Rekap internal reversibel selesai tanpa intervensi manusia, dilengkapi opsi Undo deterministik.
                 </p>
               </div>
 
               {/* Mini Breakdown 2x2 agar bidang kanan kaya informasi & seimbang */}
               <div className="grid grid-cols-2 gap-2.5 font-mono">
-                <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-emerald-300">Tier 1</span>
-                  <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p1}%</p>
-                  <span className="text-[11px] text-slate-400 tabular-nums">{data.tier1Count} aksi</span>
+                <div className="rounded-xl bg-[#182C61]/85 border border-[#3C5070]/65 p-3">
+                  <span className="text-[10px] uppercase tracking-wider text-[#4ADE80]">Tier 1</span>
+                  <p className="text-lg font-semibold text-[#F5F0E9] tabular-nums mt-0.5">{data.p1}%</p>
+                  <span className="text-[11px] text-[#C4CEDF] tabular-nums">{data.tier1Count} aksi</span>
                 </div>
-                <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#D49538]">Tier 2 Staf</span>
-                  <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p2}%</p>
-                  <span className="text-[11px] text-slate-400 tabular-nums">{data.tier2Count} aksi</span>
+                <div className="rounded-xl bg-[#182C61]/85 border border-[#3C5070]/65 p-3">
+                  <span className="text-[10px] uppercase tracking-wider text-[#E0C58F]">Tier 2 Staf</span>
+                  <p className="text-lg font-semibold text-[#F5F0E9] tabular-nums mt-0.5">{data.p2}%</p>
+                  <span className="text-[11px] text-[#C4CEDF] tabular-nums">{data.tier2Count} aksi</span>
                 </div>
-                <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-[#E8D4B0]">Tier 3 Owner</span>
-                  <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p3}%</p>
-                  <span className="text-[11px] text-slate-400 tabular-nums">{data.tier3Count} aksi</span>
+                <div className="rounded-xl bg-[#182C61]/85 border border-[#3C5070]/65 p-3">
+                  <span className="text-[10px] uppercase tracking-wider text-[#F5F0E9]">Tier 3 Owner</span>
+                  <p className="text-lg font-semibold text-[#F5F0E9] tabular-nums mt-0.5">{data.p3}%</p>
+                  <span className="text-[11px] text-[#C4CEDF] tabular-nums">{data.tier3Count} aksi</span>
                 </div>
-                <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
-                  <span className="text-[10px] uppercase tracking-wider text-rose-300">Diblokir</span>
-                  <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p4}%</p>
-                  <span className="text-[11px] text-slate-400 tabular-nums">{data.blockedTotal} aksi</span>
+                <div className="rounded-xl bg-[#182C61]/85 border border-[#3C5070]/65 p-3">
+                  <span className="text-[10px] uppercase tracking-wider text-[#FCA5A5]">Diblokir</span>
+                  <p className="text-lg font-semibold text-[#F5F0E9] tabular-nums mt-0.5">{data.p4}%</p>
+                  <span className="text-[11px] text-[#C4CEDF] tabular-nums">{data.blockedTotal} aksi</span>
                 </div>
               </div>
             </div>
 
-            <div className="relative z-10 flex flex-wrap items-center gap-2.5 pt-4 border-t border-white/[0.08] font-mono text-[12px]">
-              <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-white">
+            <div className="relative z-10 flex flex-wrap items-center gap-2.5 pt-4 border-t border-[#3C5070]/60 font-mono text-[12px]">
+              <span className="px-3 py-1 rounded-full bg-[#182C61] border border-[#3C5070]/65 text-[#F5F0E9]">
                 Aturan: {data.activeVersion}
               </span>
               <span
-                className={`px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] tabular-nums ${
-                  data.consecutiveBlocks > 0 ? 'text-error-container' : 'text-secondary-container'
+                className={`px-3 py-1 rounded-full bg-[#182C61] border border-[#3C5070]/65 tabular-nums ${
+                  data.consecutiveBlocks > 0 ? 'text-[#FCA5A5]' : 'text-[#E0C58F]'
                 }`}
               >
                 Blokir Beruntun: {data.consecutiveBlocks}/{data.maxConsecutiveBlocks}
@@ -324,7 +324,7 @@ export default function ObservabilitasPage() {
         <SpotlightCard
           as="section"
           variant="light"
-          className="bg-white border border-[#E4E0D7] rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
+          className="bg-[#FDFBF7] border border-[#D9CBC2] rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(17,34,80,0.04),0_8px_24px_-12px_rgba(17,34,80,0.08)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
@@ -345,13 +345,13 @@ export default function ObservabilitasPage() {
         <SpotlightCard
           as="section"
           variant="light"
-          className="bg-white border border-[#E4E0D7] rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
+          className="bg-[#FDFBF7] border border-[#D9CBC2] rounded-2xl p-6 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(17,34,80,0.04),0_8px_24px_-12px_rgba(17,34,80,0.08)]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#525B6B]">
+            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#3C5070]">
               Penghematan Waktu Operasional
             </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-[#EFEDE7] border border-[#E4E0D7] text-[#525B6B]">
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-[#ECE5DC] border border-[#D9CBC2] text-[#3C5070]">
               <Clock className="w-3 h-3" aria-hidden="true" />
               <span>Menunggu Baseline</span>
             </span>
@@ -364,10 +364,10 @@ export default function ObservabilitasPage() {
               Metrik ini dicatat jujur hanya setelah sesi evaluasi terstruktur bersama pemilik toko.
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E4E0D7]/70 font-mono text-[11px] text-[#525B6B]">
-            <span className="px-2.5 py-1.5 rounded-lg bg-[#F6F5F1] text-center">Tinjau PO</span>
-            <span className="px-2.5 py-1.5 rounded-lg bg-[#F6F5F1] text-center">Balas Tiket</span>
-            <span className="px-2.5 py-1.5 rounded-lg bg-[#F6F5F1] text-center">Rekap Audit</span>
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#D9CBC2]/70 font-mono text-[11px] text-[#3C5070]">
+            <span className="px-2.5 py-1.5 rounded-lg bg-[#F5F0E9] text-center">Tinjau PO</span>
+            <span className="px-2.5 py-1.5 rounded-lg bg-[#F5F0E9] text-center">Balas Tiket</span>
+            <span className="px-2.5 py-1.5 rounded-lg bg-[#F5F0E9] text-center">Rekap Audit</span>
           </div>
         </SpotlightCard>
       </div>

@@ -49,14 +49,14 @@ export default function LandingPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-page-margin flex flex-col gap-8 sm:gap-10">
             {/* Hero heading & CTA render instan (opacity: 1) demi LCP optimal */}
             <div className="flex flex-col gap-4 sm:gap-5 max-w-4xl">
-              <h1 className="font-headline text-[30px] leading-[1.12] tracking-[-0.025em] sm:text-display-lg text-on-surface text-balance">
-                Kendali agen AI untuk UMKM,
+              <h1 className="font-headline text-[32px] leading-[1.1] tracking-[-0.02em] sm:text-display-lg text-[#112250] text-balance">
+                Kendali deterministik agen AI untuk UMKM,
                 <br />
-                <span className="text-outline">terang alasannya, tegas batasnya.</span>
+                <span className="text-[#3C5070]">terang alasannya, tegas batasnya.</span>
               </h1>
               <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-5 sm:gap-6 pt-1">
-                <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant max-w-xl text-pretty">
-                  Lumina Gate menyatukan kejelasan alasan keputusan agen AI, gerbang validasi deterministik 3-Tier, Consent Gate UU PDP, dan Scope Ledger SHA-256 dalam satu ruang kerja terukur.
+                <p className="font-body text-body-md sm:text-body-lg text-[#3C5070] max-w-xl text-pretty">
+                  Validasi 3-Tier berbasis aturan server, Consent Gate UU PDP, dan rantai audit SHA-256 dalam satu ruang kendali terukur.
                 </p>
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                   <MagneticButton className="inline-flex w-full sm:w-auto">
@@ -66,10 +66,10 @@ export default function LandingPage() {
                     >
                       <Link
                         to="/login"
-                        className="group min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 pl-5 pr-2 py-2 rounded-full bg-[#12263F] text-white hover:bg-[#1B3659] hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+                        className="group min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 pl-5 pr-2 py-2 rounded-full bg-[#112250] text-[#F5F0E9] hover:bg-[#1B3370] hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
                       >
-                        <span className="font-label text-label-lg">Masuk ke Aplikasi</span>
-                        <span className="w-7 h-7 rounded-full bg-[#FAF3E6] text-[#12263F] flex items-center justify-center">
+                        <span className="font-label text-label-lg">Masuk Ruang Kerja</span>
+                        <span className="w-7 h-7 rounded-full bg-[#E0C58F] text-[#112250] flex items-center justify-center">
                           <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                         </span>
                       </Link>
@@ -82,9 +82,9 @@ export default function LandingPage() {
                     >
                       <Link
                         to="/register"
-                        className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-white border border-[#E4E0D7] text-[#111622] hover:bg-[#EFEDE7] hover:border-[#C9C3B6] hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+                        className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#FDFBF7] border border-[#D9CBC2] text-[#112250] hover:bg-[#ECE5DC] hover:border-[#3C5070]/50 hover:-translate-y-0.5 transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
                       >
-                        <span className="font-label text-label-lg">Buat Akun UMKM</span>
+                        <span className="font-label text-label-lg">Daftar Akun Toko</span>
                       </Link>
                     </motion.div>
                   </MagneticButton>
@@ -113,13 +113,13 @@ export default function LandingPage() {
                   </div>
                   <div className="relative w-32 h-32 flex items-center justify-center my-1">
                     <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
-                      <circle cx="60" cy="60" r="50" fill="none" stroke="#262A34" strokeWidth="6" />
+                      <circle cx="60" cy="60" r="50" fill="none" stroke="#3C5070" strokeWidth="6" />
                       <circle
                         cx="60"
                         cy="60"
                         r="50"
                         fill="none"
-                        stroke="#D49538"
+                        stroke="#E0C58F"
                         strokeWidth="6"
                         strokeDasharray="314"
                         strokeDashoffset={pctDash}
@@ -271,24 +271,24 @@ export default function LandingPage() {
         {/* Mengapa Lumina Gate: 3 Kartu Pilar Interaktif dengan Micro-UI */}
         <WhyLuminaSection summary={summary} />
 
-        {/* Transisi full-bleed halus: Mengapa (#F6F5F1) -> Cara Kerja (#0E1117) */}
-        <SectionBlend direction="light-to-dark" toColor="#0E1117" />
+        {/* Transisi full-bleed halus: Mengapa (#F5F0E9) -> Cara Kerja (#112250) */}
+        <SectionBlend direction="light-to-dark" toColor="#112250" />
 
         {/* Cara Kerja: Full-Bleed Dark Surface */}
         <HowItWorksSection summary={summary} isAuthenticated={Boolean(user)} />
 
-        {/* Transisi full-bleed halus: Cara Kerja (#0E1117) -> Fitur Inti (#F6F5F1) */}
-        <SectionBlend direction="dark-to-light" darkColor="#0E1117" toColor="#F6F5F1" />
+        {/* Transisi full-bleed halus: Cara Kerja (#112250) -> Fitur Inti (#F5F0E9) */}
+        <SectionBlend direction="dark-to-light" darkColor="#112250" toColor="#F5F0E9" />
 
         {/* Fitur Inti */}
         <section id="fitur-bento" className="max-w-6xl mx-auto px-4 sm:px-page-margin py-10 sm:py-14 flex flex-col gap-8 sm:gap-10">
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-4">
             <div>
-              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Halaman Inti</span>
-              <h2 className="font-headline text-[26px] leading-[1.16] sm:text-headline-lg text-on-surface mt-1">
-                Semua kendali operasional,
+              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#8A6828]">Modul Inti</span>
+              <h2 className="font-headline text-[26px] leading-[1.16] sm:text-headline-lg text-[#112250] mt-1">
+                Lima kendali operasional,
                 <br />
-                <span className="text-outline">tanpa kerumitan berlebihan.</span>
+                <span className="text-[#3C5070]">dalam satu arsitektur terukur.</span>
               </h2>
             </div>
             <motion.div
@@ -297,7 +297,7 @@ export default function LandingPage() {
             >
               <Link
                 to="/login"
-                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-obsidian text-on-obsidian font-label text-label-lg hover:bg-primary hover:-translate-y-0.5 transition-[transform,background-color] duration-200 ease-out"
+                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#112250] text-[#F5F0E9] font-label text-label-lg hover:bg-[#1B3370] hover:-translate-y-0.5 transition-[transform,background-color] duration-200 ease-out"
               >
                 <span>Masuk &amp; Uji Skenario</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -314,22 +314,22 @@ export default function LandingPage() {
           >
             <SpotlightCard
               variant="light"
-              className="md:col-span-7 bg-white border border-[#E4E0D7] hover:border-[#12263F]/50 hover:-translate-y-0.5 hover:shadow-md rounded-2xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+              className="md:col-span-7 bg-[#FDFBF7] border border-[#D9CBC2] hover:border-[#112250]/50 hover:-translate-y-0.5 hover:shadow-md rounded-2xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
             >
               <Link
                 to={user ? '/intent-studio' : '/login'}
                 className="p-6 flex-1 flex flex-col justify-between gap-4"
               >
                 <div>
-                  <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#8A5612]">Intent Studio</span>
-                  <h3 className="font-headline text-headline-md text-[#111622] mt-1">
+                  <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#8A6828]">Intent Studio</span>
+                  <h3 className="font-headline text-headline-md text-[#112250] mt-1">
                     Aturan Bahasa Alami + Pratinjau JSON
                   </h3>
-                  <p className="font-body text-body-md text-[#525B6B] mt-1">
-                    Kompilasi instruksi pemilik toko, deteksi konflik nominal maupun consent UU PDP, lalu kunci versi kebijakan.
+                  <p className="font-body text-body-md text-[#3C5070] mt-1">
+                    Kompilasi instruksi pemilik toko, deteksi konflik nominal maupun izin UU PDP, lalu kunci versi kebijakan.
                   </p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-[#F6F5F1] border border-[#E4E0D7] font-mono text-mono-sm text-[#111622] break-words">
+                <div className="p-3.5 rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] font-mono text-mono-sm text-[#112250] break-words">
                   max_po_tier2_idr: {summary?.maxPoTier2Idr ?? 5000000} · require_promo_consent:{' '}
                   {String(summary?.requirePromoConsent ?? true)}
                 </div>
@@ -338,20 +338,20 @@ export default function LandingPage() {
 
             <SpotlightCard
               variant="dark"
-              className="md:col-span-5 bg-[#12263F] text-white hover:bg-[#1B3659] hover:-translate-y-0.5 hover:shadow-md rounded-2xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+              className="md:col-span-5 bg-[#112250] text-[#F5F0E9] border border-[#3C5070]/70 hover:bg-[#182C61] hover:-translate-y-0.5 hover:shadow-md rounded-2xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
             >
               <Link
                 to={user ? '/observabilitas' : '/login'}
                 className="p-6 flex-1 flex flex-col justify-between gap-4"
               >
-                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#D49538]">Telemetri Gerbang</span>
+                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#E0C58F]">Telemetri Gerbang</span>
                 <div className="flex items-baseline gap-2">
                   <span className="font-headline text-display-lg tabular-nums">
                     {summary?.gateLatencyP50 ?? 14}
                   </span>
                   <span className="font-title text-title-lg">ms (p50)</span>
                 </div>
-                <p className="font-body text-body-sm text-white/85">
+                <p className="font-body text-body-sm text-[#C4CEDF]">
                   Distribusi persentase Tier dihitung memakai pembulatan Hamilton agar total selalu tepat 100%.
                 </p>
               </Link>
@@ -359,27 +359,27 @@ export default function LandingPage() {
 
             <SpotlightCard
               variant="dark"
-              className="md:col-span-6 bg-[#0E1117] text-[#F4F3EF] border border-[#252B37] hover:border-[#D49538]/60 hover:-translate-y-0.5 hover:shadow-md rounded-2xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
+              className="md:col-span-6 bg-[#112250] text-[#F5F0E9] border border-[#3C5070]/70 hover:border-[#E0C58F]/60 hover:-translate-y-0.5 hover:shadow-md rounded-2xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out"
             >
               <Link
                 to={user ? '/ledger' : '/login'}
                 className="p-6 flex-1 flex flex-col justify-between gap-4"
               >
                 <div>
-                  <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#D49538]">Scope Ledger</span>
-                  <h3 className="font-headline text-headline-md text-[#F4F3EF] mt-1">
+                  <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#E0C58F]">Scope Ledger</span>
+                  <h3 className="font-headline text-headline-md text-[#F5F0E9] mt-1">
                     Jejak Audit SHA-256 + HMAC-SHA256
                   </h3>
                 </div>
-                <div className="divide-y divide-[#252B37] font-mono text-mono-sm">
+                <div className="divide-y divide-[#3C5070]/60 font-mono text-mono-sm">
                   <div className="py-2 flex justify-between gap-2">
-                    <span className="text-[#9AA3B2]">HEAD Terbaru</span>
-                    <span className="text-[#D49538]">
+                    <span className="text-[#C4CEDF]">HEAD Terbaru</span>
+                    <span className="text-[#E0C58F]">
                       {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : '-'}
                     </span>
                   </div>
                   <div className="py-2 flex justify-between items-center gap-2">
-                    <span className="text-[#9AA3B2]">Ekspor CSV</span>
+                    <span className="text-[#C4CEDF]">Ekspor CSV</span>
                     <span className="px-2 py-0.5 rounded-full bg-tier-1-container text-on-tier-1-container">
                       Anti Formula Injection
                     </span>

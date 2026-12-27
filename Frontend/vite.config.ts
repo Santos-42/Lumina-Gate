@@ -4,8 +4,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 const CRITICAL_FONT_PREFIXES = [
-  'space-grotesk-latin-600-normal',
-  'inter-latin-400-normal',
+  'newsreader-latin-opsz-normal',
+  'ibm-plex-sans-latin-400-normal',
 ];
 
 function preloadCriticalFonts(): Plugin {

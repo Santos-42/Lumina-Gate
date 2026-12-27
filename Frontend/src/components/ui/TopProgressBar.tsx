@@ -20,7 +20,7 @@ export function TopProgressBar() {
       aria-hidden="true"
     >
       <motion.div
-        className="h-full bg-gradient-to-r from-[#B87924] via-[#D49538] to-[#B87924] origin-left rounded-r-full shadow-[0_0_8px_rgba(184,121,36,0.45)]"
+        className="h-full bg-gradient-to-r from-[#E0C58F] via-[#F5F0E9] to-[#E0C58F] origin-left rounded-r-full shadow-[0_0_8px_rgba(224,197,143,0.55)]"
         initial={false}
         animate={{
           scaleX: busy ? 0.88 : 1,
