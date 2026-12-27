@@ -439,26 +439,26 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     ? { duration: 0.08 }
                     : { duration: 0.18, ease: EASE_EDITORIAL }
                 }
-                className="fixed z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-[#FDFBF7]/[0.97] backdrop-blur-2xl backdrop-saturate-150 border border-[#D9CBC2] ring-1 ring-[#112250]/[0.06] shadow-[0_24px_64px_-16px_rgba(17,34,80,0.28),inset_0_1px_0_rgba(255,255,255,0.95)] p-4 flex flex-col gap-3.5 text-[#112250]"
+                className="fixed z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-white/[0.94] backdrop-blur-2xl backdrop-saturate-150 border border-slate-200/90 ring-1 ring-slate-900/[0.06] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.24),inset_0_1px_0_rgba(255,255,255,1)] p-4 flex flex-col gap-3.5"
               >
                 {/* Identitas Sesi */}
-                <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#D9CBC2]">
+                <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-200/80">
                   <div className="min-w-0">
-                    <p className="font-title text-title-md text-[#112250] truncate">
+                    <p className="font-title text-title-md text-slate-950 truncate">
                       {user?.name ?? 'Pengelola Ruang Kerja'}
                     </p>
-                    <p className="font-mono text-[11px] text-[#3C5070] truncate">
+                    <p className="font-mono text-[11px] text-slate-600 truncate">
                       {user?.email ?? storeName}
                     </p>
-                    <p className="font-body text-[11px] text-[#3C5070]/85 truncate mt-0.5">
+                    <p className="font-body text-[11px] text-slate-500 truncate mt-0.5">
                       {storeName}
                     </p>
                   </div>
                   <span
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-[11px] shrink-0 ${
                       isOwner
-                        ? 'bg-[#112250] text-[#F5F0E9]'
-                        : 'bg-[#E8F3EE] text-[#114835]'
+                        ? 'bg-cobalt-bright/10 text-primary'
+                        : 'bg-secondary/10 text-secondary'
                     }`}
                   >
                     {isOwner ? (
@@ -471,24 +471,24 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 </div>
 
                 {/* Info Runtime & Kebijakan */}
-                <div className="rounded-xl bg-[#F5F0E9] border border-[#D9CBC2] p-3 flex flex-col gap-1.5 font-mono text-[11px]">
+                <div className="rounded-xl bg-slate-50/90 border border-slate-200/80 p-3 flex flex-col gap-1.5 font-mono text-[11px]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#3C5070]">Runtime</span>
-                    <span className="text-[#112250] font-medium">{runtimeLabel}</span>
+                    <span className="text-slate-500">Runtime</span>
+                    <span className="text-slate-900 font-medium">{runtimeLabel}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#3C5070]">Mesin</span>
-                    <span className="text-[#1B6B50] truncate max-w-[170px]">{engineLabel}</span>
+                    <span className="text-slate-500">Mesin</span>
+                    <span className="text-secondary truncate max-w-[170px]">{engineLabel}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#3C5070]">Kebijakan</span>
-                    <span className="text-[#112250] tabular-nums">
+                    <span className="text-slate-500">Kebijakan</span>
+                    <span className="text-slate-900 tabular-nums">
                       {summary?.activeVersion ?? 'v3'} · {summary?.gateLatencyP50 ?? 14} ms p50
                     </span>
                   </div>
                   {health?.simulation !== false ? (
                     <div className="pt-1">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F8F0DF] border border-[#D9CBC2] text-[#6E4B15] text-[10px]">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-tier-2-container/90 text-on-tier-2-container text-[10px]">
                         Mode Simulasi
                       </span>
                     </div>
@@ -508,9 +508,9 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     }}
                     className={`min-h-[38px] w-full inline-flex items-center justify-between px-3.5 py-2 rounded-xl font-label text-label-sm transition-all duration-200 ${
                       !isOwner
-                        ? 'bg-[#ECE5DC] text-[#3C5070]/60 border border-[#D9CBC2] cursor-not-allowed'
+                        ? 'bg-slate-100 text-slate-400 border border-slate-200/70 cursor-not-allowed'
                         : killSwitchActive
-                          ? 'bg-[#112250] text-[#F5F0E9] hover:bg-[#1B3370]'
+                          ? 'bg-[#0E1117] text-white hover:bg-primary'
                           : 'bg-tier-3 text-white hover:bg-error'
                     }`}
                   >
@@ -540,8 +540,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     }}
                     className={`min-h-[38px] w-full inline-flex items-center justify-between px-3.5 py-2 rounded-xl border font-label text-label-sm transition-all duration-200 ${
                       isOwner
-                        ? 'border-[#D9CBC2] bg-white text-[#112250] hover:bg-[#ECE5DC]'
-                        : 'border-[#D9CBC2]/80 bg-[#ECE5DC] text-[#3C5070]/60 cursor-not-allowed'
+                        ? 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50 hover:border-slate-300'
+                        : 'border-slate-200/70 bg-slate-100 text-slate-400 cursor-not-allowed'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
@@ -557,18 +557,18 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 </div>
 
                 {/* Ganti Akun & Keluar */}
-                <div className="pt-2 border-t border-[#D9CBC2] flex items-center justify-between gap-2">
+                <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2">
                   <Link
                     to="/login"
                     onClick={() => setControlOpen(false)}
-                    className="font-label text-label-sm text-[#112250] hover:underline px-1.5 py-1"
+                    className="font-label text-label-sm text-primary hover:underline px-1.5 py-1"
                   >
                     Ganti Akun
                   </Link>
                   <button
                     type="button"
                     onClick={() => void handleLogout()}
-                    className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[#3C5070] hover:text-tier-3 hover:bg-tier-3-container/60 font-label text-label-sm transition-colors"
+                    className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-slate-600 hover:text-tier-3 hover:bg-tier-3-container/40 font-label text-label-sm transition-colors"
                   >
                     <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>Keluar Sesi</span>
@@ -611,33 +611,33 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       ? { duration: 0.08 }
                       : { duration: 0.28, ease: EASE_EDITORIAL }
                   }
-                  className="fixed inset-x-0 bottom-0 z-10 rounded-t-3xl bg-[#FDFBF7]/[0.98] backdrop-blur-2xl border-t border-[#D9CBC2] text-[#112250] shadow-[0_-20px_60px_-15px_rgba(17,34,80,0.3)] max-h-[85dvh] overflow-y-auto px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4"
+                  className="fixed inset-x-0 bottom-0 z-10 rounded-t-3xl bg-white/[0.96] backdrop-blur-2xl border-t border-slate-200/90 shadow-[0_-20px_60px_-15px_rgba(15,23,42,0.28)] max-h-[85dvh] overflow-y-auto px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4"
                 >
                   {/* Drag Handle */}
-                  <div className="w-10 h-1 rounded-full bg-[#D9CBC2] mx-auto shrink-0" aria-hidden="true" />
+                  <div className="w-10 h-1 rounded-full bg-slate-300/90 mx-auto shrink-0" aria-hidden="true" />
 
                   {/* Header Identitas & Status */}
-                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#D9CBC2]">
+                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200/80">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="font-title text-title-md text-[#112250] truncate">
+                        <p className="font-title text-title-md text-slate-950 truncate">
                           {user?.name ?? 'Pengelola Ruang Kerja'}
                         </p>
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-[11px] shrink-0 ${
                             isOwner
-                              ? 'bg-[#112250] text-[#F5F0E9]'
-                              : 'bg-[#E8F3EE] text-[#114835]'
+                              ? 'bg-cobalt-bright/10 text-primary'
+                              : 'bg-secondary/10 text-secondary'
                           }`}
                         >
                           {user?.role ?? 'Tamu'}
                         </span>
                       </div>
-                      <p className="font-body text-[12px] text-[#3C5070] truncate mt-0.5">
+                      <p className="font-body text-[12px] text-slate-500 truncate mt-0.5">
                         {storeName}
                       </p>
                       <div className="flex flex-wrap items-center gap-2 mt-2 font-mono text-[11px]">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECE5DC] text-[#112250] tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 tabular-nums">
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${
                               isFrozen || health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
@@ -652,7 +652,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                               : `DB OK · ${summary?.gateLatencyP50 ?? 14} ms`}
                           </span>
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#ECE5DC] text-[#3C5070]">
+                        <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
                           {runtimeLabel}
                         </span>
                       </div>
@@ -661,7 +661,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       type="button"
                       onClick={() => setMobileMenuOpen(false)}
                       aria-label="Tutup menu navigasi"
-                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-[#ECE5DC] text-[#3C5070] hover:text-[#112250] shrink-0"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:text-slate-950 shrink-0"
                     >
                       <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -679,14 +679,14 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                           onClick={() => setMobileMenuOpen(false)}
                           className={`min-h-[48px] flex items-center justify-between px-4 py-2.5 rounded-2xl font-label text-label-md transition-colors ${
                             isActive
-                              ? 'bg-[#112250] text-[#F5F0E9]'
-                              : 'bg-[#F5F0E9] text-[#112250] hover:bg-[#ECE5DC]'
+                              ? 'bg-[#0E1117] text-white'
+                              : 'bg-slate-50 text-slate-800 hover:bg-slate-100'
                           }`}
                         >
                           <span className="inline-flex items-center gap-3">
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-[#E0C58F]' : 'text-[#3C5070]'
+                                isActive ? 'text-secondary-container' : 'text-slate-500'
                               }`}
                               strokeWidth={1.75}
                               aria-hidden="true"
@@ -700,7 +700,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                                   ? 'bg-tier-3 text-white'
                                   : isActive
                                     ? 'bg-white/20 text-white'
-                                    : 'bg-[#D9CBC2] text-[#112250]'
+                                    : 'bg-slate-200 text-slate-700'
                               }`}
                             >
                               {pendingCount}
@@ -712,7 +712,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   </nav>
 
                   {/* Kontrol Sistem RBAC */}
-                  <div className="pt-2 border-t border-[#D9CBC2] grid grid-cols-2 gap-2">
+                  <div className="pt-2 border-t border-slate-200/80 grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       disabled={!isOwner}
@@ -722,9 +722,9 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       }}
                       className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl font-label text-label-sm ${
                         !isOwner
-                          ? 'bg-[#ECE5DC] text-[#3C5070]/60 border border-[#D9CBC2] cursor-not-allowed'
+                          ? 'bg-slate-100 text-slate-400 border border-slate-200/70 cursor-not-allowed'
                           : killSwitchActive
-                            ? 'bg-[#112250] text-[#F5F0E9]'
+                            ? 'bg-[#0E1117] text-white'
                             : 'bg-tier-3 text-white'
                       }`}
                     >
@@ -745,8 +745,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       }}
                       className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border font-label text-label-sm ${
                         isOwner
-                          ? 'border-[#D9CBC2] bg-white text-[#112250]'
-                          : 'border-[#D9CBC2]/80 bg-[#ECE5DC] text-[#3C5070]/60 cursor-not-allowed'
+                          ? 'border-slate-200 bg-white text-slate-900'
+                          : 'border-slate-200/70 bg-slate-100 text-slate-400 cursor-not-allowed'
                       }`}
                     >
                       {isOwner ? (
@@ -759,18 +759,18 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   </div>
 
                   {/* Footer Aksi Akun */}
-                  <div className="pt-2 border-t border-[#D9CBC2] flex items-center justify-between gap-2">
+                  <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2">
                     <Link
                       to="/login"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="min-h-[44px] inline-flex items-center px-2 font-label text-label-sm text-[#112250]"
+                      className="min-h-[44px] inline-flex items-center px-2 font-label text-label-sm text-primary"
                     >
                       Ganti Akun
                     </Link>
                     <button
                       type="button"
                       onClick={() => void handleLogout()}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl text-[#3C5070] hover:text-tier-3 hover:bg-tier-3-container/60 font-label text-label-sm"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-xl text-slate-700 hover:text-tier-3 hover:bg-tier-3-container/40 font-label text-label-sm"
                     >
                       <LogOut className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                       <span>Keluar Sesi</span>
@@ -786,7 +786,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
 
   return (
     <WorkspaceSyncContext.Provider value={systemRevision}>
-      <div className="min-h-screen bg-[#F5F0E9] text-[#112250] flex flex-col">
+      <div className="min-h-screen bg-[#F6F5F1] text-on-surface flex flex-col">
         {/* Fixed Floating Glass Top Navbar (Zero CLS saat morphing idle-compact <-> expanded) */}
         <header className="fixed top-3 inset-x-0 z-40 px-4 sm:px-6 pointer-events-none">
           {/* Desktop Single-Shell Fixed-Center Glass Capsule (Zero FLIP scaleX, Zero Overlap) */}
@@ -827,10 +827,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   setNavFocused(false);
                 }
               }}
-              className={`relative isolate h-[56px] rounded-full overflow-hidden pointer-events-auto bg-[#112250]/[0.92] backdrop-blur-2xl backdrop-saturate-150 border border-[#E0C58F]/[0.22] ring-1 ring-white/[0.08] text-[#F5F0E9] ${
+              className={`relative isolate h-[56px] rounded-full overflow-hidden pointer-events-auto bg-white/[0.86] backdrop-blur-2xl backdrop-saturate-150 border border-white/90 ring-1 ring-slate-900/[0.08] ${
                 scrolled
-                  ? 'shadow-[0_18px_44px_-12px_rgba(17,34,80,0.52),inset_0_1px_0_rgba(224,197,143,0.16)]'
-                  : 'shadow-[0_16px_40px_-14px_rgba(17,34,80,0.42),inset_0_1px_0_rgba(224,197,143,0.14)]'
+                  ? 'shadow-[0_18px_42px_-12px_rgba(15,23,42,0.20),inset_0_1px_0_rgba(255,255,255,0.98)]'
+                  : 'shadow-[0_14px_38px_-12px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)]'
               }`}
             >
               {/* Lapisan 1: Expanded Layer (stacking & pointer-events terkunci satu pintu di wrapper) */}
@@ -865,14 +865,14 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     <Link
                       to="/"
                       tabIndex={navCompact ? -1 : 0}
-                      className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-[#E0C58F]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-[#112250]"
+                      className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-[#12263F]/30 focus-visible:ring-offset-2"
                     >
-                      <LuminaGateWordmark variant="dark" size="sm" />
+                      <LuminaGateWordmark variant="light" size="sm" />
                     </Link>
                   </div>
 
-                  {/* Zona Tengah: Royal Sapphire Nav Track + Active Pill beraksen Quicksand */}
-                  <div className="flex items-center gap-0.5 p-1 rounded-full bg-[#0C193B]/65 border border-[#3C5070]/60 shrink-0">
+                  {/* Zona Tengah: Glass Nav Track + Frosted Glass Elevated Pill (tanpa nested backdrop-blur) */}
+                  <div className="flex items-center gap-0.5 p-1 rounded-full bg-slate-900/[0.045] border border-slate-900/[0.06] shrink-0">
                     {NAV_ITEMS.map((item) => {
                       const Icon = item.icon;
                       const isActive = pathname.startsWith(item.to);
@@ -882,10 +882,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                           to={item.to}
                           tabIndex={navCompact ? -1 : 0}
                           data-nav-item={item.to}
-                          className={`relative min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#E0C58F]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-[#112250] ${
+                          className={`relative min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/30 focus-visible:ring-offset-1 ${
                             isActive
-                              ? 'text-white font-semibold'
-                              : 'text-[#F5F0E9]/80 hover:text-white'
+                              ? 'text-slate-900 font-semibold'
+                              : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
                           {isActive ? (
@@ -894,13 +894,13 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                               transition={
                                 prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV
                               }
-                              className="absolute inset-0 rounded-full bg-[#3C5070]/65 border border-[#E0C58F]/35 shadow-[inset_0_-2px_0_#E0C58F,0_2px_10px_-2px_rgba(12,25,59,0.45)]"
+                              className="absolute inset-0 rounded-full bg-white/95 border border-slate-200/80 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,1)]"
                               aria-hidden="true"
                             />
                           ) : null}
                           <Icon
                             className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-colors duration-200 ${
-                              isActive ? 'text-[#E0C58F]' : 'text-[#C4CEDF]'
+                              isActive ? 'text-cobalt-bright' : 'text-slate-500'
                             }`}
                             strokeWidth={1.75}
                             aria-hidden="true"
@@ -910,8 +910,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                             <span
                               className={`relative z-10 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full font-mono text-[11px] tabular-nums ${
                                 pendingCount > 0
-                                  ? 'bg-[#992634] text-white'
-                                  : 'bg-[#0C193B]/80 text-[#F5F0E9]'
+                                  ? 'bg-tier-3 text-white'
+                                  : 'bg-slate-200/85 text-slate-700'
                               }`}
                             >
                               {pendingCount}
@@ -927,29 +927,29 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     {isFrozen ? (
                       <span
                         data-nav-telemetry="true"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-[#992634]/70 bg-[#992634]/25 text-[#F8E8EA] font-mono text-[11px] font-semibold tabular-nums"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-tier-3/40 bg-tier-3-container text-tier-3 font-mono text-[11px] font-semibold tabular-nums"
                         title="Eksekusi agen sedang dibekukan"
                       >
-                        <span className="w-2 h-2 rounded-full bg-[#F87171]" aria-hidden="true" />
+                        <span className="w-2 h-2 rounded-full bg-tier-3" aria-hidden="true" />
                         <span>{killSwitchActive ? 'KILL SWITCH' : 'AUTO-PAUSE'}</span>
                       </span>
                     ) : (
                       <span
                         data-nav-telemetry="true"
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#3C5070]/70 bg-[#182C61]/80 font-mono text-[11px] text-[#F5F0E9] tabular-nums"
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200/80 bg-white/85 font-mono text-[11px] text-slate-700 tabular-nums"
                         title="Status database dan latensi gerbang p50"
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${
-                              health?.db_ok === false ? 'bg-[#F87171]' : 'bg-[#4ADE80]'
+                              health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
                             }`}
                             aria-hidden="true"
                           />
                           <span>{health?.db_ok === false ? 'DB OFF' : 'DB OK'}</span>
                         </span>
-                        <span className="h-3 w-px bg-[#3C5070]" aria-hidden="true" />
-                        <span className="text-[#E0C58F] font-medium">
+                        <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
+                        <span className="text-primary font-medium">
                           {summary?.gateLatencyP50 ?? 14} ms
                         </span>
                       </span>
@@ -962,10 +962,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       onClick={openQuickPalette}
                       aria-label="Buka navigasi cepat (Command K)"
                       title="Navigasi Cepat (⌘K atau Esc)"
-                      className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-[#3C5070]/70 bg-[#182C61]/75 hover:bg-[#3C5070]/60 hover:border-[#E0C58F]/45 text-[#F5F0E9]/85 hover:text-white transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#E0C58F]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-[#112250]"
+                      className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/30 focus-visible:ring-offset-2"
                     >
-                      <Search className="w-3.5 h-3.5 text-[#E0C58F]" strokeWidth={1.75} aria-hidden="true" />
-                      <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0C193B] border border-[#3C5070] text-[#E0C58F] leading-none">
+                      <Search className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 text-slate-700 leading-none">
                         ⌘K
                       </kbd>
                     </motion.button>
@@ -979,25 +979,25 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       aria-haspopup="menu"
                       aria-label="Buka Control Center dan akun"
                       onClick={(e) => toggleControlPopover(e.currentTarget)}
-                      className={`min-h-[36px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#E0C58F]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-[#112250] ${
+                      className={`min-h-[36px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/30 focus-visible:ring-offset-2 ${
                         controlOpen
-                          ? 'border-[#E0C58F]/65 bg-[#3C5070]/70 shadow-sm'
-                          : 'border-[#3C5070]/70 bg-[#182C61]/75 hover:bg-[#3C5070]/60 hover:border-[#E0C58F]/45'
+                          ? 'border-[#B87924]/60 bg-white shadow-sm'
+                          : 'border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300'
                       }`}
                     >
                       <span
                         className={`w-6 h-6 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold ${
-                          isOwner ? 'bg-[#E0C58F] text-[#112250]' : 'bg-[#3C5070] text-[#F5F0E9]'
+                          isOwner ? 'bg-cobalt-bright text-white' : 'bg-secondary text-white'
                         }`}
                       >
                         {initials}
                       </span>
-                      <span className="font-label text-label-sm text-[#F5F0E9]">
+                      <span className="font-label text-label-sm text-slate-900">
                         {user?.role ?? 'Tamu'}
                       </span>
                       <ChevronDown
-                        className={`w-3.5 h-3.5 text-[#C4CEDF] transition-transform duration-200 ${
-                          controlOpen ? 'rotate-180 text-[#E0C58F]' : ''
+                        className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
+                          controlOpen ? 'rotate-180 text-primary' : ''
                         }`}
                         strokeWidth={1.75}
                         aria-hidden="true"
@@ -1037,37 +1037,37 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   <Link
                     to="/"
                     tabIndex={navCompact ? 0 : -1}
-                    className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-[#E0C58F]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-[#112250]"
+                    className="inline-flex items-center shrink-0 py-0.5 rounded-lg hover:opacity-90 transition-opacity focus-visible:ring-2 focus-visible:ring-[#12263F]/30 focus-visible:ring-offset-2"
                   >
-                    <LuminaGateWordmark variant="dark" size="sm" />
+                    <LuminaGateWordmark variant="light" size="sm" />
                   </Link>
 
-                  <span className="h-4 w-px bg-[#3C5070]/80 shrink-0" aria-hidden="true" />
+                  <span className="h-4 w-px bg-slate-200/90 shrink-0" aria-hidden="true" />
 
                   <button
                     type="button"
                     tabIndex={navCompact ? 0 : -1}
                     onClick={() => setNavCompact(false)}
                     title="Klik atau arahkan kursor untuk menampilkan semua menu"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#182C61]/85 border border-[#3C5070]/75 font-label text-label-sm text-[#F5F0E9] hover:bg-[#3C5070]/65 transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/[0.045] border border-slate-900/[0.06] font-label text-label-sm text-slate-900 hover:bg-slate-900/[0.08] transition-colors whitespace-nowrap"
                   >
                     <ActiveNavIcon
-                      className="w-3.5 h-3.5 text-[#E0C58F] shrink-0"
+                      className="w-3.5 h-3.5 text-cobalt-bright shrink-0"
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
                     <span>{activeNav.label}</span>
                     {pendingCount > 0 ? (
-                      <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#992634] text-white font-mono text-[10px] tabular-nums">
+                      <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-tier-3 text-white font-mono text-[10px] tabular-nums">
                         {pendingCount}
                       </span>
                     ) : null}
                   </button>
 
-                  <span className="h-4 w-px bg-[#3C5070]/80 shrink-0" aria-hidden="true" />
+                  <span className="h-4 w-px bg-slate-200/90 shrink-0" aria-hidden="true" />
 
                   <span
-                    className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F5F0E9] tabular-nums shrink-0"
+                    className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-700 tabular-nums shrink-0"
                     title={
                       isFrozen
                         ? 'Eksekusi agen dibekukan'
@@ -1076,7 +1076,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   >
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        isFrozen || health?.db_ok === false ? 'bg-[#F87171]' : 'bg-[#4ADE80]'
+                        isFrozen || health?.db_ok === false ? 'bg-tier-3' : 'bg-tier-1'
                       }`}
                       aria-hidden="true"
                     />
@@ -1089,10 +1089,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     onClick={openQuickPalette}
                     aria-label="Buka navigasi cepat (Command K)"
                     title="Navigasi Cepat (⌘K)"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-[#3C5070]/70 bg-[#182C61]/80 hover:bg-[#3C5070]/65 text-[#F5F0E9] transition-all duration-150 shrink-0"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-slate-200/85 bg-white/85 hover:bg-white hover:border-slate-300 text-slate-600 hover:text-slate-900 transition-all duration-150 shrink-0"
                   >
-                    <Search className="w-3 h-3 text-[#E0C58F]" strokeWidth={1.75} aria-hidden="true" />
-                    <kbd className="font-mono text-[10px] text-[#E0C58F] leading-none">⌘K</kbd>
+                    <Search className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+                    <kbd className="font-mono text-[10px] text-slate-700 leading-none">⌘K</kbd>
                   </button>
 
                   <button
@@ -1102,9 +1102,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     aria-haspopup="menu"
                     aria-label="Buka Control Center dan akun"
                     onClick={(e) => toggleControlPopover(e.currentTarget)}
-                    className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold shadow-sm hover:opacity-95 transition-opacity focus-visible:ring-2 focus-visible:ring-[#E0C58F]/50 shrink-0 ${
-                      isOwner ? 'bg-[#E0C58F] text-[#112250]' : 'bg-[#3C5070] text-[#F5F0E9]'
-                    }`}
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold text-white shadow-sm hover:opacity-95 transition-opacity focus-visible:ring-2 focus-visible:ring-[#12263F]/30 focus-visible:ring-offset-2 shrink-0"
+                    style={{
+                      backgroundColor: isOwner ? '#12263F' : '#0F6E56',
+                    }}
                   >
                     {initials}
                   </button>
@@ -1113,29 +1114,29 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
             </motion.nav>
           </div>
 
-          {/* Mobile Floating Royal Blue Top Pill (< lg) - 3 zona bersih, tap target >= 44px */}
-          <div className="lg:hidden pointer-events-auto h-[52px] mx-1 rounded-full px-2.5 bg-[#112250]/[0.92] backdrop-blur-xl border border-[#E0C58F]/[0.22] ring-1 ring-white/[0.08] shadow-[0_12px_32px_-10px_rgba(17,34,80,0.45)] text-[#F5F0E9] flex items-center justify-between gap-2">
+          {/* Mobile Floating Glass Top Pill (< lg) - 3 zona bersih, tap target >= 44px */}
+          <div className="lg:hidden pointer-events-auto h-[52px] mx-1 rounded-full px-2.5 bg-white/[0.88] backdrop-blur-xl border border-white/85 ring-1 ring-slate-900/[0.08] shadow-[0_10px_28px_-10px_rgba(15,23,42,0.16)] flex items-center justify-between gap-2">
             {/* Kiri: Logo ringkas + Nama Halaman Aktif */}
             <div className="flex items-center gap-2 min-w-0 pl-1">
               <Link
                 to="/"
                 className="inline-flex items-center shrink-0 min-h-[40px] rounded-full hover:opacity-90 transition-opacity"
               >
-                <LuminaGateWordmark variant="dark" compact size="sm" />
+                <LuminaGateWordmark variant="light" compact size="sm" />
               </Link>
-              <span className="h-4 w-px bg-[#3C5070]/80 shrink-0" aria-hidden="true" />
+              <span className="h-4 w-px bg-slate-200 shrink-0" aria-hidden="true" />
               <div className="inline-flex items-center gap-1.5 min-w-0">
                 <ActiveNavIcon
-                  className="w-3.5 h-3.5 text-[#E0C58F] shrink-0"
+                  className="w-3.5 h-3.5 text-cobalt-bright shrink-0"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <span className="font-label text-label-sm text-[#F5F0E9] truncate">
+                <span className="font-label text-label-sm text-slate-900 truncate">
                   {activeNav.label}
                 </span>
                 {pendingCount > 0 ? (
                   <span
-                    className="w-2 h-2 rounded-full bg-[#F87171] shrink-0"
+                    className="w-2 h-2 rounded-full bg-tier-3 shrink-0"
                     title={`${pendingCount} antrean menunggu`}
                     aria-hidden="true"
                   />
@@ -1149,7 +1150,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 type="button"
                 onClick={openQuickPalette}
                 aria-label="Buka navigasi cepat (Command K)"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-[#E0C58F] hover:bg-[#3C5070]/50 transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors"
               >
                 <Search className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -1162,19 +1163,19 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 }}
                 aria-expanded={mobileMenuOpen}
                 aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-                className="min-h-[44px] inline-flex items-center gap-1.5 pl-1.5 pr-2.5 rounded-full border border-[#3C5070]/75 bg-[#182C61]/85 text-[#F5F0E9] hover:bg-[#3C5070]/60 transition-colors"
+                className="min-h-[44px] inline-flex items-center gap-1.5 pl-1.5 pr-2.5 rounded-full border border-slate-200/85 bg-white/90 text-slate-900 hover:bg-slate-50 transition-colors"
               >
                 <span
                   className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold ${
-                    isOwner ? 'bg-[#E0C58F] text-[#112250]' : 'bg-[#3C5070] text-[#F5F0E9]'
+                    isOwner ? 'bg-cobalt-bright text-white' : 'bg-secondary text-white'
                   }`}
                 >
                   {initials}
                 </span>
                 {mobileMenuOpen ? (
-                  <X className="w-4 h-4 text-[#E0C58F]" strokeWidth={1.75} aria-hidden="true" />
+                  <X className="w-4 h-4 text-slate-600" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
-                  <Menu className="w-4 h-4 text-[#F5F0E9]" strokeWidth={1.75} aria-hidden="true" />
+                  <Menu className="w-4 h-4 text-slate-600" strokeWidth={1.75} aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -1212,7 +1213,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   Pulihkan Sistem
                 </button>
               ) : (
-                <span className="font-mono text-mono-sm px-3 py-1 rounded-full bg-[#112250]/30">
+                <span className="font-mono text-mono-sm px-3 py-1 rounded-full bg-[#0E1117]/30">
                   Menunggu Owner
                 </span>
               )}

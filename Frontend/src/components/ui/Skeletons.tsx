@@ -6,9 +6,9 @@ function ShimmerBlock({ className }: { className: string }) {
 
 function SkeletonStatusHeader({ label }: { label: string }) {
   return (
-    <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#FDFBF7] border border-[#D9CBC2] w-fit shadow-sm">
-      <Loader2 className="w-4 h-4 text-[#8A6828] animate-spin shrink-0" strokeWidth={2} aria-hidden="true" />
-      <span className="font-label text-label-sm text-[#112250]">{label}</span>
+    <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-[#E4E0D7] w-fit shadow-sm">
+      <Loader2 className="w-4 h-4 text-[#B87924] animate-spin shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span className="font-label text-label-sm text-[#12263F]">{label}</span>
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function InboxSkeleton() {
 export function ObservabilitasSkeleton() {
   return (
     <div className="flex flex-col gap-5" role="status" aria-label="Memuat Dasbor Observabilitas">
-      <SkeletonStatusHeader label="Menghitung distribusi 3-Tier & latensi gerbang..." />
+      <SkeletonStatusHeader label="Menghitung telemetri 3-Tier & latensi gerbang..." />
       <div className="flex flex-col gap-2">
         <ShimmerBlock className="h-4 w-28" />
         <ShimmerBlock className="h-9 w-80 max-w-full" />
@@ -81,7 +81,7 @@ export function ObservabilitasSkeleton() {
 export function LedgerSkeleton() {
   return (
     <div className="flex flex-col gap-5" role="status" aria-label="Memuat Scope Ledger">
-      <SkeletonStatusHeader label="Memuat catatan Scope Ledger & memverifikasi rantai SHA-256..." />
+      <SkeletonStatusHeader label="Memuat catatan Scope Ledger & memverifikasi integritas rantai..." />
       <div className="flex flex-wrap justify-between gap-4">
         <div className="flex flex-col gap-2">
           <ShimmerBlock className="h-4 w-28" />

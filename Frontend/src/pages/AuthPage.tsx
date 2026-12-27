@@ -402,7 +402,7 @@ export default function AuthPage() {
             type="submit"
             disabled={loginBusy}
             aria-busy={loginBusy}
-            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#112250] text-[#F5F0E9] hover:bg-[#1B3370] transition-colors font-label text-label-lg"
+            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#12263F] text-white hover:bg-[#1B3659] transition-colors font-label text-label-lg"
           >
             {loginBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
             <span>{loginBusy ? 'Memverifikasi kredensial...' : 'Masuk ke Ruang Kerja'}</span>
@@ -572,7 +572,7 @@ export default function AuthPage() {
             type="submit"
             disabled={regBusy}
             aria-busy={regBusy}
-            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#112250] text-[#F5F0E9] hover:bg-[#1B3370] transition-colors font-label text-label-md"
+            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#12263F] text-white hover:bg-[#1B3659] transition-colors font-label text-label-md"
           >
             {regBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
             <span>{regBusy ? 'Membuat akun di D1...' : 'Buat Akun & Masuk'}</span>
@@ -685,7 +685,7 @@ export default function AuthPage() {
             initial={false}
             animate={{ x: isRegister ? '0%' : '100%' }}
             transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_SLIDER}
-            className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden bg-[#112250] text-[#F5F0E9] shadow-[0_24px_60px_-24px_rgba(17,34,80,0.5)]"
+            className="absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden bg-[#0E1117] text-white shadow-[0_24px_60px_-24px_rgba(11,14,20,0.45)]"
           >
             <div className="relative h-full w-full overflow-hidden">
               {/* Pencahayaan ambient top-edge sangat halus */}
@@ -693,13 +693,13 @@ export default function AuthPage() {
                 className="pointer-events-none absolute inset-0 z-0"
                 style={{
                   background:
-                    'radial-gradient(ellipse 65% 40% at 50% 0%, rgba(224,197,143,0.12), transparent 70%)',
+                    'radial-gradient(ellipse 65% 40% at 50% 0%, rgba(56,189,248,0.08), transparent 70%)',
                 }}
                 aria-hidden="true"
               />
               {/* Hairline struktural tepi pertemuan */}
               <div
-                className={`pointer-events-none absolute inset-y-0 w-px z-20 bg-gradient-to-b from-[#3C5070]/40 via-[#E0C58F]/55 to-[#3C5070]/40 ${
+                className={`pointer-events-none absolute inset-y-0 w-px z-20 bg-gradient-to-b from-white/10 via-[#86F2E4]/45 to-white/10 ${
                   isRegister ? 'right-0' : 'left-0'
                 }`}
                 aria-hidden="true"
@@ -709,8 +709,8 @@ export default function AuthPage() {
                 <div className="flex flex-col gap-3">
                   <div className="w-full flex items-center justify-between gap-2">
                     <LuminaGateWordmark variant="dark" size="md" />
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.08em] px-2.5 py-1 rounded-full bg-[#182C61] border border-[#3C5070]/75 text-[#E0C58F]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#E0C58F]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.08em] px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 text-secondary-container">
+                      <span className="w-1.5 h-1.5 rounded-full bg-secondary-container" aria-hidden="true" />
                       {summary?.runtimeMode === 'cloudflare-d1' || runtimeMode === 'cloudflare-d1'
                         ? 'D1 EDGE'
                         : 'LOKAL EDGE'}
@@ -724,7 +724,7 @@ export default function AuthPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                       transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
-                      className="font-display text-[21px] lg:text-[23px] font-semibold text-[#F5F0E9] leading-[1.22] tracking-[-0.02em] text-balance"
+                      className="font-display text-[21px] lg:text-[23px] font-semibold text-white leading-[1.22] tracking-[-0.02em] text-balance"
                     >
                       {isRegister
                         ? 'Kembali ke ruang kendali gerbang Anda.'
@@ -733,15 +733,15 @@ export default function AuthPage() {
                   </AnimatePresence>
                 </div>
 
-                {/* Tengah: Studio Product Explainer Video dalam bingkai Royal Deep */}
+                {/* Tengah: Studio Product Explainer Video menyatu penuh pada #0E1117 */}
                 <div className="relative w-full my-auto flex items-center justify-center">
                   <div
-                    className="relative w-full overflow-hidden rounded-xl bg-[#0C193B] border border-[#3C5070]/60"
+                    className="relative w-full overflow-hidden bg-[#0E1117]"
                     style={{
                       WebkitMaskImage:
-                        'radial-gradient(ellipse 96% 94% at 50% 50%, #000 80%, transparent 100%)',
+                        'radial-gradient(ellipse 93% 90% at 50% 50%, #000 74%, transparent 100%)',
                       maskImage:
-                        'radial-gradient(ellipse 96% 94% at 50% 50%, #000 80%, transparent 100%)',
+                        'radial-gradient(ellipse 93% 90% at 50% 50%, #000 74%, transparent 100%)',
                     }}
                   >
                     {prefersReducedMotion && !reducedMotionPlaying ? (
@@ -807,7 +807,7 @@ export default function AuthPage() {
                     whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                     type="button"
                     onClick={() => switchMode(isRegister ? 'login' : 'register')}
-                    className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-[#E0C58F]/65 bg-[#182C61]/80 hover:bg-[#E0C58F] hover:text-[#112250] backdrop-blur-sm text-[#F5F0E9] font-label text-label-md transition-[transform,border-color,background-color,color] duration-200 ease-out"
+                    className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-[#0E1117] backdrop-blur-sm text-white font-label text-label-md transition-[transform,border-color,background-color,color] duration-200 ease-out"
                   >
                     {isRegister ? (
                       <>
@@ -830,7 +830,7 @@ export default function AuthPage() {
           /* === MOBILE / TABLET SINGLE AUTH CARD (< lg) - Form & Demo Autofill Above The Fold === */
           <div className="w-full max-w-md rounded-2xl border border-slate-200/90 bg-white shadow-xl overflow-hidden flex flex-col">
             {/* Slim Dark Telemetry Strip */}
-            <div className="px-4 py-2.5 bg-[#112250] text-[#F5F0E9] flex items-center justify-between gap-2">
+            <div className="px-4 py-2.5 bg-[#0E1117] text-white flex items-center justify-between gap-2">
               <LuminaGateWordmark variant="dark" compact size="sm" />
               <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-secondary-container tabular-nums">
                 {summary?.gateLatencyP50 ?? 14} ms · 0 PII

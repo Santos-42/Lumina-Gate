@@ -33,17 +33,11 @@ export function LuminaGateLoader({
       <LuminaGateWordmark variant={variant} size="lg" animated />
       <div
         className={`relative h-[2px] w-44 rounded-full overflow-hidden ${
-          isDark ? 'bg-[#3C5070]/45' : 'bg-[#D9CBC2]'
+          isDark ? 'bg-white/15' : 'bg-slate-200'
         }`}
         aria-hidden="true"
       >
-        <div
-          className={`lg-loader-shimmer absolute inset-y-0 left-0 w-1/2 rounded-full ${
-            isDark
-              ? 'bg-gradient-to-r from-[#3C5070] via-[#E0C58F] to-[#F5F0E9]'
-              : 'bg-gradient-to-r from-[#112250] via-[#3C5070] to-[#E0C58F]'
-          }`}
-        />
+        <div className="lg-loader-shimmer absolute inset-y-0 left-0 w-1/2 rounded-full bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#86F2E4]" />
       </div>
       {label ? (
         <p className={`font-body text-body-sm ${isDark ? 'text-slate-300' : 'text-on-surface-variant'}`}>

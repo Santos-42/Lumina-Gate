@@ -131,10 +131,10 @@ export function FloatingPillNav() {
         }}
         style={{
           boxShadow: scrolled
-            ? '0 16px 40px -12px rgba(17, 34, 80, 0.48), inset 0 1px 0 rgba(224, 197, 143, 0.16)'
-            : '0 12px 32px -10px rgba(17, 34, 80, 0.36), inset 0 1px 0 rgba(224, 197, 143, 0.14)',
+            ? '0 14px 36px -12px rgba(15, 17, 21, 0.18), 0 4px 12px -4px rgba(15, 17, 21, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92)'
+            : '0 8px 24px -10px rgba(15, 17, 21, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95)',
         }}
-        className={`pointer-events-auto max-w-[calc(100vw-1.5rem)] flex items-center rounded-full border border-[#E0C58F]/[0.22] ring-1 ring-white/[0.08] bg-[#112250]/[0.92] text-[#F5F0E9] backdrop-blur-2xl backdrop-saturate-150 transition-colors duration-state-change ${
+        className={`pointer-events-auto max-w-[calc(100vw-1.5rem)] flex items-center rounded-full border border-[#E4E0D7] bg-white/[0.90] backdrop-blur-xl transition-colors duration-state-change ${
           collapsed ? 'gap-2.5 sm:gap-3 pl-3.5 sm:pl-4 pr-1.5 py-1.5' : 'gap-2.5 sm:gap-4 pl-3.5 sm:pl-5 pr-1.5 sm:pr-2 py-1.5'
         }`}
       >
@@ -143,7 +143,7 @@ export function FloatingPillNav() {
           href="#top"
           className="inline-flex items-center shrink-0 min-h-[32px] rounded-full focus-visible:outline-offset-4"
         >
-          <LuminaGateWordmark variant="dark" compact={collapsed} size="sm" />
+          <LuminaGateWordmark variant="light" compact={collapsed} size="sm" />
         </a>
 
         {/* Isi tengah: track pil dengan indikator meluncur vs pil ringkas */}
@@ -155,9 +155,9 @@ export function FloatingPillNav() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.94 }}
               transition={{ duration: 0.16 }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#182C61]/85 border border-[#3C5070]/70 font-label text-label-sm text-[#F5F0E9] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100/90 font-label text-label-sm text-on-surface whitespace-nowrap"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E0C58F]" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#B87924]" aria-hidden="true" />
               <span>{activeLabel}</span>
             </motion.span>
           ) : (
@@ -167,7 +167,7 @@ export function FloatingPillNav() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.16 }}
-              className="hidden md:flex items-center gap-0.5 bg-[#0C193B]/65 p-1 rounded-full border border-[#3C5070]/60"
+              className="hidden md:flex items-center gap-0.5 bg-slate-100/80 p-1 rounded-full border border-slate-200/60"
             >
               {SECTIONS.map((sec) => {
                 const isActive = activeSection === sec.id;
@@ -178,15 +178,15 @@ export function FloatingPillNav() {
                     onClick={() => setActiveSection(sec.id)}
                     className={`relative px-3.5 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap transition-colors ${
                       isActive
-                        ? 'text-white'
-                        : 'text-[#F5F0E9]/80 hover:text-white'
+                        ? 'text-on-surface'
+                        : 'text-slate-600 hover:text-on-surface'
                     }`}
                   >
                     {isActive ? (
                       <motion.span
                         layoutId="navActivePill"
                         transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV}
-                        className="absolute inset-0 rounded-full bg-[#3C5070]/70 border border-[#E0C58F]/35 shadow-[inset_0_-2px_0_#E0C58F]"
+                        className="absolute inset-0 rounded-full bg-white shadow-sm border border-slate-200/70"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -206,7 +206,7 @@ export function FloatingPillNav() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="hidden md:block h-5 w-px bg-[#3C5070]/80"
+              className="hidden md:block h-5 w-px bg-slate-200/90"
               aria-hidden="true"
             />
           ) : null}
@@ -226,13 +226,13 @@ export function FloatingPillNav() {
               >
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 rounded-full font-label text-label-sm text-[#F5F0E9]/85 hover:text-white hover:bg-[#3C5070]/50 transition-colors whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-full font-label text-label-sm text-slate-700 hover:text-on-surface hover:bg-slate-100/90 transition-colors whitespace-nowrap"
                 >
                   Masuk
                 </Link>
                 <Link
                   to="/register"
-                  className="px-3 py-1.5 rounded-full border border-[#3C5070]/80 bg-[#182C61]/75 font-label text-label-sm text-[#F5F0E9] hover:border-[#E0C58F]/50 hover:bg-[#3C5070]/60 transition-colors whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-full border border-slate-300/90 bg-white/70 font-label text-label-sm text-on-surface hover:border-slate-400 hover:bg-white transition-colors whitespace-nowrap"
                 >
                   Daftar
                 </Link>
@@ -246,13 +246,13 @@ export function FloatingPillNav() {
           >
             <Link
               to="/login"
-              className="group min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-[#E0C58F] text-[#112250] hover:bg-[#F5F0E9] transition-colors whitespace-nowrap"
+              className="group min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary transition-colors whitespace-nowrap"
             >
               <span className="font-label text-label-sm">
                 <span className="sm:hidden">Masuk</span>
                 <span className="hidden sm:inline">{collapsed ? 'Demo' : 'Buka Demo'}</span>
               </span>
-              <span className="w-6 h-6 rounded-full bg-[#112250] text-[#E0C58F] flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-white text-obsidian flex items-center justify-center">
                 <ArrowRight
                   className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                   aria-hidden="true"

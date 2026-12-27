@@ -8,17 +8,9 @@
   }
 
   html {
-    background-color: #F5F0E9;
-    color: #112250;
-    font-family: 'IBM Plex Sans', system-ui, sans-serif;
-  }
-
-  h1,
-  h2,
-  .font-headline,
-  .font-display,
-  .font-brand {
-    font-optical-sizing: auto;
+    background-color: #F6F5F1;
+    color: #111622;
+    font-family: 'Inter', system-ui, sans-serif;
   }
 
   a[href],
@@ -42,12 +34,12 @@
   }
 
   ::selection {
-    background-color: #112250;
-    color: #F5F0E9;
+    background-color: #12263F;
+    color: #FFFFFF;
   }
 
   *:focus-visible {
-    outline: 2px solid #112250;
+    outline: 2px solid #12263F;
     outline-offset: 2px;
   }
 }
@@ -74,20 +66,20 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #ECE5DC;
+  background: #F3F4F6;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C8B9AE;
+  background: #C7CCD6;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3C5070;
+  background: #9CA3AF;
 }
 
 /* Custom thin scrollbars untuk kontainer scroll internal */
 .lg-scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgba(60, 80, 112, 0.32) transparent;
+  scrollbar-color: rgba(100, 116, 139, 0.28) transparent;
 }
 .lg-scroll-thin::-webkit-scrollbar {
   width: 6px;
@@ -97,16 +89,16 @@
   background: transparent;
 }
 .lg-scroll-thin::-webkit-scrollbar-thumb {
-  background: rgba(60, 80, 112, 0.32);
+  background: rgba(100, 116, 139, 0.28);
   border-radius: 9999px;
 }
 .lg-scroll-thin::-webkit-scrollbar-thumb:hover {
-  background: rgba(17, 34, 80, 0.52);
+  background: rgba(71, 85, 105, 0.48);
 }
 
 .lg-scroll-dark {
   scrollbar-width: thin;
-  scrollbar-color: rgba(224, 197, 143, 0.28) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 .lg-scroll-dark::-webkit-scrollbar {
   width: 6px;
@@ -116,14 +108,14 @@
   background: transparent;
 }
 .lg-scroll-dark::-webkit-scrollbar-thumb {
-  background: rgba(224, 197, 143, 0.24);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
 }
 .lg-scroll-dark::-webkit-scrollbar-thumb:hover {
-  background: rgba(224, 197, 143, 0.45);
+  background: rgba(255, 255, 255, 0.34);
 }
 
-/* Solid high-contrast shimmer skeleton (Shellstone #D9CBC2) */
+/* Solid high-contrast shimmer skeleton */
 @keyframes grSkeletonShimmer {
   0% {
     background-position: 200% 0;
@@ -134,9 +126,9 @@
 }
 
 .gr-skeleton {
-  background-color: #D9CBC2;
-  border: 1px solid #C8B9AE;
-  background-image: linear-gradient(110deg, #D9CBC2 25%, #EAE2DA 45%, #D9CBC2 65%);
+  background-color: #E5E1D8;
+  border: 1px solid #D8D3C8;
+  background-image: linear-gradient(110deg, #E5E1D8 25%, #F2EFE9 45%, #E5E1D8 65%);
   background-size: 220% 100%;
   animation: grSkeletonShimmer 1.45s ease-in-out infinite;
 }
@@ -145,7 +137,7 @@
 .lg-spotlight-light {
   background: radial-gradient(
     320px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(224, 197, 143, 0.16),
+    rgba(184, 121, 36, 0.085),
     transparent 65%
   );
 }
@@ -153,7 +145,7 @@
 .lg-spotlight-dark {
   background: radial-gradient(
     340px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(224, 197, 143, 0.16),
+    rgba(212, 149, 56, 0.14),
     transparent 65%
   );
 }
@@ -182,29 +174,29 @@
 /* Animasi lampu kelap-kelip organik terisolasi pada titik huruf "i" (3.4s ease-in-out) */
 @keyframes lgLampFlicker {
   0%, 100% {
-    opacity: 0.5;
+    opacity: 0.45;
     transform: translateX(-50%) scale(0.94);
     box-shadow: 0 0 0px transparent;
   }
   28% {
-    opacity: 0.94;
+    opacity: 0.92;
     transform: translateX(-50%) scale(1.02);
-    box-shadow: 0 0 2px rgba(224, 197, 143, 0.65), 0 0 4px rgba(224, 197, 143, 0.28);
+    box-shadow: 0 0 1.8px rgba(184, 121, 36, 0.55), 0 0 3.5px rgba(212, 149, 56, 0.24);
   }
   44% {
-    opacity: 0.74;
+    opacity: 0.72;
     transform: translateX(-50%) scale(0.98);
-    box-shadow: 0 0 1px rgba(224, 197, 143, 0.36), 0 0 2px rgba(224, 197, 143, 0.18);
+    box-shadow: 0 0 1px rgba(184, 121, 36, 0.32), 0 0 2px rgba(212, 149, 56, 0.14);
   }
   60% {
     opacity: 1;
     transform: translateX(-50%) scale(1.04);
-    box-shadow: 0 0 2.5px rgba(224, 197, 143, 0.78), 0 0 5px rgba(224, 197, 143, 0.35);
+    box-shadow: 0 0 2.2px rgba(184, 121, 36, 0.72), 0 0 4.5px rgba(212, 149, 56, 0.32);
   }
   80% {
-    opacity: 0.6;
+    opacity: 0.58;
     transform: translateX(-50%) scale(0.96);
-    box-shadow: 0 0 1px rgba(224, 197, 143, 0.25), 0 0 2px rgba(224, 197, 143, 0.12);
+    box-shadow: 0 0 0.8px rgba(184, 121, 36, 0.22), 0 0 1.8px rgba(212, 149, 56, 0.1);
   }
 }
 
@@ -243,7 +235,7 @@
 
 .lg-lumen-lamp-static {
   opacity: 1;
-  box-shadow: 0 0 2px rgba(224, 197, 143, 0.72), 0 0 4.5px rgba(224, 197, 143, 0.35);
+  box-shadow: 0 0 2px rgba(184, 121, 36, 0.7), 0 0 4.5px rgba(212, 149, 56, 0.32);
 }
 
 .lg-loader-shimmer {
@@ -280,7 +272,7 @@
   .lg-lumen-lamp {
     opacity: 1 !important;
     transform: translateX(-50%) scale(1) !important;
-    box-shadow: 0 0 2px rgba(224, 197, 143, 0.72), 0 0 4.5px rgba(224, 197, 143, 0.35) !important;
+    box-shadow: 0 0 2px rgba(184, 121, 36, 0.7), 0 0 4.5px rgba(212, 149, 56, 0.32) !important;
   }
   html {
     scroll-behavior: auto !important;

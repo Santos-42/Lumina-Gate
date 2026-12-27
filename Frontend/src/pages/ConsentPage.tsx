@@ -255,7 +255,7 @@ export default function ConsentPage() {
                       <motion.span
                         layoutId="consentFilterTab"
                         transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV}
-                        className="absolute inset-0 rounded-xl bg-[#112250]"
+                        className="absolute inset-0 rounded-xl bg-[#12263F]"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -266,12 +266,12 @@ export default function ConsentPage() {
                 );
               })}
             </div>
-            <span className="font-mono text-mono-sm text-[#3C5070]">0 PII mentah</span>
+            <span className="font-mono text-mono-sm text-[#525B6B]">0 PII mentah</span>
           </div>
 
           <InlineFeedback feedback={tableFeedback} onDismiss={() => setTableFeedback(null)} />
 
-          <div className="hidden md:block bg-[#FDFBF7] border border-[#D9CBC2] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(17,34,80,0.04),0_8px_24px_-12px_rgba(17,34,80,0.08)]">
+          <div className="hidden md:block bg-white border border-[#E4E0D7] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]">
             <div className="overflow-x-auto lg-scroll-thin">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] uppercase tracking-[0.06em] font-label text-slate-500">
@@ -301,7 +301,7 @@ export default function ConsentPage() {
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span>{row.id}</span>
                               {isRedacted ? (
-                                <span className="px-2 py-0.5 rounded-full bg-[#112250] text-[#F5F0E9] font-label text-[10px]">
+                                <span className="px-2 py-0.5 rounded-full bg-[#0E1117] text-white font-label text-[10px]">
                                   Direduksi UU PDP
                                 </span>
                               ) : null}
@@ -416,7 +416,7 @@ export default function ConsentPage() {
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <span className="font-mono font-semibold text-slate-950">{row.id}</span>
                         {isRedacted ? (
-                          <span className="px-2 py-0.5 rounded-full bg-[#112250] text-[#F5F0E9] font-label text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-[#0E1117] text-white font-label text-[10px]">
                             Direduksi UU PDP
                           </span>
                         ) : null}
@@ -510,7 +510,7 @@ export default function ConsentPage() {
           <SpotlightCard
             as="section"
             variant="light"
-            className="bg-[#FDFBF7] border border-[#D9CBC2] rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(17,34,80,0.04),0_8px_24px_-12px_rgba(17,34,80,0.08)]"
+            className="bg-white border border-[#E4E0D7] rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
           >
             <div>
               <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
@@ -535,7 +535,7 @@ export default function ConsentPage() {
                   value={optOutId}
                   onChange={(e) => setOptOutId(e.target.value)}
                   placeholder="#PLG-XXXX"
-                  className="px-3 py-2 rounded-xl border border-[#D9CBC2] bg-white font-mono text-mono-md focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15"
+                  className="px-3 py-2 rounded-xl border border-[#E4E0D7] bg-white font-mono text-mono-md focus:border-[#12263F] focus:ring-2 focus:ring-[#12263F]/15"
                 />
               </label>
 
@@ -559,7 +559,7 @@ export default function ConsentPage() {
                   type="submit"
                   disabled={busyKey !== null}
                   aria-busy={busyKey === 'form'}
-                  className="min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-tier-3 text-on-tier-3 hover:bg-error hover:-translate-y-px font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#112250]/40 focus-visible:ring-offset-2"
+                  className="min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-tier-3 text-on-tier-3 hover:bg-error hover:-translate-y-px font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/40 focus-visible:ring-offset-2"
                 >
                   {busyKey === 'form' ? (
                     <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
@@ -567,21 +567,21 @@ export default function ConsentPage() {
                     <Ban className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                   )}
                   <span>
-                    {busyKey === 'form' ? 'Menyimpan opt-out ke Ledger...' : 'Simpan Opt-Out'}
+                    {busyKey === 'form' ? 'Menyimpan opt-out ke Ledger...' : 'Simpan Opt-Out ke Ledger'}
                   </span>
                 </motion.button>
               </MagneticButton>
             </form>
           </SpotlightCard>
 
-          <section className="rounded-2xl bg-[#112250] border border-[#3C5070]/65 text-on-obsidian p-6 flex flex-col gap-2.5 shadow-[0_20px_50px_-24px_rgba(17,34,80,0.48)]">
-            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#E0C58F]">
+          <section className="rounded-2xl bg-[#0E1117] border border-white/[0.08] text-on-obsidian p-6 flex flex-col gap-2.5 shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)]">
+            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#D49538]">
               Kontrol Ruang Kerja
             </span>
-            <h2 className="font-title text-title-lg text-[#F5F0E9]">
+            <h2 className="font-title text-title-lg text-white">
               Preset Simulasi 4 Menit
             </h2>
-            <p className="font-body text-body-sm text-[#C4CEDF]">
+            <p className="font-body text-body-sm text-slate-400">
               Kembalikan stok Produk A (6 sak · Tier 2), Produk B (180 karton · Tier 3), dan 4 profil consent ke kondisi awal demo.
             </p>
             <motion.button
@@ -592,8 +592,8 @@ export default function ConsentPage() {
               onClick={() => void handleResetDemo()}
               className={`mt-2 min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md transition-colors ${
                 isOwner
-                  ? 'bg-[#FDFBF7] text-[#112250] hover:bg-[#E0C58F]'
-                  : 'bg-[#182C61] text-[#C4CEDF]/70 border border-[#3C5070]/60 cursor-not-allowed'
+                  ? 'bg-white text-[#0E1117] hover:bg-[#FAF3E6]'
+                  : 'bg-white/[0.06] text-slate-400 border border-white/10 cursor-not-allowed'
               }`}
             >
               {busyKey === 'reset' ? (

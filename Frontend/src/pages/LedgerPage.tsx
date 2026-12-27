@@ -315,7 +315,7 @@ export default function LedgerPage() {
               disabled={verifying}
               aria-busy={verifying}
               onClick={() => void handleVerify()}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md border transition-all duration-200 ease-out hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-[#112250]/40 focus-visible:ring-offset-2 ${
+              className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md border transition-all duration-200 ease-out hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-[#12263F]/40 focus-visible:ring-offset-2 ${
                 data.chainTampered
                   ? 'bg-tier-3-container text-on-tier-3-container border-tier-3'
                   : 'bg-tier-1-container text-on-tier-1-container border-tier-1/30'
@@ -330,10 +330,10 @@ export default function LedgerPage() {
               )}
               <span>
                 {verifying
-                  ? 'Memverifikasi integritas rantai SHA-256...'
+                  ? 'Memverifikasi rantai SHA-256...'
                   : data.chainTampered
                     ? 'Rantai Bermasalah!'
-                    : 'Verifikasi Rantai'}
+                    : 'Verifikasi Rantai (Utuh)'}
               </span>
             </motion.button>
           </MagneticButton>
@@ -345,10 +345,10 @@ export default function LedgerPage() {
             aria-busy={exporting === 'json'}
             onClick={() => void handleExport('json')}
             title={isOwner ? 'Unduh bukti audit JSON' : 'Khusus peran Owner'}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#112250]/40 focus-visible:ring-offset-2 ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/40 focus-visible:ring-offset-2 ${
               isOwner
-                ? 'bg-[#112250] text-[#F5F0E9] hover:bg-[#1B3370] hover:-translate-y-px'
-                : 'bg-[#D9CBC2] text-[#3C5070] cursor-not-allowed'
+                ? 'bg-[#0E1117] text-white hover:bg-[#12263F] hover:-translate-y-px'
+                : 'bg-[#E5E1D8] text-[#525B6B] cursor-not-allowed'
             }`}
           >
             {exporting === 'json' ? (
@@ -368,10 +368,10 @@ export default function LedgerPage() {
             aria-busy={exporting === 'csv'}
             onClick={() => void handleExport('csv')}
             title={isOwner ? 'Unduh bukti audit CSV (aman dari Formula Injection)' : 'Khusus peran Owner'}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#112250]/40 focus-visible:ring-offset-2 ${
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/40 focus-visible:ring-offset-2 ${
               isOwner
-                ? 'border-[#D9CBC2] bg-[#FDFBF7] text-[#112250] hover:bg-[#ECE5DC] hover:border-[#3C5070]/50 hover:-translate-y-px'
-                : 'border-[#D9CBC2]/70 bg-[#ECE5DC] text-[#3C5070] cursor-not-allowed'
+                ? 'border-[#E4E0D7] bg-white text-[#111622] hover:bg-[#EFEDE7] hover:border-[#D4CFC3] hover:-translate-y-px'
+                : 'border-[#E4E0D7]/70 bg-[#EFEDE7] text-[#525B6B] cursor-not-allowed'
             }`}
           >
             {exporting === 'csv' ? (
@@ -391,7 +391,7 @@ export default function LedgerPage() {
       />
 
       {/* Bar Filter: Compact Collapsible di Mobile (< md), 1 Baris Lengkap di Desktop (>= md) */}
-      <div className="bg-[#FDFBF7] border border-[#D9CBC2] rounded-2xl p-3 sm:p-3.5 mb-5 shadow-[0_1px_2px_rgba(17,34,80,0.04),0_8px_24px_-12px_rgba(17,34,80,0.08)]">
+      <div className="bg-white border border-[#E4E0D7] rounded-2xl p-3 sm:p-3.5 mb-5 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]">
         {/* Mobile Compact Bar (< md) */}
         <div className="md:hidden flex flex-col gap-2.5">
           <div className="flex items-center gap-2">
@@ -403,7 +403,7 @@ export default function LedgerPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari aksi / hash..."
                 aria-label="Cari aksi, alasan, atau hash"
-                className="w-full min-h-[42px] pl-9 pr-8 py-1.5 rounded-xl border border-[#D9CBC2] bg-white text-[#112250] font-body text-body-sm focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15"
+                className="w-full min-h-[42px] pl-9 pr-8 py-1.5 rounded-xl border border-[#E4E0D7] bg-white text-[#111622] font-body text-body-sm focus:border-[#12263F] focus:ring-2 focus:ring-[#12263F]/15"
               />
               {searchQuery ? (
                 <button
@@ -423,8 +423,8 @@ export default function LedgerPage() {
               aria-expanded={mobileFiltersOpen}
               className={`min-h-[42px] inline-flex items-center gap-1.5 px-3 rounded-xl border font-label text-label-sm shrink-0 transition-colors ${
                 mobileFiltersOpen || activeFilterCount > 0
-                  ? 'border-[#8A6828]/60 bg-[#F8F0DF] text-[#8A6828]'
-                  : 'border-[#D9CBC2] bg-[#F5F0E9] text-[#112250]'
+                  ? 'border-[#B87924]/60 bg-[#FAF3E6]/80 text-[#8A5612]'
+                  : 'border-[#E4E0D7] bg-[#F6F5F1] text-[#111622]'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -538,8 +538,8 @@ export default function LedgerPage() {
             />
 
             {/* Input Tanggal Terpisah: Dari & Sampai */}
-            <label className="inline-flex items-center gap-2 rounded-xl border border-[#D9CBC2] bg-white px-3 py-2 min-h-[38px] text-xs text-[#112250] hover:border-[#3C5070]/60 focus-within:border-[#112250] focus-within:ring-2 focus-within:ring-[#112250]/15 transition-all duration-200">
-              <span className="font-label text-[11px] font-medium text-[#3C5070] shrink-0">
+            <label className="inline-flex items-center gap-2 rounded-xl border border-[#E4E0D7] bg-white px-3 py-2 min-h-[38px] text-xs text-[#111622] hover:border-[#D4CFC3] focus-within:border-[#12263F] focus-within:ring-2 focus-within:ring-[#12263F]/15 transition-all duration-200">
+              <span className="font-label text-[11px] font-medium text-[#525B6B] shrink-0">
                 Dari:
               </span>
               <input
@@ -547,12 +547,12 @@ export default function LedgerPage() {
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
                 aria-label="Dari tanggal"
-                className="bg-transparent border-0 p-0 text-[#112250] font-mono text-xs focus:ring-0 focus:outline-none w-[122px]"
+                className="bg-transparent border-0 p-0 text-[#111622] font-mono text-xs focus:ring-0 focus:outline-none w-[122px]"
               />
             </label>
 
-            <label className="inline-flex items-center gap-2 rounded-xl border border-[#D9CBC2] bg-white px-3 py-2 min-h-[38px] text-xs text-[#112250] hover:border-[#3C5070]/60 focus-within:border-[#112250] focus-within:ring-2 focus-within:ring-[#112250]/15 transition-all duration-200">
-              <span className="font-label text-[11px] font-medium text-[#3C5070] shrink-0">
+            <label className="inline-flex items-center gap-2 rounded-xl border border-[#E4E0D7] bg-white px-3 py-2 min-h-[38px] text-xs text-[#111622] hover:border-[#D4CFC3] focus-within:border-[#12263F] focus-within:ring-2 focus-within:ring-[#12263F]/15 transition-all duration-200">
+              <span className="font-label text-[11px] font-medium text-[#525B6B] shrink-0">
                 Sampai:
               </span>
               <input
@@ -560,7 +560,7 @@ export default function LedgerPage() {
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
                 aria-label="Sampai tanggal"
-                className="bg-transparent border-0 p-0 text-[#112250] font-mono text-xs focus:ring-0 focus:outline-none w-[122px]"
+                className="bg-transparent border-0 p-0 text-[#111622] font-mono text-xs focus:ring-0 focus:outline-none w-[122px]"
               />
             </label>
 
@@ -588,7 +588,7 @@ export default function LedgerPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari aksi / hash..."
                 aria-label="Cari aksi, alasan, atau hash"
-                className="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded-xl border border-[#D9CBC2] bg-white text-[#112250] font-body text-body-sm transition-all duration-200 focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15"
+                className="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded-xl border border-[#E4E0D7] bg-white text-[#111622] font-body text-body-sm transition-all duration-200 focus:border-[#12263F] focus:ring-2 focus:ring-[#12263F]/15"
               />
               {searchQuery ? (
                 <button
@@ -745,8 +745,8 @@ export default function LedgerPage() {
                         }}
                         className={`cursor-pointer border-l-2 transition-colors duration-150 ${
                           active
-                            ? 'border-l-[#8A6828] bg-[#F8F0DF]/75'
-                            : 'border-l-transparent hover:bg-[#F5F0E9]'
+                            ? 'border-l-[#B87924] bg-[#FAF3E6]/65'
+                            : 'border-l-transparent hover:bg-[#F6F5F1]'
                         }`}
                       >
                         <td className="px-3.5 py-3 font-mono text-[12px] whitespace-nowrap tabular-nums text-slate-600">
@@ -806,7 +806,7 @@ export default function LedgerPage() {
         </div>
 
         {/* Sticky Dark Detail Baris Desktop (>= xl) */}
-        <aside className="hidden xl:flex xl:sticky xl:top-24 rounded-2xl bg-[#112250] border border-[#3C5070]/65 text-on-obsidian p-5 sm:p-6 flex-col gap-4 min-w-0 shadow-[0_20px_50px_-24px_rgba(17,34,80,0.48)]">
+        <aside className="hidden xl:flex xl:sticky xl:top-24 rounded-2xl bg-[#0E1117] border border-white/[0.08] text-on-obsidian p-5 sm:p-6 flex-col gap-4 min-w-0 shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)]">
           {selectedRow ? (
             <>
               <div className="flex items-start justify-between gap-2 pb-3 border-b border-white/[0.08]">
@@ -885,7 +885,7 @@ export default function LedgerPage() {
                       <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
                         Diff Kolaborasi (Draf vs Keputusan)
                       </span>
-                      <div className="p-3.5 rounded-xl bg-[#0C193B] border border-[#3C5070]/65 font-mono text-[12px] flex flex-col gap-1.5 break-words">
+                      <div className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[12px] flex flex-col gap-1.5 break-words">
                         <p className="text-error-container">- {selectedRow.diff.removed}</p>
                         <p className="text-secondary-container">+ {selectedRow.diff.added}</p>
                       </div>
@@ -955,7 +955,7 @@ export default function LedgerPage() {
                         </span>
                         <pre
                           data-lenis-scroll-box="true"
-                          className="p-3.5 rounded-xl bg-[#0C193B] border border-[#3C5070]/65 font-mono text-[11.5px] text-slate-200 overflow-auto max-h-36 lg-scroll-dark leading-relaxed"
+                          className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[11.5px] text-slate-200 overflow-auto max-h-36 lg-scroll-dark leading-relaxed"
                         >
                           {selectedRow.payloadMaskedJson}
                         </pre>
@@ -968,7 +968,7 @@ export default function LedgerPage() {
                       </span>
                       <pre
                         data-lenis-scroll-box="true"
-                        className="p-3.5 rounded-xl bg-[#0C193B] border border-[#3C5070]/65 font-mono text-[11.5px] text-slate-200 overflow-auto max-h-48 lg-scroll-dark leading-relaxed"
+                        className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[11.5px] text-slate-200 overflow-auto max-h-48 lg-scroll-dark leading-relaxed"
                       >
                         {JSON.stringify(selectedRow.meta, null, 2)}
                       </pre>
@@ -1085,7 +1085,7 @@ export default function LedgerPage() {
                         ? { duration: 0.08 }
                         : { duration: 0.28, ease: EASE_EDITORIAL }
                     }
-                    className="fixed inset-x-0 bottom-0 z-10 max-h-[82dvh] overflow-y-auto rounded-t-3xl bg-[#112250] border-t border-[#E0C58F]/25 text-on-obsidian px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-[0_-24px_64px_-16px_rgba(12,25,59,0.72)] lg-scroll-dark"
+                    className="fixed inset-x-0 bottom-0 z-10 max-h-[82dvh] overflow-y-auto rounded-t-3xl bg-[#0E1117] border-t border-white/[0.12] text-on-obsidian px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-[0_-24px_64px_-16px_rgba(0,0,0,0.65)] lg-scroll-dark"
                   >
                     <div className="w-10 h-1 rounded-full bg-white/20 mx-auto shrink-0" aria-hidden="true" />
 
@@ -1152,7 +1152,7 @@ export default function LedgerPage() {
                           <span className="font-label text-[11px] uppercase tracking-[0.08em] text-slate-400">
                             Diff Kolaborasi (Draf vs Keputusan)
                           </span>
-                          <div className="p-3.5 rounded-xl bg-[#0C193B] border border-[#3C5070]/65 font-mono text-[12px] flex flex-col gap-1.5 break-words">
+                          <div className="p-3.5 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[12px] flex flex-col gap-1.5 break-words">
                             <p className="text-error-container">- {selectedRow.diff.removed}</p>
                             <p className="text-secondary-container">+ {selectedRow.diff.added}</p>
                           </div>
@@ -1206,11 +1206,11 @@ export default function LedgerPage() {
                           </button>
                         </div>
                         {selectedRow.payloadMaskedJson ? (
-                          <pre className="p-3 rounded-xl bg-[#0C193B] border border-[#3C5070]/65 font-mono text-[11.5px] text-slate-200 overflow-x-auto max-h-36 leading-relaxed">
+                          <pre className="p-3 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[11.5px] text-slate-200 overflow-x-auto max-h-36 leading-relaxed">
                             {selectedRow.payloadMaskedJson}
                           </pre>
                         ) : null}
-                        <pre className="p-3 rounded-xl bg-[#0C193B] border border-[#3C5070]/65 font-mono text-[11.5px] text-slate-200 overflow-x-auto max-h-48 leading-relaxed">
+                        <pre className="p-3 rounded-xl bg-[#111520] border border-white/[0.08] font-mono text-[11.5px] text-slate-200 overflow-x-auto max-h-48 leading-relaxed">
                           {JSON.stringify(selectedRow.meta, null, 2)}
                         </pre>
                       </div>

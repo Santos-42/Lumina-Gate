@@ -292,19 +292,19 @@ export default function IntentStudioPage() {
               <span>Mode Baca · Khusus Owner</span>
             </span>
           ) : null}
-          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-[#FDFBF7] border border-[#D9CBC2] text-[#112250] shadow-sm">
+          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-[#E4E0D7] text-[#111622] shadow-sm">
             {active.version} · AKTIF ({active.dateLabel})
           </span>
         </div>
       </div>
 
       {!isOwner ? (
-        <div className="mb-5 rounded-2xl border border-[#D9CBC2] bg-[#FDFBF7] p-4 flex items-center gap-3 text-body-sm text-[#3C5070]">
-          <span className="w-8 h-8 rounded-xl bg-[#ECE5DC] border border-[#D9CBC2] flex items-center justify-center shrink-0 text-[#3C5070]">
+        <div className="mb-5 rounded-2xl border border-[#E4E0D7] bg-white p-4 flex items-center gap-3 text-body-sm text-[#525B6B]">
+          <span className="w-8 h-8 rounded-xl bg-[#EFEDE7] border border-[#E4E0D7] flex items-center justify-center shrink-0 text-[#525B6B]">
             <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <p>
-            <strong className="text-[#112250]">Mode Baca (Staf):</strong> Anda dapat meninjau kebijakan aktif beserta skema JSON. Perubahan dan penerapan aturan dikunci khusus untuk peran <strong>Owner</strong>.
+            <strong className="text-[#111622]">Mode Baca (Staf):</strong> Anda dapat meninjau kebijakan aktif beserta skema JSON. Perubahan dan penerapan aturan dikunci khusus untuk peran <strong>Owner</strong>.
           </p>
         </div>
       ) : null}
@@ -314,18 +314,18 @@ export default function IntentStudioPage() {
           <SpotlightCard
             as="section"
             variant="light"
-            className="bg-[#FDFBF7] border border-[#D9CBC2] rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(17,34,80,0.04),0_8px_24px_-12px_rgba(17,34,80,0.08)]"
+            className="bg-white border border-[#E4E0D7] rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-title text-title-md text-[#112250]">
+              <h2 className="font-title text-title-md text-[#111622]">
                 01 · Aturan Bahasa Alami
               </h2>
               {compileSource ? (
                 <span
                   className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] ${
                     compileSource.llmUsed
-                      ? 'bg-[#ECE5DC] text-[#112250]'
-                      : 'bg-[#ECE5DC] text-[#3C5070] border border-[#D9CBC2]'
+                      ? 'bg-[#EEF2F7] text-[#12263F]'
+                      : 'bg-[#EFEDE7] text-[#525B6B] border border-[#E4E0D7]'
                   }`}
                 >
                   {compileSource.llmUsed
@@ -353,13 +353,13 @@ export default function IntentStudioPage() {
               }}
               className={`w-full p-3.5 rounded-xl border font-body text-body-md transition-all duration-200 ${
                 isOwner
-                  ? 'border-[#D9CBC2] bg-white text-[#112250] focus:border-[#112250] focus:ring-2 focus:ring-[#112250]/15'
-                  : 'border-[#D9CBC2]/80 bg-[#F5F0E9] text-[#3C5070] cursor-not-allowed'
+                  ? 'border-[#E4E0D7] bg-white text-[#111622] focus:border-[#12263F] focus:ring-2 focus:ring-[#12263F]/15'
+                  : 'border-[#E4E0D7]/80 bg-[#F6F5F1] text-[#525B6B] cursor-not-allowed'
               }`}
             />
             <InlineFeedback feedback={compileFeedback} onDismiss={() => setCompileFeedback(null)} />
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 px-5 sm:px-6 pb-4 rounded-b-2xl border-t border-[#D9CBC2]/80 bg-[#F5F0E9]/80">
-              <span className="font-body text-body-sm text-[#3C5070]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 px-5 sm:px-6 pb-4 rounded-b-2xl border-t border-[#E4E0D7]/80 bg-[#F6F5F1]/70">
+              <span className="font-body text-body-sm text-[#525B6B]">
                 Mendukung format Rp5.000.000, 3,5 juta, dan batas jam TTL.
               </span>
               <motion.button
@@ -369,10 +369,10 @@ export default function IntentStudioPage() {
                 aria-busy={parsing}
                 title={!isOwner ? 'Khusus Owner' : undefined}
                 onClick={() => void handleCompile(false)}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#112250]/40 focus-visible:ring-offset-2 ${
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#12263F]/40 focus-visible:ring-offset-2 ${
                   isOwner
-                    ? 'bg-[#112250] text-[#F5F0E9] hover:bg-[#1B3370] hover:-translate-y-px'
-                    : 'bg-[#D9CBC2] text-[#3C5070] cursor-not-allowed'
+                    ? 'bg-[#12263F] text-white hover:bg-[#1B3659] hover:-translate-y-px'
+                    : 'bg-[#E5E1D8] text-[#525B6B] cursor-not-allowed'
                 }`}
               >
                 {parsing ? (
@@ -386,14 +386,14 @@ export default function IntentStudioPage() {
                   {parsing
                     ? 'Menyusun pratinjau aturan...'
                     : isOwner
-                      ? 'Uji Aturan'
+                      ? 'Uji & Pratinjau Aturan'
                       : 'Khusus Owner'}
                 </span>
               </motion.button>
             </div>
           </SpotlightCard>
 
-          <section className="bg-[#FDFBF7] border border-[#D9CBC2] rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(17,34,80,0.04),0_8px_24px_-12px_rgba(17,34,80,0.08)]">
+          <section className="bg-white border border-[#E4E0D7] rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-title text-title-md text-on-surface">
                 02 · Izin Alat &amp; Ambang Nominal
@@ -657,16 +657,16 @@ export default function IntentStudioPage() {
             </div>
           </section>
 
-          {/* Modern Dark JSON Code Editor (#112250) - Collapsible di Mobile (< xl) agar CTA langsung terjangkau */}
-          <section className="rounded-2xl bg-[#112250] border border-[#3C5070]/65 text-on-obsidian overflow-hidden shadow-[0_20px_50px_-24px_rgba(17,34,80,0.48)] flex flex-col">
-            <div className="px-4 sm:px-5 py-3.5 border-b border-[#3C5070]/60 bg-[#182C61]/80 flex items-center justify-between gap-2">
+          {/* Modern Dark JSON Code Editor (#0E1117) - Collapsible di Mobile (< xl) agar CTA Terapkan langsung terjangkau */}
+          <section className="rounded-2xl bg-[#0E1117] border border-white/[0.08] text-on-obsidian overflow-hidden shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)] flex flex-col">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2 h-2 rounded-full bg-[#E0C58F] shrink-0" aria-hidden="true" />
-                <span className="font-mono text-[12px] text-[#F5F0E9] truncate">
+                <span className="w-2 h-2 rounded-full bg-[#D49538] shrink-0" aria-hidden="true" />
+                <span className="font-mono text-[12px] text-white truncate">
                   policy.{active.version}.json
                 </span>
                 {hasJsonChanges ? (
-                  <span className="px-2 py-0.5 rounded-full bg-[#E0C58F]/15 text-[#E0C58F] font-mono text-[10px] shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-[#D49538]/15 text-[#D49538] font-mono text-[10px] shrink-0">
                     Diubah
                   </span>
                 ) : null}
@@ -747,10 +747,10 @@ export default function IntentStudioPage() {
                   aria-busy={activating}
                   title={!isOwner ? 'Khusus Owner' : undefined}
                   onClick={() => void handleActivate()}
-                  className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#E0C58F]/60 ${
+                  className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#D49538]/60 ${
                     isOwner && draft.conflicts.length === 0
-                      ? 'bg-[#E0C58F] text-[#112250] hover:bg-[#F5F0E9] border border-[#E0C58F]/45 hover:-translate-y-px'
-                      : 'bg-[#182C61] text-[#C4CEDF]/70 border border-[#3C5070]/60 cursor-not-allowed'
+                      ? 'bg-[#12263F] text-white hover:bg-[#1B3659] border border-[#D49538]/35 hover:-translate-y-px'
+                      : 'bg-white/[0.06] text-slate-400 border border-white/10 cursor-not-allowed'
                   }`}
                 >
                   {activating ? (
@@ -762,7 +762,7 @@ export default function IntentStudioPage() {
                     {activating
                       ? 'Menyimpan aturan ke D1...'
                       : isOwner
-                        ? 'Kunci & Terapkan'
+                        ? 'Terapkan Aturan Ini'
                         : 'Terkunci · Khusus Owner'}
                   </span>
                 </motion.button>

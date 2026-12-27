@@ -334,11 +334,11 @@ export function QuickGoPalette() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -8 }}
             transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-            className="w-full max-w-xl rounded-2xl bg-[#112250]/[0.94] backdrop-blur-2xl backdrop-saturate-150 text-[#F5F0E9] border border-[#3C5070]/70 ring-1 ring-inset ring-[#E0C58F]/[0.14] shadow-[0_32px_90px_-20px_rgba(12,25,59,0.78)] overflow-hidden flex flex-col max-h-[80dvh] sm:max-h-[82vh]"
+            className="w-full max-w-xl rounded-2xl bg-[#0E1117]/[0.93] backdrop-blur-2xl backdrop-saturate-150 text-[#F4F3EF] border border-white/[0.14] ring-1 ring-inset ring-white/[0.08] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[80dvh] sm:max-h-[82vh]"
           >
             {/* Header & Kotak Pencarian Cepat */}
-            <div className="px-4 py-3 border-b border-[#3C5070]/60 flex items-center gap-3 bg-[#0C193B]/50">
-              <Search className="w-4 h-4 text-[#E0C58F] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <div className="px-4 py-3 border-b border-white/[0.08] flex items-center gap-3 bg-white/[0.02]">
+              <Search className="w-4 h-4 text-[#D49538] shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <input
                 ref={searchRef}
                 type="text"
@@ -346,7 +346,7 @@ export function QuickGoPalette() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari halaman, rute, atau perintah cepat..."
                 aria-label="Cari perintah atau halaman"
-                className="flex-1 min-w-0 bg-transparent border-0 p-0 text-[#F5F0E9] placeholder:text-[#C4CEDF]/70 font-body text-body-md focus:outline-none focus:ring-0"
+                className="flex-1 min-w-0 bg-transparent border-0 p-0 text-white placeholder:text-slate-400 font-body text-body-md focus:outline-none focus:ring-0"
               />
               {query ? (
                 <button
@@ -404,8 +404,8 @@ export function QuickGoPalette() {
                               onClick={() => executeAction(item)}
                               className={`min-h-[44px] text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all duration-150 ease-out ${
                                 isSelected
-                                  ? 'bg-[#3C5070]/60 border border-[#E0C58F]/55 shadow-[inset_0_1px_0_rgba(245,240,233,0.14)] text-white'
-                                  : 'border border-transparent text-[#F5F0E9]/85 hover:bg-[#182C61]/80 hover:text-white'
+                                  ? 'bg-white/[0.10] border border-[#D49538]/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] text-white'
+                                  : 'border border-transparent text-slate-200 hover:bg-white/[0.06] hover:text-white'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">

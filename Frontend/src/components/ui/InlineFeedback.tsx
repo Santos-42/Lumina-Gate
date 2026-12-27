@@ -19,20 +19,20 @@ interface InlineFeedbackProps {
 
 const TONE_CLASSES: Record<InlineFeedbackTone, { box: string; icon: string }> = {
   ok: {
-    box: 'border-l-[#1B6B50] bg-[#E8F3EE] text-[#114835]',
-    icon: 'text-[#1B6B50]',
+    box: 'border-l-[#0F6E56] bg-[#E6F4EF]/90 text-[#0A4A3A]',
+    icon: 'text-[#0F6E56]',
   },
   warn: {
-    box: 'border-l-[#9A6B22] bg-[#F8F0DF] text-[#6E4B15]',
-    icon: 'text-[#8A6828]',
+    box: 'border-l-[#B87924] bg-[#FAF3E6] text-[#78350F]',
+    icon: 'text-[#B87924]',
   },
   error: {
-    box: 'border-l-[#992634] bg-[#F8E8EA] text-[#6E1822]',
-    icon: 'text-[#992634]',
+    box: 'border-l-[#A61B2B] bg-[#FCE8EA] text-[#7A1320]',
+    icon: 'text-[#A61B2B]',
   },
   info: {
-    box: 'border-l-[#112250] bg-[#ECE5DC] text-[#112250]',
-    icon: 'text-[#112250]',
+    box: 'border-l-[#12263F] bg-[#EEF2F7] text-[#12263F]',
+    icon: 'text-[#12263F]',
   },
 };
 
@@ -65,7 +65,7 @@ export function InlineFeedback({ feedback, onDismiss, className = '' }: InlineFe
           animate={{ opacity: 1, y: 0 }}
           exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
           transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-          className={`rounded-xl border border-[#D9CBC2] border-l-[3px] px-3.5 py-2.5 flex items-start gap-2.5 ${TONE_CLASSES[feedback.tone].box} ${className}`}
+          className={`rounded-xl border border-[#E4E0D7] border-l-[3px] px-3.5 py-2.5 flex items-start gap-2.5 ${TONE_CLASSES[feedback.tone].box} ${className}`}
         >
           {renderToneIcon(feedback.tone, TONE_CLASSES[feedback.tone].icon)}
           <div className="flex-1 min-w-0">
