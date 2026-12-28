@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumina Gate — Tautan Proyek | Tim PECH TORN</title>
+  <meta name="description" content="Pusat tautan resmi Lumina Gate oleh Tim PECH TORN untuk Tech League 2026 (GDGoC IPB University): repositori GitHub, video demonstrasi, dan aplikasi web." />
+
+  <!-- Google Fonts: Schibsted Grotesk & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F5F3EE',
+            surface: '#FDFCF9',
+            borderline: '#D6D1C4',
+            dashedline: '#B8B2A2',
+            ink: '#121619',
+            inksec: '#495256',
+            inksub: '#646D70',
+            teal: {
+              gate: '#0B4F4A',
+              hover: '#083B37',
+              soft: '#E2EEEC',
+            },
+            amber: {
+              soft: '#F3EAD6',
+              ink: '#7A4B08',
+              line: '#D9C498',
+            }
+          },
+          fontFamily: {
+            sans: ['"Schibsted Grotesk"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Crisp light architectural ledger base & faint 40px grid texture */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #F5F3EE;
+      background-image:
+        linear-gradient(to right, rgba(18, 22, 25, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(18, 22, 25, 0.032) 1px, transparent 1px);
+      background-size: 40px 40px;
+      color: #121619;
+      font-family: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Custom selection */
+    ::selection {
+      background-color: #0B4F4A;
+      color: #F5F3EE;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F5F3EE;
+    }
+    ::-webkit-scrollbar-thumb {
+      background-color: #B8B2A2;
+      border: 2px solid #F5F3EE;
+      border-radius: 6px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: #0B4F4A;
+    }
+
+    /* Accessible keyboard focus outline */
+    :focus-visible {
+      outline: 2px solid #0B4F4A;
+      outline-offset: 2px;
+    }
+
+    /* Collapsible details chevron rotation */
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] .chevron-icon {
+      transform: rotate(180deg);
+    }
+
+    /* Toast transitions */
+    #toast {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast[data-visible="true"] {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+    #toast[data-visible="false"] {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      pointer-events: none;
+    }
+
+    /* Respect reduced motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Main Ledger Container -->
+  <main class="w-full max-w-[780px] mx-auto px-4 sm:px-6 py-10 sm:py-16 flex-1">
+
+    <!-- 1. Header -->
+    <header class="pb-7 border-b border-borderline">
+      <div class="flex items-start gap-4">
+        <!-- Custom Geometric SVG Logo Mark (48x48 rounded square #0B4F4A) -->
+        <div class="shrink-0 w-12 h-12 rounded-lg bg-teal-gate flex items-center justify-center" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="8" fill="#0B4F4A" />
+            <!-- Left Gate Pillar -->
+            <rect x="12" y="11" width="5" height="26" rx="1.5" fill="#F5F3EE" />
+            <!-- Right Gate Pillar -->
+            <rect x="31" y="11" width="5" height="26" rx="1.5" fill="#F5F3EE" />
+            <!-- Central Diamond -->
+            <polygon points="24,18 30,24 24,30 18,24" fill="#F5F3EE" />
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <h1 class="text-3xl sm:text-[34px] font-bold tracking-tight text-ink leading-tight">
+            Lumina Gate
+          </h1>
+          <p class="mt-2.5 text-[15px] sm:text-base text-inksec leading-relaxed max-w-[60ch]">
+            Lapisan tata kelola dan guardrail deterministik bagi agen AI operasional UMKM ritel. Gunakan tautan di bawah untuk membuka repositori, video demonstrasi, dan aplikasi web.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Control Strip -->
+    <section class="py-4 border-b border-borderline flex flex-col sm:flex-row sm:items-center justify-between gap-3" aria-label="Status dan kontrol tautan">
+      <!-- Dynamic live status readout -->
+      <div class="flex items-center gap-2.5 text-sm font-medium text-ink" id="status-readout" aria-live="polite">
+        <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-ink shrink-0" aria-hidden="true"></span>
+        <span id="status-text">Memuat status tautan...</span>
+      </div>
+
+      <!-- Copy all links button -->
+      <button
+        type="button"
+        id="copy-all-btn"
+        class="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg border border-borderline bg-surface hover:border-teal-gate hover:bg-teal-soft text-ink text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+      >
+        <svg class="w-4 h-4 shrink-0 text-teal-gate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <span>Salin Semua Link</span>
+      </button>
+    </section>
+
+    <!-- 3. Vertical Stack of 3 Horizontal Gate Rows -->
+    <section class="mt-6 space-y-4" id="links-container" aria-label="Daftar tautan Lumina Gate">
+      <!-- Rows are rendered dynamically from LUMINA_LINKS -->
+    </section>
+
+    <!-- 4. Collapsible Architecture Summary -->
+    <section class="mt-8">
+      <details class="group bg-surface border border-borderline rounded-xl overflow-hidden">
+        <summary class="flex items-center justify-between gap-4 px-5 py-4 min-h-[52px] cursor-pointer select-none hover:bg-[#F9F7F2] transition-colors">
+          <span class="text-[15px] font-semibold text-ink">
+            Ringkasan sistem &amp; arsitektur
+          </span>
+          <svg class="chevron-icon w-4 h-4 text-inksub shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </summary>
+
+        <div class="px-5 pb-5 pt-4 border-t border-borderline space-y-5">
+          <!-- 5 Core Features -->
+          <ul class="space-y-2.5 text-sm text-inksec leading-relaxed">
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-teal-gate shrink-0" aria-hidden="true"></span>
+              <span><strong class="font-semibold text-ink">Intent Studio:</strong> Mengunci kebijakan operasional, ambang batas nominal, dan larangan eksplisit sebelum agen AI dijalankan.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-teal-gate shrink-0" aria-hidden="true"></span>
+              <span><strong class="font-semibold text-ink">Privacy Proxy &amp; Consent Gate:</strong> Menyaring PII mentah sebelum dikirim ke LLM serta menegakkan izin pelanggan per tujuan sesuai UU PDP.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-teal-gate shrink-0" aria-hidden="true"></span>
+              <span><strong class="font-semibold text-ink">Validasi 9 Langkah &amp; GAIE:</strong> Evaluasi deterministik di server dengan skor risiko 4-dimensi dan perutean persetujuan 3-Tier (Otomatis, Staf, Owner).</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-teal-gate shrink-0" aria-hidden="true"></span>
+              <span><strong class="font-semibold text-ink">Scope Ledger SHA-256:</strong> Catatan audit append-only di Cloudflare D1 yang dirantai kriptografis dan siap diekspor ke CSV aman.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-teal-gate shrink-0" aria-hidden="true"></span>
+              <span><strong class="font-semibold text-ink">Kill Switch &amp; Auto-Pause:</strong> Tombol penghentian darurat instan dan pembekuan otomatis bila terjadi 3 pemblokiran beruntun.</span>
+            </li>
+          </ul>
+
+          <!-- Tech Stack Chips -->
+          <div class="pt-4 border-t border-borderline">
+            <div class="flex flex-wrap gap-2">
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-paper border border-borderline text-inksec">React SPA</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-paper border border-borderline text-inksec">TypeScript</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-paper border border-borderline text-inksec">Cloudflare Workers</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-paper border border-borderline text-inksec">Hono</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-paper border border-borderline text-inksec">Cloudflare D1</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-paper border border-borderline text-inksec">Muse Ember 1.1</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-paper border border-borderline text-inksec">26 Golden Scenarios</span>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 5. Clean Footer -->
+    <footer class="mt-12 pt-6 border-t border-borderline text-sm text-inksub space-y-2">
+      <p class="font-medium text-ink">
+        Tim PECH TORN &middot; Tech League 2026 (GDGoC IPB University)
+      </p>
+      <p>
+        Vincentius Aleria W.S. &middot; Rio Santoso &middot; Timotius Rievaldo P.
+      </p>
+      <p class="pt-2 text-xs leading-relaxed">
+        Catatan editor: isi string <code class="font-mono px-1.5 py-0.5 rounded bg-surface border border-borderline text-ink">url</code> yang masih kosong pada array <code class="font-mono px-1.5 py-0.5 rounded bg-surface border border-borderline text-ink">LUMINA_LINKS</code> di dalam <code class="font-mono px-1.5 py-0.5 rounded bg-surface border border-borderline text-ink">index.html</code> untuk mengaktifkan tautan Video Demonstrasi dan Web Lumina Gate.
+      </p>
+    </footer>
+
+  </main>
+
+  <!-- 6. Accessible aria-live Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    data-visible="false"
+    class="fixed bottom-6 left-1/2 z-50 px-4 py-2.5 rounded-lg bg-ink text-paper text-sm font-medium border border-inksec/40 flex items-center gap-2 whitespace-nowrap max-w-[92vw]"
+  >
+    <svg class="w-4 h-4 text-[#7CD4CE] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toast-message">Tautan disalin</span>
+  </div>
+
+  <script>
+    /**
+     * ============================================================
+     * KONFIGURASI TAUTAN LUMINA GATE (Edit hanya bagian ini)
+     * ------------------------------------------------------------
+     * Isi properti `url` dengan alamat lengkap (diawali https://).
+     * Baris dengan `url` kosong ("") akan otomatis tampil sebagai
+     * status "Belum diisi" dengan tombol yang dinonaktifkan.
+     * ============================================================
+     */
+    const LUMINA_LINKS = [
+      {
+        id: 'repo',
+        icon: 'git',
+        title: 'Repo GitHub',
+        description: 'Kode sumber aplikasi, backend Hono + Cloudflare D1, dan 26 skenario pengujian emas.',
+        url: 'https://github.com/Santos-42/Lumina-Gate',
+        actionLabel: 'Buka Repo',
+      },
+      {
+        id: 'video',
+        icon: 'video',
+        title: 'Video Demonstrasi',
+        description: 'Walkthrough alur Intent Studio, Privacy Proxy, persetujuan 3-Tier, dan verifikasi Ledger.',
+        url: '', // <-- Isi URL YouTube / Drive publik di sini
+        actionLabel: 'Tonton Video',
+      },
+      {
+        id: 'web',
+        icon: 'globe',
+        title: 'Web Lumina Gate',
+        description: 'Aplikasi web langsung untuk mencoba dasbor Observabilitas, Inbox Tinjauan, dan Ledger.',
+        url: 'https://lumina-gate.riosantoso6090.workers.dev/', // <-- Isi URL aplikasi web publik di sini
+        actionLabel: 'Buka Web',
+      },
+    ];
+
+    /**
+     * Inline SVG icons for the 3 link rows
+     */
+    const ICONS = {
+      git: `
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="6" y1="3" x2="6" y2="15"></line>
+          <circle cx="18" cy="6" r="3"></circle>
+          <circle cx="6" cy="18" r="3"></circle>
+          <path d="M18 9a9 9 0 0 1-9 9"></path>
+        </svg>`,
+      video: `
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+          <polygon points="10 9 16 12 10 15 10 9"></polygon>
+        </svg>`,
+      globe: `
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5"></circle>
+          <line x1="2.5" y1="12" x2="21.5" y2="12"></line>
+          <path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19z"></path>
+        </svg>`,
+      copy: `
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>`,
+      external: `
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17L17 7"></path>
+          <polyline points="7 7 17 7 17 17"></polyline>
+        </svg>`,
+    };
+
+    /**
+     * Show toast notification with aria-live announcement
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+
+      msgEl.textContent = message;
+      toast.setAttribute('data-visible', 'true');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.setAttribute('data-visible', 'false');
+      }, 2600);
+    }
+
+    /**
+     * Copy text to clipboard safely using document.execCommand('copy')
+     * with fallback error handling for iframe environments.
+     */
+    function copyTextToClipboard(text, successMessage) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        textarea.style.top = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+
+        if (copied) {
+          showToast(successMessage);
+        } else {
+          showToast('Tidak dapat menyalin secara otomatis.');
+        }
+      } catch (err) {
+        console.error('Copy error:', err);
+        showToast('Gagal menyalin tautan.');
+      }
+    }
+
+    /**
+     * Escape HTML helper to prevent unintended markup injection
+     */
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    /**
+     * Render status strip and all 3 link rows from LUMINA_LINKS
+     */
+    function renderLinks() {
+      const container = document.getElementById('links-container');
+      const statusDot = document.getElementById('status-dot');
+      const statusText = document.getElementById('status-text');
+      if (!container) return;
+
+      const totalCount = LUMINA_LINKS.length;
+      const activeCount = LUMINA_LINKS.filter(item => item.url && item.url.trim() !== '').length;
+
+      // Update live status readout
+      if (statusText && statusDot) {
+        statusText.textContent = `${activeCount} dari ${totalCount} tautan aktif`;
+        if (activeCount === totalCount) {
+          statusDot.className = 'w-2.5 h-2.5 rounded-full bg-teal-gate shrink-0';
+        } else {
+          statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-ink shrink-0';
+        }
+      }
+
+      // Build vertical stack of horizontal gate rows
+      container.innerHTML = LUMINA_LINKS.map(item => {
+        const cleanUrl = (item.url || '').trim();
+        const isActive = cleanUrl.length > 0;
+
+        const rowBorder = isActive
+          ? 'border border-borderline'
+          : 'border border-dashed border-dashedline';
+
+        const iconBoxClass = isActive
+          ? 'bg-teal-soft text-teal-gate border border-[#C6DCD9]'
+          : 'bg-paper text-inksub border border-borderline';
+
+        const badgeHtml = isActive
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-teal-soft text-teal-gate border border-[#C6DCD9]">Aktif</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-soft text-amber-ink border border-amber-line">Belum diisi</span>`;
+
+        const urlDisplay = isActive
+          ? `<p class="mt-2 font-mono text-xs text-inksub break-all">${escapeHtml(cleanUrl)}</p>`
+          : `<p class="mt-2 font-mono text-xs text-inksub italic">Menunggu URL di LUMINA_LINKS (${escapeHtml(item.id)})</p>`;
+
+        const copyBtnHtml = isActive
+          ? `<button
+              type="button"
+              data-copy-url="${escapeHtml(cleanUrl)}"
+              data-copy-title="${escapeHtml(item.title)}"
+              class="copy-row-btn inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-borderline bg-surface hover:border-teal-gate hover:bg-teal-soft text-inksec hover:text-teal-gate transition-colors cursor-pointer"
+              aria-label="Salin URL ${escapeHtml(item.title)}"
+              title="Salin URL"
+            >${ICONS.copy}</button>`
+          : `<button
+              type="button"
+              disabled
+              class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg border border-borderline bg-paper text-inksub/60 cursor-not-allowed"
+              aria-label="Salin URL ${escapeHtml(item.title)} belum tersedia"
+              title="Belum ada URL"
+            >${ICONS.copy}</button>`;
+
+        const actionHtml = isActive
+          ? `<a
+              href="${escapeHtml(cleanUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] rounded-lg bg-teal-gate hover:bg-teal-hover text-paper text-sm font-medium transition-colors whitespace-nowrap"
+            >
+              <span>${escapeHtml(item.actionLabel)}</span>
+              ${ICONS.external}
+            </a>`
+          : `<span
+              aria-disabled="true"
+              class="inline-flex items-center justify-center px-4 min-h-[44px] rounded-lg bg-amber-soft border border-amber-line text-amber-ink text-sm font-medium whitespace-nowrap select-none cursor-not-allowed"
+            >Isi URL</span>`;
+
+        return `
+          <article class="bg-surface ${rowBorder} rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
+            <div class="flex items-start gap-3.5 min-w-0 flex-1">
+              <div class="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center ${iconBoxClass}">
+                ${ICONS[item.icon] || ICONS.globe}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-[17px] font-semibold text-ink leading-snug">${escapeHtml(item.title)}</h2>
+                  ${badgeHtml}
+                </div>
+                <p class="mt-1 text-sm text-inksec leading-relaxed">${escapeHtml(item.description)}</p>
+                ${urlDisplay}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-borderline shrink-0 justify-end">
+              ${copyBtnHtml}
+              ${actionHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Attach click handlers for individual row copy buttons
+      container.querySelectorAll('.copy-row-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const url = btn.getAttribute('data-copy-url') || '';
+          const title = btn.getAttribute('data-copy-title') || 'Tautan';
+          copyTextToClipboard(url, `URL ${title} disalin.`);
+        });
+      });
+    }
+
+    /**
+     * Initialize page interactions
+     */
+    function init() {
+      renderLinks();
+
+      const copyAllBtn = document.getElementById('copy-all-btn');
+      if (copyAllBtn) {
+        copyAllBtn.addEventListener('click', () => {
+          const lines = [
+            'Lumina Gate — Tim PECH TORN (Tech League 2026)',
+            '----------------------------------------------',
+            ...LUMINA_LINKS.map((item, idx) => {
+              const urlValue = item.url && item.url.trim() !== '' ? item.url.trim() : '[Belum diisi]';
+              return `${idx + 1}. ${item.title}: ${urlValue}`;
+            })
+          ];
+          copyTextToClipboard(lines.join('\n'), 'Semua daftar tautan berhasil disalin.');
+        });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
