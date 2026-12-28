@@ -15,7 +15,7 @@ export function SectionBlend({
   darkColor,
 }: SectionBlendProps) {
   const isLightToDark = direction === 'light-to-dark';
-  const lightHex = isLightToDark ? '#FAFAFC' : (toColor ?? '#FAFAFC');
+  const lightHex = isLightToDark ? '#F8FAFC' : (toColor ?? '#F8FAFC');
   const darkHex = isLightToDark ? (toColor ?? darkColor ?? '#0B0E14') : (darkColor ?? '#0B0E14');
 
   if (isLightToDark) {
@@ -33,7 +33,7 @@ export function SectionBlend({
             className="absolute top-0 inset-x-0 h-px"
             style={{
               background:
-                'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.45) 38%, rgba(255,255,255,0.22) 62%, transparent 100%)',
+                'linear-gradient(90deg, transparent 0%, rgba(59,130,246,0.5) 40%, rgba(255,255,255,0.20) 62%, transparent 100%)',
             }}
           />
         </div>
@@ -48,7 +48,7 @@ export function SectionBlend({
       aria-hidden="true"
     >
       <div
-        className="absolute inset-x-0 bottom-0 h-full rounded-t-[24px] md:rounded-t-[36px] border-t border-slate-200/80 shadow-[0_-10px_28px_rgba(11,14,20,0.16)] overflow-hidden"
+        className="absolute inset-x-0 bottom-0 h-full rounded-t-[24px] md:rounded-t-[36px] border-t border-slate-200 shadow-[0_-10px_28px_rgba(11,14,20,0.16)] overflow-hidden"
         style={{ backgroundColor: lightHex }}
       >
         <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent" />

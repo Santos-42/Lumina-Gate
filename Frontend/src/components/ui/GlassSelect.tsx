@@ -131,12 +131,12 @@ export function GlassSelect({
         aria-controls={open ? listId : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleTriggerKeyDown}
-        className={`w-full min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-left font-body text-body-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-1 ${
+        className={`w-full min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-left font-body text-body-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#2563EB]/30 focus-visible:ring-offset-1 ${
           disabled
             ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
             : open
-              ? 'border-sky-500/60 bg-white text-slate-900 ring-2 ring-sky-500/15 shadow-sm'
-              : 'border-slate-200/90 bg-white text-slate-800 hover:border-slate-300'
+              ? 'border-[#2563EB]/60 bg-white text-[#0F172A] ring-2 ring-[#2563EB]/15 shadow-sm'
+              : 'border-slate-200 bg-white text-[#0F172A] hover:border-slate-300'
         }`}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
@@ -175,10 +175,10 @@ export function GlassSelect({
                     onClick={() => selectAt(idx)}
                     className={`w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition-colors ${
                       isSelected
-                        ? 'bg-[#0B0E14] text-white'
+                        ? 'bg-[#1D4ED8] text-white'
                         : isHighlighted
-                          ? 'bg-slate-100 text-on-surface'
-                          : 'text-slate-700 hover:bg-slate-100/80'
+                          ? 'bg-slate-100 text-[#0F172A]'
+                          : 'text-slate-600 hover:bg-slate-50'
                     }`}
                   >
                     <div className="min-w-0">

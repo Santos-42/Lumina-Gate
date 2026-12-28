@@ -14,12 +14,13 @@ export function TopProgressBar() {
 
   return (
     <div
+      data-top-progress-bar="true"
       className="fixed top-0 left-0 right-0 z-[70] pointer-events-none"
       style={{ height: '2.5px' }}
       aria-hidden="true"
     >
       <motion.div
-        className="h-full bg-gradient-to-r from-cobalt-bright via-secondary-container to-cobalt-bright origin-left"
+        className="h-full bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#3B82F6] origin-left rounded-r-full shadow-[0_0_8px_rgba(37,99,235,0.45)]"
         initial={false}
         animate={{
           scaleX: busy ? 0.88 : 1,

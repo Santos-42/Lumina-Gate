@@ -44,9 +44,9 @@ export function LuminaGateWordmark({
   const isDark = variant === 'dark';
   const sizeSpec = SIZE_CLASSES[size];
 
-  const primaryColor = isDark ? 'text-[#F8FAFC]' : 'text-[#0F1115]';
-  const secondaryColor = isDark ? 'text-[#94A3B8]' : 'text-[#475569]';
-  const slitTrackColor = isDark ? 'bg-white/15' : 'bg-slate-300/75';
+  const primaryColor = isDark ? 'text-[#F8FAFC]' : 'text-[#0F172A]';
+  const secondaryColor = isDark ? 'text-[#94A3B8]' : 'text-[#64748B]';
+  const slitTrackColor = isDark ? 'bg-white/15' : 'bg-slate-300';
 
   const slitBar = (
     <span
@@ -54,9 +54,11 @@ export function LuminaGateWordmark({
       aria-hidden="true"
     >
       <span
-        className={`absolute inset-x-0 top-0 h-[55%] rounded-full bg-gradient-to-b from-[#2563EB] via-[#38BDF8] to-[#86F2E4] ${
-          animated ? 'lg-slit-beam' : 'translate-y-[40%] opacity-90'
-        }`}
+        className={`absolute inset-x-0 top-0 h-[55%] rounded-full ${
+          isDark
+            ? 'bg-gradient-to-b from-[#3B82F6] via-[#38BDF8] to-[#86F2E4]'
+            : 'bg-gradient-to-b from-[#1D4ED8] via-[#2563EB] to-[#38BDF8]'
+        } ${animated ? 'lg-slit-beam' : 'translate-y-[40%] opacity-90'}`}
       />
     </span>
   );

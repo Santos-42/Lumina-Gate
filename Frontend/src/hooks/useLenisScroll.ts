@@ -50,7 +50,13 @@ export function useLenisScroll(enabled = true): void {
       lenis.resize();
     }
 
+    function handleScrollTop(e: Event) {
+      e.preventDefault();
+      lenis.scrollTo(0, { duration: 0.85 });
+    }
+
     window.addEventListener('lumina:lenis-resume', handleResume);
+    window.addEventListener('lumina:scroll-top', handleScrollTop);
 
     let rafId = 0;
     function raf(time: number): void {
@@ -61,6 +67,7 @@ export function useLenisScroll(enabled = true): void {
 
     return () => {
       window.removeEventListener('lumina:lenis-resume', handleResume);
+      window.removeEventListener('lumina:scroll-top', handleScrollTop);
       window.cancelAnimationFrame(rafId);
       lenis.destroy();
     };

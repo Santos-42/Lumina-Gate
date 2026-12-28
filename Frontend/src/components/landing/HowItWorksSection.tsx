@@ -231,7 +231,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
 
                       <pre
                         data-lenis-prevent
-                        className="p-4 rounded-xl bg-[#0B0D11] border border-obsidian-border font-mono text-mono-sm text-secondary-container overflow-x-auto leading-relaxed"
+                        className="p-4 rounded-xl bg-[#111622] border border-obsidian-border font-mono text-mono-sm text-secondary-container overflow-x-auto leading-relaxed"
                       >
 {`{
   "rule_version": "${activeVersion}",
@@ -366,7 +366,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                           </div>
                         </div>
                         <span className="font-mono text-mono-sm px-2.5 py-1 rounded-full bg-tier-3-container text-on-tier-3-container shrink-0 tabular-nums">
-                          {operationalStatus === 'operasional' ? '0/3 Blokir' : operationalStatus === 'beku' ? 'BEKU' : 'AUTO-PUSE'}
+                          {operationalStatus === 'operasional' ? '0/3 Blokir' : operationalStatus === 'beku' ? 'BEKU' : 'AUTO-PAUSE'}
                         </span>
                       </div>
                     </motion.div>
