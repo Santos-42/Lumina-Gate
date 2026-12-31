@@ -39,8 +39,8 @@ const EVENT_OPTIONS: GlassSelectOption[] = [
   { value: 'intent_activated', label: 'Aturan Diaktifkan', hint: 'Versi kebijakan baru' },
   { value: 'pre_action_check', label: 'Pemeriksaan Gerbang', hint: 'Evaluasi 3-Tier & eksekusi' },
   { value: 'blocked', label: 'Aksi Diblokir', hint: 'Ditahan gerbang / ditolak' },
-  { value: 'consent_revoked', label: 'Izin Dicabut (Opt-Out)', hint: 'Pelindungan UU PDP' },
-  { value: 'consent_renewed', label: 'Izin Diperbarui', hint: 'Re-consent tertulis' },
+  { value: 'consent_revoked', label: 'Izin Dicabut (Opt-Out)', hint: 'Permintaan pelanggan' },
+  { value: 'consent_renewed', label: 'Izin Diperbarui', hint: 'Persetujuan baru' },
   { value: 'kill_switch', label: 'Kill Switch Aktif', hint: 'Pembekuan darurat Owner' },
   { value: 'user_registered', label: 'Pendaftaran Akun', hint: 'Akun ruang kerja baru' },
   { value: 'oauth_login', label: 'Login SSO Eksternal', hint: 'Autentikasi pihak ketiga' },
@@ -53,7 +53,7 @@ const ACTION_TITLE_MAP: Record<string, string> = {
   POLICY_UPDATED: 'Pembaruan Kebijakan',
   CONSENT_REVOKED: 'Pencabutan Izin (Opt-Out)',
   CONSENT_RENEWED: 'Pembaruan Izin Tertulis',
-  CUSTOMER_REDACTED: 'Redaksi Data Pelanggan',
+  CUSTOMER_REDACTED: 'Hapus Data Pelanggan',
   TIER3_EXPIRED: 'Kedaluwarsa Tier 3 (Aman)',
   AGENT_DRAFT_BLOCKED: 'Draf Agen Diblokir Gerbang',
   AGENT_DRAFT_BLOCK: 'Draf Agen Diblokir Gerbang',
@@ -62,7 +62,7 @@ const ACTION_TITLE_MAP: Record<string, string> = {
   AGENT_DRAFT_TIER3: 'Draf Agen Eskalasi Tier 3',
   PRE_ACTION_BLOCKED: 'Diblokir Gerbang Pra-Aksi',
   TASK_ESCALATED_TIER3: 'Eskalasi ke Otorisasi Owner',
-  FORBIDDEN_RBAC: 'Akses RBAC Ditolak',
+  FORBIDDEN_RBAC: 'Akses Ditolak',
   REVIEW_CARD_OPENED: 'Kartu Tinjauan Dibuka',
   EDIT_QTY_BLOCKED: 'Ubah Kuantitas Diblokir',
   EDIT_QTY: 'Penyesuaian Kuantitas',
@@ -302,7 +302,7 @@ export default function LedgerPage() {
             <span className="text-slate-500 font-medium">catatan lengkap &amp; ekspor laporan.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
-            Semua aktivitas tercatat rapi dan tidak bisa diubah diam-diam.
+            Semua aktivitas tercatat rapi dan tidak bisa diubah.
           </p>
         </div>
 

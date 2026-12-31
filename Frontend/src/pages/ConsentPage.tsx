@@ -118,7 +118,7 @@ export default function ConsentPage() {
       setTableFeedback({
         tone: 'error',
         title: 'Gagal menghapus data',
-        message: err instanceof Error ? err.message : 'Redaksi gagal.',
+        message: err instanceof Error ? err.message : 'Gagal menghapus data.',
       });
     } finally {
       setBusyKey(null);
@@ -217,7 +217,7 @@ export default function ConsentPage() {
             <span className="text-slate-500 font-medium">atur siapa yang boleh dihubungi.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
-            Jika izin promosi dicabut, sistem langsung berhenti mengirim promo ke pelanggan tersebut.
+            Atur siapa yang boleh menerima promo.
           </p>
         </div>
       </div>
@@ -333,7 +333,7 @@ export default function ConsentPage() {
                               <button
                                 type="button"
                                 disabled={!isOwner || busyKey !== null}
-                                title={isOwner ? 'Aktifkan ulang dengan bukti re-consent tertulis' : 'Khusus Owner'}
+                                title={isOwner ? 'Aktifkan ulang dengan bukti persetujuan tertulis' : 'Khusus Owner'}
                                 onClick={() => setRenewTarget(row)}
                                 className={`min-h-[34px] px-3 py-1 rounded-md border font-label text-label-sm transition-colors duration-state-change ${
                                   isOwner
@@ -619,7 +619,7 @@ export default function ConsentPage() {
         onConfirm={(evidence) => {
           if (!renewTarget) return;
           if (evidence.trim().length < 8) {
-            showToast('Bukti re-consent minimal 8 karakter wajib diisi.', 'warn');
+            showToast('Bukti persetujuan minimal 8 karakter wajib diisi.', 'warn');
             return;
           }
           void handleRenew(renewTarget.id, evidence.trim());

@@ -318,7 +318,7 @@ export default function AuthPage() {
           Masuk ke Lumina Gate
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Pantau pekerjaan asisten toko dan tinjau pesanan yang perlu persetujuan.
+          Masuk untuk mengelola toko dan menyetujui pesanan.
         </p>
       </div>
 
@@ -436,7 +436,7 @@ export default function AuthPage() {
           Buat Akun Toko
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Mode demo: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Isi Demo Owner</strong>.
+          Akun baru berstatus <strong>Staf</strong>. Gunakan <strong>Isi Demo Owner</strong> untuk akses penuh.
         </p>
       </div>
 
@@ -705,8 +705,8 @@ export default function AuthPage() {
                     <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.08em] px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 text-secondary-container">
                       <span className="w-1.5 h-1.5 rounded-full bg-secondary-container" aria-hidden="true" />
                       {summary?.runtimeMode === 'cloudflare-d1' || runtimeMode === 'cloudflare-d1'
-                        ? 'D1 EDGE'
-                        : 'LOKAL EDGE'}
+                        ? 'ONLINE'
+                        : 'LOKAL'}
                     </span>
                   </div>
 
@@ -770,7 +770,7 @@ export default function AuthPage() {
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-white/[0.03] font-mono text-[11px]">
                     <span className="text-secondary-container tabular-nums">
-                      {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII
+                      Aman &amp; terkendali
                     </span>
                     <div className="flex items-center gap-2 min-w-0">
                       {prefersReducedMotion ? (

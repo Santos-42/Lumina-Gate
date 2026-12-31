@@ -55,7 +55,7 @@ export default function LandingPage() {
               </h1>
               <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-5 sm:gap-6 pt-1">
                 <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant max-w-xl text-pretty">
-                  Agen AI membantu menyusun pesanan ke pemasok dan membalas pelanggan. Pesanan besar menunggu persetujuan pemilik toko.
+                  Asisten AI membantu pesan dan stok. Pesanan besar tetap menunggu izin pemilik toko.
                 </p>
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                   <MagneticButton className="inline-flex w-full sm:w-auto">
@@ -77,24 +77,6 @@ export default function LandingPage() {
                     className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white border border-slate-200 text-[#0F172A] hover:bg-slate-100 hover:border-slate-300 transition-colors duration-state-change ease-state-change"
                   >
                     <span className="font-label text-label-lg">Buat Akun UMKM</span>
-                  </Link>
-                </div>
-              </div>
-
-              {/* Strip Pintasan Uji Juri 1-Klik */}
-              <div className="pt-3 border-t border-slate-200/90 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-slate-600">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    to="/login?preset=owner"
-                    className="min-h-[44px] sm:min-h-[30px] inline-flex items-center px-2.5 py-1 rounded-md border border-slate-200 bg-white font-label text-[12px] text-[#0F172A] hover:border-[#2563EB]/50 hover:text-[#1D4ED8] transition-colors duration-state-change"
-                  >
-                    Coba sebagai Pemilik
-                  </Link>
-                  <Link
-                    to="/login?preset=staf"
-                    className="min-h-[44px] sm:min-h-[30px] inline-flex items-center px-2.5 py-1 rounded-md border border-slate-200 bg-white font-label text-[12px] text-[#0F172A] hover:border-[#2563EB]/50 hover:text-[#1D4ED8] transition-colors duration-state-change"
-                  >
-                    Coba sebagai Staf
                   </Link>
                 </div>
               </div>
@@ -147,12 +129,6 @@ export default function LandingPage() {
                         <span className="uppercase tracking-[0.12em] text-[10px] font-semibold text-on-obsidian-muted">Penanggung Jawab</span>
                         <p className="font-title text-title-md text-on-obsidian truncate mt-0.5">{roleLabel}</p>
                       </div>
-                      <Link
-                        to={user ? '/inbox' : '/login'}
-                        className="min-h-[44px] sm:min-h-[36px] inline-flex items-center px-3.5 py-1.5 rounded-md bg-cobalt-bright text-on-cobalt-bright font-label text-label-sm hover:bg-primary transition-colors duration-state-change shrink-0"
-                      >
-                        Tinjau
-                      </Link>
                     </div>
                   </div>
 
@@ -265,7 +241,7 @@ export default function LandingPage() {
                     </div>
 
                     <p className="font-body text-body-sm text-on-obsidian-muted pt-3 border-t border-white/[0.09] tabular-nums">
-                      PO di atas <span className="text-white font-mono">{maxPoLabel}</span> tertahan otomatis hingga Owner menyetujui.
+                      PO &gt; <span className="text-white font-mono">{maxPoLabel}</span> butuh izin Owner.
                     </p>
                   </div>
                 </div>
@@ -297,13 +273,6 @@ export default function LandingPage() {
                 <span className="text-slate-500">tanpa kerumitan berlebihan.</span>
               </h2>
             </div>
-            <Link
-              to="/login"
-              className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-obsidian text-on-obsidian font-label text-label-lg hover:bg-primary transition-colors duration-state-change ease-state-change"
-            >
-              <span>Masuk &amp; Uji Skenario</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
           </div>
 
           <motion.div

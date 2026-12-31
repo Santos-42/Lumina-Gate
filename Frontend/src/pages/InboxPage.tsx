@@ -64,7 +64,7 @@ function GaieBreakdownPanel({
     <div className="pt-2.5 mt-2.5 border-t border-outline-variant/70 flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="uppercase tracking-[0.1em] text-[10px] font-semibold text-on-surface-variant">
-          Breakdown Risiko GAIE ({gaie.version})
+          Penilaian Risiko
         </span>
         <span className="font-mono text-[11px] text-on-surface tabular-nums">
           Total: <strong>{gaie.totalScore}</strong>/{gaie.maxScore} (Tier 3 mulai {gaie.tier3MinScore})
@@ -676,7 +676,7 @@ export default function InboxPage() {
                   <strong className="font-mono tabular-nums">
                     {formatIDR(data.policy.maxPoTier2Idr)}
                   </strong>
-                  . Pesanan di atas batas ini otomatis menunggu izin Pemilik.
+                  . Di atas batas ini wajib izin Pemilik.
                 </p>
               </div>
             </div>
@@ -699,7 +699,7 @@ export default function InboxPage() {
                   className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 font-label text-label-sm hover:bg-slate-50 transition-colors duration-state-change"
                 >
                   <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Cek TTL</span>
+                  <span className="truncate">Cek Kedaluwarsa</span>
                 </button>
                 {data.system.lastTier1Action ? (
                   <button
@@ -777,7 +777,7 @@ export default function InboxPage() {
                 className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-tier-2-container text-on-tier-2-container font-label text-label-sm hover:opacity-90 transition-opacity"
               >
                 <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Uji Tekanan Intent Drift</span>
+                <span>Uji Pesan Berisiko</span>
               </button>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -829,25 +829,6 @@ export default function InboxPage() {
                       Tidak ada transaksi berisiko tinggi yang menunggu persetujuan Owner saat ini.
                     </p>
                   </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={isFrozen || busyId !== null}
-                    onClick={() => void handleSimulate('daily-monitoring')}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-label-sm transition-all duration-200 ease-out disabled:opacity-50"
-                  >
-                    <Play className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Pemantauan Harian</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleOpenStockDrawer}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-slate-200/90 bg-white text-slate-900 hover:bg-slate-50 font-label text-label-sm transition-all duration-200 ease-out"
-                  >
-                    <Package className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Atur Stok</span>
-                  </button>
                 </div>
               </div>
             ) : (
@@ -1046,7 +1027,7 @@ export default function InboxPage() {
                           </div>
                           <div>
                             <span className="font-body text-body-sm text-on-surface-variant">
-                              Skor GAIE &amp; Dampak
+                              Skor &amp; Dampak
                             </span>
                             <p
                               className="font-label text-label-md text-tier-3"
@@ -1177,28 +1158,9 @@ export default function InboxPage() {
                       Seluruh Draf Tier 2 Sudah Ditinjau
                     </p>
                     <p className="font-body text-body-sm text-slate-600 mt-0.5">
-                      Jalankan pemantauan harian atau atur stok simulasi untuk memicu draf baru dari agen AI.
+                      Tidak ada draf yang menunggu tinjauan staf saat ini.
                     </p>
                   </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={isFrozen || busyId !== null}
-                    onClick={() => void handleSimulate('daily-monitoring')}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-cobalt-bright text-white hover:bg-primary font-label text-label-sm transition-all duration-200 ease-out disabled:opacity-50"
-                  >
-                    <Play className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Pemantauan Harian</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleOpenStockDrawer}
-                    className="min-h-[36px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-slate-200/90 bg-white text-slate-900 hover:bg-slate-50 font-label text-label-sm transition-all duration-200 ease-out"
-                  >
-                    <Package className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Atur Stok</span>
-                  </button>
                 </div>
               </div>
             ) : (

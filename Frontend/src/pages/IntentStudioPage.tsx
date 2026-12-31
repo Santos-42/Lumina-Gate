@@ -278,7 +278,7 @@ export default function IntentStudioPage() {
             <span className="text-slate-500 font-medium">atur batas pesanan dengan bahasa sehari-hari.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
-            Tulis aturan yang diinginkan; sistem otomatis menghitung batas nominal dan izinnya.
+            Tulis aturan, sistem atur batas dan izinnya.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -498,7 +498,7 @@ export default function IntentStudioPage() {
               </label>
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md text-on-surface">
-                  Batas Waktu Tier 3 (TTL Jam)
+                  Batas Waktu Tunggu (Jam)
                 </span>
                 <input
                   type="number"

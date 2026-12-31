@@ -100,7 +100,7 @@ export default function ObservabilitasPage() {
             <span className="text-slate-500 font-medium">kondisi asisten toko.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
-            Lihat apa yang sudah dikerjakan dan mana yang ditahan.
+            Ringkasan aksi selesai dan yang ditahan.
           </p>
         </div>
       </div>
@@ -273,8 +273,8 @@ export default function ObservabilitasPage() {
         </div>
       </section>
 
-      {/* Baris Metrik Sekunder Simetris */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+      {/* Baris Metrik Sekunder */}
+      <div className="grid grid-cols-1 gap-5 mb-5">
         <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
@@ -285,35 +285,8 @@ export default function ObservabilitasPage() {
             {data.blockedTotal}
           </p>
           <p className="font-body text-body-md text-on-surface-variant tabular-nums">
-            {data.blockedConsentCount} tanpa consent · {data.blockedToolCount} izin alat nonaktif
+            {data.blockedConsentCount} tanpa izin · {data.blockedToolCount} fitur nonaktif
           </p>
-        </section>
-
-        <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-slate-600">
-              Penghematan Waktu Operasional
-            </span>
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600">
-              <Clock className="w-3 h-3" aria-hidden="true" />
-              <span>Menunggu Baseline</span>
-            </span>
-          </div>
-          <div>
-            <p className="font-headline text-headline-md text-on-surface">
-              Belum Diukur di Lapangan
-            </p>
-            <p className="font-body text-body-sm text-on-surface-variant mt-1">
-              Belum ada datanya.
-            </p>
-          </div>
-          <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-slate-600">
-            <span>Tinjau PO</span>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <span>Balas Tiket</span>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <span>Rekap Audit</span>
-          </div>
         </section>
       </div>
 
@@ -345,10 +318,10 @@ export default function ObservabilitasPage() {
                 <thead className="font-label text-[11px] uppercase tracking-[0.06em] text-slate-600 border-b border-slate-200">
                   <tr>
                     <th className="py-2 pr-3">Model / Provider</th>
-                    <th className="py-2 pr-3">Effort</th>
+                    <th className="py-2 pr-3">Tingkat</th>
                     <th className="py-2 pr-3">Panggilan</th>
                     <th className="py-2 pr-3">Error / Retry</th>
-                    <th className="py-2 pr-3">Token (in/out)</th>
+                    <th className="py-2 pr-3">Pemakaian AI</th>
                     <th className="py-2 text-right">Estimasi Biaya</th>
                   </tr>
                 </thead>
