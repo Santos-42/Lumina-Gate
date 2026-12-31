@@ -76,7 +76,7 @@ if (existsSync(productionSeedPath)) {
 let failed = 0;
 console.log('[cf:preflight] Pemeriksaan lokal persiapan Cloudflare (tanpa koneksi jaringan):');
 for (const item of checks) {
-  console.log(`${item.ok ? 'PASS' : 'FAIL'}  ${item.name} — ${item.detail}`);
+  console.log(`${item.ok ? 'PASS' : 'FAIL'}  ${item.name} - ${item.detail}`);
   if (!item.ok) failed += 1;
 }
 console.log('');

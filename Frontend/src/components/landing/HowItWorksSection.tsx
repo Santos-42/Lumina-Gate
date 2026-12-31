@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { formatIDR } from '@shared/policy-engine/router';
 import type { PublicSummary } from '@shared/policy-engine/types';
-import { EASE_EDITORIAL, VIEWPORT_ONCE } from '@/lib/motion';
+import { EASE_EDITORIAL, EASE_SNAPPY, VIEWPORT_ONCE } from '@/lib/motion';
 
 interface StepSpec {
   index: number;
@@ -119,16 +119,15 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveIndex(step.index)}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={VIEWPORT_ONCE}
                   transition={{
-                    duration: 0.4,
-                    delay: prefersReducedMotion ? 0 : step.index * 0.06,
+                    duration: 0.28,
+                    delay: prefersReducedMotion ? 0 : step.index * 0.04,
                     ease: EASE_EDITORIAL,
                   }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                  className={`relative text-left w-full rounded-xl border p-4 sm:pl-14 transition-[transform,border-color,background-color,color] duration-200 ease-out hover:-translate-y-0.5 ${
+                  className={`relative text-left w-full rounded-lg border p-4 sm:pl-14 transition-colors duration-state-change ease-state-change ${
                     isActive
                       ? 'bg-obsidian-card border-cobalt-bright text-on-obsidian'
                       : 'bg-obsidian/60 border-obsidian-border text-on-obsidian-muted hover:border-outline hover:text-on-obsidian'
@@ -136,9 +135,9 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                 >
                   {/* Node angka di trek vertikal */}
                   <span
-                    className={`hidden sm:flex items-center justify-center w-8 h-8 rounded-full font-mono text-mono-sm font-semibold absolute left-1 top-4 border transition-colors ${
+                    className={`hidden sm:flex items-center justify-center w-8 h-8 rounded-md font-mono text-mono-sm font-semibold absolute left-1 top-4 border transition-colors duration-state-change tabular-nums ${
                       isActive
-                        ? 'bg-cobalt-bright border-secondary-container text-on-cobalt-bright'
+                        ? 'bg-cobalt-bright border-cobalt-bright text-on-cobalt-bright'
                         : 'bg-obsidian border-obsidian-border text-on-obsidian-muted'
                     }`}
                     aria-hidden="true"
@@ -148,16 +147,14 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-title text-title-md">
-                      <span className="sm:hidden font-mono text-mono-sm text-secondary-container mr-2">
+                      <span className="sm:hidden font-mono text-mono-sm text-secondary-container mr-2 tabular-nums">
                         {step.code}
                       </span>
                       {step.title}
                     </span>
                     <span
-                      className={`font-mono text-mono-sm px-2 py-0.5 rounded-full border ${
-                        isActive
-                          ? 'border-secondary-container/40 text-secondary-container bg-secondary/20'
-                          : 'border-obsidian-border text-on-obsidian-muted bg-obsidian-card'
+                      className={`font-mono text-[11px] ${
+                        isActive ? 'text-secondary-container' : 'text-on-obsidian-muted'
                       }`}
                     >
                       {step.roleTag}
@@ -173,16 +170,16 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
 
           {/* Kolom Kanan: Live Interactive Product Preview Stage */}
           <div className="lg:col-span-7">
-            <div className="rounded-2xl border border-obsidian-border bg-obsidian-card overflow-hidden">
+            <div className="rounded-xl border border-obsidian-border bg-obsidian-card overflow-hidden">
               {/* Bar jendela pratinjau */}
               <div className="px-5 py-3.5 border-b border-obsidian-border flex flex-wrap items-center justify-between gap-2 bg-obsidian/70">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-cobalt-bright" aria-hidden="true" />
-                  <span className="font-mono text-mono-sm text-on-obsidian">
+                  <span className="w-2 h-2 rounded-full bg-cobalt-bright" aria-hidden="true" />
+                  <span className="font-mono text-mono-sm text-on-obsidian tabular-nums">
                     Lumina Gate Preview · Step {STEPS[activeIndex]?.code}
                   </span>
                 </div>
-                <span className="font-mono text-mono-sm text-secondary-container">
+                <span className="font-mono text-mono-sm text-secondary-container tabular-nums">
                   {activeVersion} · LIVE SNAPSHOT
                 </span>
               </div>
@@ -192,29 +189,29 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 0 ? (
                     <motion.div
                       key="stage-0"
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-                      className="flex flex-col gap-5"
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                      transition={{ duration: 0.11, ease: EASE_SNAPPY }}
+                      className="flex flex-col gap-4"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
                         <div className="inline-flex items-center gap-2 text-on-obsidian">
                           <FileCode2 className="w-4 h-4 text-secondary-container" aria-hidden="true" />
                           <span className="font-title text-title-md">
                             Kompilasi Aturan Bahasa Alami ke JSON
                           </span>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-tier-1-container text-on-tier-1-container font-label text-label-sm">
+                        <span className="px-2 py-0.5 rounded-md bg-tier-1-container text-on-tier-1-container font-label text-label-sm tabular-nums">
                           0 Konflik · Deterministik
                         </span>
                       </div>
 
-                      <div className="p-4 rounded-xl bg-obsidian border border-obsidian-border flex flex-col gap-1.5">
-                        <span className="font-mono text-mono-sm text-on-obsidian-muted">
+                      <div className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] text-on-obsidian-muted">
                           INPUT OWNER (BAHASA SEHARI-HARI)
                         </span>
-                        <p className="font-body text-body-md text-on-obsidian leading-relaxed">
+                        <p className="font-body text-body-md text-on-obsidian leading-relaxed tabular-nums">
                           "Pantau stok dan siapkan draf order ulang maksimal{' '}
                           <span className="text-secondary-container font-medium">
                             {formatIDR(maxPoTier2)}
@@ -223,15 +220,15 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-3 text-on-obsidian-muted font-mono text-mono-sm">
-                        <span className="h-[1px] flex-1 bg-obsidian-border" aria-hidden="true" />
+                      <div className="flex items-center gap-3 text-on-obsidian-muted font-mono text-[11px]">
+                        <span className="h-px flex-1 bg-white/[0.09]" aria-hidden="true" />
                         <span>DITERJEMAHKAN OTOMATIS</span>
-                        <span className="h-[1px] flex-1 bg-obsidian-border" aria-hidden="true" />
+                        <span className="h-px flex-1 bg-white/[0.09]" aria-hidden="true" />
                       </div>
 
                       <pre
                         data-lenis-prevent
-                        className="p-4 rounded-xl bg-[#111622] border border-obsidian-border font-mono text-mono-sm text-secondary-container overflow-x-auto leading-relaxed"
+                        className="p-4 rounded-lg bg-[#0B0E14] border border-white/[0.08] font-mono text-mono-sm text-secondary-container overflow-x-auto leading-relaxed tabular-nums"
                       >
 {`{
   "rule_version": "${activeVersion}",
@@ -247,30 +244,30 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 1 ? (
                     <motion.div
                       key="stage-1"
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-                      className="flex flex-col gap-5"
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                      transition={{ duration: 0.11, ease: EASE_SNAPPY }}
+                      className="flex flex-col gap-4"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
                         <div className="inline-flex items-center gap-2 text-on-obsidian">
                           <EyeOff className="w-4 h-4 text-secondary-container" aria-hidden="true" />
                           <span className="font-title text-title-md">
                             Transformasi Masking PII Sebelum Model AI
                           </span>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full bg-secondary/30 text-secondary-container border border-secondary-container/30 font-mono text-mono-sm">
+                        <span className="font-mono text-mono-sm text-secondary-container tabular-nums">
                           0 PII ke LLM
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="p-4 rounded-xl bg-obsidian border border-tier-3/40 flex flex-col gap-2">
-                          <span className="font-mono text-mono-sm text-error-container">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border border-white/[0.08] rounded-lg bg-[#0B0E14]">
+                        <div className="p-4 flex flex-col gap-2">
+                          <span className="font-mono text-[11px] text-error-container">
                             SEBELUM (INTERNAL TOKO)
                           </span>
-                          <div className="font-mono text-mono-sm text-on-obsidian-muted space-y-1.5 break-all">
+                          <div className="font-mono text-mono-sm text-on-obsidian-muted space-y-1.5 break-all tabular-nums">
                             <p>nama: <span className="text-error-container">Budi S. (disensor)</span></p>
                             <p>no_wa: <span className="text-error-container">0812-XXXX-XXXX</span></p>
                             <p>pesanan: <span className="text-on-obsidian">#ORD-2091</span></p>
@@ -278,11 +275,11 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                           </div>
                         </div>
 
-                        <div className="p-4 rounded-xl bg-obsidian border border-secondary-container/40 flex flex-col gap-2">
-                          <span className="font-mono text-mono-sm text-secondary-container">
+                        <div className="p-4 flex flex-col gap-2">
+                          <span className="font-mono text-[11px] text-secondary-container">
                             SESUDAH (KE MODEL AI)
                           </span>
-                          <div className="font-mono text-mono-sm text-on-obsidian space-y-1.5">
+                          <div className="font-mono text-mono-sm text-on-obsidian space-y-1.5 tabular-nums">
                             <p>customer_id: <span className="text-secondary-container">#PLG-8842</span></p>
                             <p>no_wa: <span className="text-on-obsidian-muted">[DIHAPUS]</span></p>
                             <p>pesanan: <span className="text-on-obsidian">#ORD-2091</span></p>
@@ -291,7 +288,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                         </div>
                       </div>
 
-                      <div className="p-4 rounded-xl bg-obsidian/80 border border-obsidian-border flex items-start gap-3">
+                      <div className="pt-3 border-t border-white/[0.08] flex items-start gap-3">
                         <CheckCircle2 className="w-5 h-5 text-secondary-container shrink-0 mt-0.5" aria-hidden="true" />
                         <p className="font-body text-body-sm text-on-obsidian-muted">
                           Proxy backend memetakan balik ID anonim <code className="text-on-obsidian">#PLG-8842</code> hanya setelah lolos Pre-Action Gate dan persetujuan manusia.
@@ -303,13 +300,13 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 2 ? (
                     <motion.div
                       key="stage-2"
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                      transition={{ duration: 0.11, ease: EASE_SNAPPY }}
                       className="flex flex-col gap-4"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
                         <div className="inline-flex items-center gap-2 text-on-obsidian">
                           <SlidersHorizontal className="w-4 h-4 text-secondary-container" aria-hidden="true" />
                           <span className="font-title text-title-md">
@@ -321,9 +318,9 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="p-4 rounded-xl bg-obsidian border border-tier-1/40 flex flex-col gap-1.5">
-                          <span className="font-mono text-mono-sm text-tier-1-container">TIER 1</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] border border-white/[0.08] rounded-lg bg-[#0B0E14]">
+                        <div className="p-4 flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] text-secondary-container">TIER 1</span>
                           <p className="font-headline text-headline-md text-on-obsidian tabular-nums">
                             {tier1Pct}% Otomatis
                           </p>
@@ -332,18 +329,18 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                           </p>
                         </div>
 
-                        <div className="p-4 rounded-xl bg-obsidian border border-tier-2/50 flex flex-col gap-1.5">
-                          <span className="font-mono text-mono-sm text-tier-2-container">TIER 2</span>
+                        <div className="p-4 flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] text-tier-2-container">TIER 2</span>
                           <p className="font-headline text-headline-md text-on-obsidian">
                             Edit Staf
                           </p>
-                          <p className="font-body text-body-sm text-on-obsidian-muted">
+                          <p className="font-body text-body-sm text-on-obsidian-muted tabular-nums">
                             Draf PO hingga {formatIDR(maxPoTier2)} dapat disesuaikan.
                           </p>
                         </div>
 
-                        <div className="p-4 rounded-xl bg-obsidian border border-cobalt-bright flex flex-col gap-1.5">
-                          <span className="font-mono text-mono-sm text-secondary-container">TIER 3</span>
+                        <div className="p-4 flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] text-[#60A5FA]">TIER 3</span>
                           <p className="font-headline text-headline-md text-on-obsidian">
                             Kunci Owner
                           </p>
@@ -353,7 +350,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                         </div>
                       </div>
 
-                      <div className="p-4 rounded-xl bg-tier-3/15 border border-tier-3/40 flex flex-wrap items-center justify-between gap-3">
+                      <div className="pt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-start gap-2.5 min-w-0">
                           <Ban className="w-5 h-5 text-error-container shrink-0 mt-0.5" aria-hidden="true" />
                           <div className="min-w-0">
@@ -365,7 +362,7 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                             </p>
                           </div>
                         </div>
-                        <span className="font-mono text-mono-sm px-2.5 py-1 rounded-full bg-tier-3-container text-on-tier-3-container shrink-0 tabular-nums">
+                        <span className="font-mono text-mono-sm px-2.5 py-1 rounded-md bg-tier-3-container text-on-tier-3-container shrink-0 tabular-nums">
                           {operationalStatus === 'operasional' ? '0/3 Blokir' : operationalStatus === 'beku' ? 'BEKU' : 'AUTO-PAUSE'}
                         </span>
                       </div>
@@ -375,33 +372,33 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                   {activeIndex === 3 ? (
                     <motion.div
                       key="stage-3"
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+                      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                      transition={{ duration: 0.11, ease: EASE_SNAPPY }}
                       className="flex flex-col gap-4"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
                         <div className="inline-flex items-center gap-2 text-on-obsidian">
                           <GitCommitHorizontal className="w-4 h-4 text-secondary-container" aria-hidden="true" />
-                          <span className="font-title text-title-md">
+                          <span className="font-title text-title-md tabular-nums">
                             Rantai Audit Append-Only (#139 s/d #142+)
                           </span>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tier-1-container text-on-tier-1-container font-label text-label-sm">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-tier-1-container text-on-tier-1-container font-label text-label-sm">
                           <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                           SHA-256 + HMAC Utuh
                         </span>
                       </div>
 
-                      <div className="divide-y divide-obsidian-border rounded-xl border border-obsidian-border bg-obsidian overflow-hidden font-mono text-mono-sm">
+                      <div className="divide-y divide-white/[0.08] rounded-lg border border-white/[0.08] bg-[#0B0E14] overflow-hidden font-mono text-mono-sm tabular-nums">
                         <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                           <span className="text-on-obsidian">#139 · INTENT_ACTIVATED ({activeVersion})</span>
                           <span className="text-on-obsidian-muted">prev: 0000...0000</span>
                         </div>
                         <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                           <span className="text-on-obsidian">#140 · Rekap Stok Harian</span>
-                          <span className="text-tier-1-container">Tier 1 Otomatis</span>
+                          <span className="text-secondary-container">Tier 1 Otomatis</span>
                         </div>
                         <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                           <span className="text-on-obsidian">#141 · Pesan Promo #PLG-4410</span>
@@ -419,18 +416,13 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
                         <span className="font-body text-body-sm text-on-obsidian-muted">
                           {ledgerLabel}
                         </span>
-                        <motion.div
-                          whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                          className="inline-flex"
+                        <Link
+                          to={isAuthenticated ? '/ledger' : '/login'}
+                          className="min-h-[44px] sm:min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cobalt-bright text-on-cobalt-bright hover:bg-primary font-label text-label-sm transition-colors duration-state-change"
                         >
-                          <Link
-                            to={isAuthenticated ? '/ledger' : '/login'}
-                            className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cobalt-bright text-on-cobalt-bright hover:bg-primary font-label text-label-sm transition-colors"
-                          >
-                            <span>Buka Demo Scope Ledger</span>
-                            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                          </Link>
-                        </motion.div>
+                          <span>Buka Demo Scope Ledger</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
                       </div>
                     </motion.div>
                   ) : null}
@@ -440,28 +432,28 @@ export function HowItWorksSection({ summary, isAuthenticated }: HowItWorksSectio
           </div>
         </div>
 
-        {/* Strip Metrik Ringkas */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-obsidian-border">
-          <div className="rounded-xl bg-obsidian-card border border-obsidian-border hover:border-white/20 hover:-translate-y-0.5 transition-[transform,border-color] duration-200 ease-out p-4">
-            <span className="font-mono text-mono-sm text-on-obsidian-muted">TIER 1 OTOMATIS</span>
+        {/* Strip Metrik Ringkas (1px hairline grid) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-white/[0.08] border border-white/[0.08] rounded-xl bg-obsidian-card overflow-hidden">
+          <div className="p-4">
+            <span className="font-mono text-[11px] text-on-obsidian-muted">TIER 1 OTOMATIS</span>
             <p className="font-headline text-headline-md text-on-obsidian tabular-nums mt-1">
               {tier1Pct}%
             </p>
           </div>
-          <div className="rounded-xl bg-obsidian-card border border-obsidian-border hover:border-secondary-container/40 hover:-translate-y-0.5 transition-[transform,border-color] duration-200 ease-out p-4">
-            <span className="font-mono text-mono-sm text-on-obsidian-muted">LATENSI GATE (P50)</span>
+          <div className="p-4">
+            <span className="font-mono text-[11px] text-on-obsidian-muted">LATENSI GATE (P50)</span>
             <p className="font-headline text-headline-md text-secondary-container tabular-nums mt-1">
               {gateLatency} ms
             </p>
           </div>
-          <div className="rounded-xl bg-obsidian-card border border-obsidian-border hover:border-white/20 hover:-translate-y-0.5 transition-[transform,border-color] duration-200 ease-out p-4">
-            <span className="font-mono text-mono-sm text-on-obsidian-muted">SAFE DEFAULT</span>
-            <p className="font-headline text-headline-md text-on-obsidian mt-1">
+          <div className="p-4">
+            <span className="font-mono text-[11px] text-on-obsidian-muted">SAFE DEFAULT</span>
+            <p className="font-headline text-headline-md text-on-obsidian tabular-nums mt-1">
               Auto-Pause {3}/3
             </p>
           </div>
-          <div className="rounded-xl bg-obsidian-card border border-obsidian-border hover:border-white/20 hover:-translate-y-0.5 transition-[transform,border-color] duration-200 ease-out p-4">
-            <span className="font-mono text-mono-sm text-on-obsidian-muted">INTEGRITAS AUDIT</span>
+          <div className="p-4">
+            <span className="font-mono text-[11px] text-on-obsidian-muted">INTEGRITAS AUDIT</span>
             <p className="font-headline text-headline-md text-on-obsidian mt-1">
               SHA-256 + HMAC
             </p>

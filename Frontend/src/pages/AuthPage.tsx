@@ -25,11 +25,10 @@ import {
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { InlineFeedback, type InlineFeedbackState } from '@/components/ui/InlineFeedback';
-import { MagneticButton } from '@/components/ui/MagneticButton';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useLenisScroll } from '@/hooks/useLenisScroll';
-import { EASE_EDITORIAL, SPRING_SLIDER } from '@/lib/motion';
+import { EASE_EDITORIAL, EASE_SNAPPY, SPRING_SLIDER } from '@/lib/motion';
 
 const REMEMBER_EMAIL_KEY = 'lumina_gate_remember_email';
 
@@ -356,7 +355,7 @@ export default function AuthPage() {
               type="button"
               onClick={() => setShowLoginPwd((v) => !v)}
               aria-label={showLoginPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-              className="absolute right-2.5 p-1 text-on-surface-variant hover:text-on-surface rounded"
+              className="absolute right-0.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-md"
             >
               {showLoginPwd ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
             </button>
@@ -376,7 +375,7 @@ export default function AuthPage() {
           <button
             type="button"
             onClick={() => setForgotOpen(true)}
-            className="font-label text-label-sm text-primary hover:underline"
+            className="min-h-[44px] sm:min-h-[32px] inline-flex items-center font-label text-label-sm text-primary hover:underline"
           >
             Lupa kata sandi?
           </button>
@@ -395,24 +394,21 @@ export default function AuthPage() {
           }}
         />
 
-        <MagneticButton className="w-full">
-          <motion.button
-            ref={loginSubmitRef}
-            whileTap={{ scale: 0.985 }}
-            type="submit"
-            disabled={loginBusy}
-            aria-busy={loginBusy}
-            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#1D4ED8] text-white hover:bg-[#1E40AF] transition-colors font-label text-label-lg"
-          >
-            {loginBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
-            <span>{loginBusy ? 'Memverifikasi kredensial...' : 'Masuk ke Ruang Kerja'}</span>
-            {!loginBusy ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : null}
-          </motion.button>
-        </MagneticButton>
+        <button
+          ref={loginSubmitRef}
+          type="submit"
+          disabled={loginBusy}
+          aria-busy={loginBusy}
+          className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#1D4ED8] text-white hover:bg-[#1E40AF] transition-colors duration-state-change font-label text-label-lg"
+        >
+          {loginBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
+          <span>{loginBusy ? 'Memverifikasi kredensial...' : 'Masuk ke Ruang Kerja'}</span>
+          {!loginBusy ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : null}
+        </button>
       </form>
 
-      {/* Kartu Info Kredensial Uji Terverifikasi D1 */}
-      <div className="rounded-xl border border-slate-200/90 bg-slate-50/90 px-3.5 py-2.5 flex flex-col gap-1">
+      {/* Info Kredensial Uji Juri Terverifikasi D1 (hairline datar) */}
+      <div className="pt-3 border-t border-slate-200 flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-[11px] text-slate-700">
           <span>
             <strong className="text-slate-900">Owner:</strong> owner@sumberpangan.id
@@ -421,8 +417,8 @@ export default function AuthPage() {
             <strong className="text-slate-900">Staf:</strong> staf@sumberpangan.id
           </span>
         </div>
-        <p className="font-body text-[11px] text-slate-500 leading-snug">
-          Seluruh login diverifikasi nyata melalui PBKDF2-SHA256 di Cloudflare D1 dengan sesi cookie HttpOnly.
+        <p className="font-body text-[11px] text-slate-600 leading-snug">
+          Alur uji juri: 1. Owner (kunci aturan &amp; setujui PO Tier 3) · 2. Staf (uji batas RBAC &amp; eskalasi qty) · 3. Ledger (verifikasi SHA-256 + HMAC).
         </p>
       </div>
 
@@ -524,7 +520,7 @@ export default function AuthPage() {
               type="button"
               onClick={() => setShowRegPwd((v) => !v)}
               aria-label={showRegPwd ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-              className="absolute right-2.5 p-1 text-on-surface-variant hover:text-on-surface rounded"
+              className="absolute right-0.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-md"
             >
               {showRegPwd ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
             </button>
@@ -566,19 +562,16 @@ export default function AuthPage() {
           }}
         />
 
-        <MagneticButton className="w-full mt-0.5">
-          <motion.button
-            whileTap={{ scale: 0.985 }}
-            type="submit"
-            disabled={regBusy}
-            aria-busy={regBusy}
-            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#1D4ED8] text-white hover:bg-[#1E40AF] transition-colors font-label text-label-md"
-          >
-            {regBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
-            <span>{regBusy ? 'Membuat akun di D1...' : 'Buat Akun & Masuk'}</span>
-            {!regBusy ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : null}
-          </motion.button>
-        </MagneticButton>
+        <button
+          type="submit"
+          disabled={regBusy}
+          aria-busy={regBusy}
+          className="mt-0.5 min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#1D4ED8] text-white hover:bg-[#1E40AF] transition-colors duration-state-change font-label text-label-md"
+        >
+          {regBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
+          <span>{regBusy ? 'Membuat akun di D1...' : 'Buat Akun & Masuk'}</span>
+          {!regBusy ? <ArrowRight className="w-4 h-4" aria-hidden="true" /> : null}
+        </button>
       </form>
 
       {renderOAuthButtons()}
@@ -604,22 +597,22 @@ export default function AuthPage() {
 
         <Link
           to="/"
-          className="lg:hidden min-h-[40px] inline-flex items-center gap-1.5 px-3 rounded-full border border-slate-200 bg-white font-label text-label-sm text-slate-700"
+          className="lg:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-slate-200 bg-white font-label text-label-sm text-slate-700"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Beranda</span>
         </Link>
 
-        {/* Pil Autofill Kredensial Demo Desktop (Opsi B: Autentikasi Penuh via D1) */}
+        {/* Tombol Autofill Kredensial Demo Desktop (Opsi B: Autentikasi Penuh via D1) */}
         <div
-          className="hidden lg:inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-white border border-slate-200/90 shadow-sm"
+          className="hidden lg:inline-flex flex-wrap items-center gap-1.5"
           aria-label="Isi Kredensial Akun Demo"
         >
           <button
             type="button"
             disabled={loginBusy}
             onClick={() => applyDemoPreset('owner')}
-            className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary font-label text-label-sm transition-colors whitespace-nowrap"
+            className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-obsidian text-on-obsidian hover:bg-primary font-label text-label-sm transition-colors duration-state-change whitespace-nowrap"
           >
             <span>Isi Akun Demo Owner</span>
           </button>
@@ -627,7 +620,7 @@ export default function AuthPage() {
             type="button"
             disabled={loginBusy}
             onClick={() => applyDemoPreset('staf')}
-            className="min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-800 hover:bg-slate-200 font-label text-label-sm transition-colors whitespace-nowrap"
+            className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 hover:bg-slate-100 font-label text-label-sm transition-colors duration-state-change whitespace-nowrap"
           >
             <span>Isi Akun Demo Staf</span>
           </button>
@@ -757,6 +750,8 @@ export default function AuthPage() {
                         ref={videoRef}
                         src="/media/lumina-gate-reel.mp4"
                         poster="/media/lumina-gate-reel-poster.webp"
+                        width={1200}
+                        height={900}
                         autoPlay
                         loop
                         muted
@@ -803,11 +798,10 @@ export default function AuthPage() {
                     </div>
                   </div>
 
-                  <motion.button
-                    whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                  <button
                     type="button"
                     onClick={() => switchMode(isRegister ? 'login' : 'register')}
-                    className="min-h-[42px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-white/75 bg-white/10 hover:bg-white hover:text-[#0B0E14] backdrop-blur-sm text-white font-label text-label-md transition-[transform,border-color,background-color,color] duration-200 ease-out"
+                    className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-lg border border-white/75 bg-white/10 hover:bg-white hover:text-[#0B0E14] text-white font-label text-label-md transition-colors duration-state-change"
                   >
                     {isRegister ? (
                       <>
@@ -820,7 +814,7 @@ export default function AuthPage() {
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </>
                     )}
-                  </motion.button>
+                  </button>
                 </div>
               </div>
             </div>
@@ -828,11 +822,11 @@ export default function AuthPage() {
           </div>
         ) : (
           /* === MOBILE / TABLET SINGLE AUTH CARD (< lg) - Form & Demo Autofill Above The Fold === */
-          <div className="w-full max-w-md rounded-2xl border border-slate-200/90 bg-white shadow-xl overflow-hidden flex flex-col">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden flex flex-col">
             {/* Slim Dark Telemetry Strip */}
             <div className="px-4 py-2.5 bg-[#0B0E14] text-white flex items-center justify-between gap-2">
               <LuminaGateWordmark variant="dark" compact size="sm" />
-              <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-secondary-container tabular-nums">
+              <span className="font-mono text-[11px] text-secondary-container tabular-nums">
                 {summary?.gateLatencyP50 ?? 14} ms · 0 PII
               </span>
             </div>
@@ -840,7 +834,7 @@ export default function AuthPage() {
             {/* Segmented Switch Masuk / Daftar + Demo Autofill 2 Kolom */}
             <div className="px-4 pt-4 flex flex-col gap-2.5">
               <div
-                className="grid grid-cols-2 p-1 rounded-full bg-slate-100 border border-slate-200"
+                className="grid grid-cols-2 p-1 rounded-lg bg-slate-100 border border-slate-200"
                 role="tablist"
                 aria-label="Pilih mode autentikasi"
               >
@@ -849,7 +843,7 @@ export default function AuthPage() {
                   role="tab"
                   aria-selected={!isRegister}
                   onClick={() => switchMode('login')}
-                  className={`min-h-[40px] rounded-full font-label text-label-md transition-colors ${
+                  className={`min-h-[44px] rounded-md font-label text-label-md transition-colors duration-state-change ${
                     !isRegister ? 'bg-obsidian text-white' : 'text-slate-600'
                   }`}
                 >
@@ -860,7 +854,7 @@ export default function AuthPage() {
                   role="tab"
                   aria-selected={isRegister}
                   onClick={() => switchMode('register')}
-                  className={`min-h-[40px] rounded-full font-label text-label-md transition-colors ${
+                  className={`min-h-[44px] rounded-md font-label text-label-md transition-colors duration-state-change ${
                     isRegister ? 'bg-obsidian text-white' : 'text-slate-600'
                   }`}
                 >
@@ -873,7 +867,7 @@ export default function AuthPage() {
                   type="button"
                   disabled={loginBusy}
                   onClick={() => applyDemoPreset('owner')}
-                  className="min-h-[40px] inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-obsidian text-on-obsidian hover:bg-primary font-label text-label-sm transition-colors"
+                  className="min-h-[44px] inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-obsidian text-on-obsidian hover:bg-primary font-label text-label-sm transition-colors duration-state-change"
                 >
                   Isi Demo Owner
                 </button>
@@ -881,7 +875,7 @@ export default function AuthPage() {
                   type="button"
                   disabled={loginBusy}
                   onClick={() => applyDemoPreset('staf')}
-                  className="min-h-[40px] inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 font-label text-label-sm transition-colors"
+                  className="min-h-[44px] inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 font-label text-label-sm transition-colors duration-state-change"
                 >
                   Isi Demo Staf
                 </button>
@@ -892,10 +886,10 @@ export default function AuthPage() {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={mode}
-                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? 10 : -10 }}
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? 6 : -6 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? -10 : 10 }}
-                  transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: isRegister ? -6 : 6 }}
+                  transition={{ duration: 0.11, ease: EASE_SNAPPY }}
                 >
                   {isRegister ? registerFormContent : loginFormContent}
                 </motion.div>

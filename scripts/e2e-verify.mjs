@@ -447,12 +447,13 @@ async function main() {
     await context.close();
 
     // =========================================================================
-    // PART B: MOBILE CHROME (390x844 & 360x800)
+    // PART B: MOBILE CHROME (390x844, 360x800 & 430x932)
     // =========================================================================
-    console.log('[e2e] 8/8 Testing Mobile Chrome (390x844 & 360x800) across all 8 routes...');
+    console.log('[e2e] 8/8 Testing Mobile Chrome (390x844, 360x800 & 430x932) across all 8 routes...');
     for (const vp of [
       { width: 390, height: 844 },
       { width: 360, height: 800 },
+      { width: 430, height: 932 },
     ]) {
       const mCtx = await browser.newContext({
         viewport: vp,
@@ -498,7 +499,7 @@ async function main() {
     );
 
     console.log(
-      `[e2e] PASS: Desktop (1440x900) + Mobile (390x844 & 360x800) | Palette=${landingMetrics.htmlBg}/${landingMetrics.primaryCtaBg}/${landingMetrics.footerBg} | Footer=${landingMetrics.footerHeight}px | Skeleton=${landingMetrics.skelBg} | 7/7 hit-tests + compact/expand (CLS=0, overlap=0) + Spotlight+Magnetic+BackToTop+InlineFeedback+RBAC+0px overflow | 0 console/page errors.`
+      `[e2e] PASS: Desktop (1440x900) + Mobile (390x844, 360x800 & 430x932) | Palette=${landingMetrics.htmlBg}/${landingMetrics.primaryCtaBg}/${landingMetrics.footerBg} | Footer=${landingMetrics.footerHeight}px | Skeleton=${landingMetrics.skelBg} | 7/7 hit-tests + compact/expand (CLS=0, overlap=0) + Spotlight+Magnetic+BackToTop+InlineFeedback+RBAC+0px overflow | 0 console/page errors.`
     );
   } finally {
     if (browser) {

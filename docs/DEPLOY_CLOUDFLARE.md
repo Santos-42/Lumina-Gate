@@ -2,11 +2,11 @@
 
 Aplikasi **Lumina Gate** berjalan penuh di infrastruktur edge Cloudflare:
 
-- **Cloudflare Workers (Hono)** — satu Worker, entrypoint `src/app.ts`, endpoint `GET/POST/PATCH /api/v1/*`, fallback static assets.
-- **Worker Static Assets** — UI React+Vite dibangun oleh `@cloudflare/vite-plugin`: aset klien di `Frontend/dist/client`, bundle Worker + `wrangler.json` hasil build di `Frontend/dist/lumina_gate`.
-- **Cloudflare D1 (SQLite)** — satu skema: `users`, `sessions`, `policy_versions`, `inbox_items`, `customer_consents`, `ledger_entries` (append-only + trigger), `system_state`, `suppliers`, `products`, `customer_tickets`, `llm_calls`.
-- **Cloudflare KV** — opsional, rate-limit autentikasi (tanpa KV, rate-limit tidak aktif).
-- **LLM (ditunda)** — tidak perlu `LLM_API_KEY` untuk deploy saat ini. Tanpa key, Gerbang A memakai parser deterministik (`llmUsed:false`) dan Gerbang B mengembalikan `503 LLM_NOT_CONFIGURED`; tidak ada mock tersembunyi. Konfigurasi LLM dapat ditambahkan nanti tanpa mengubah langkah deploy dasar.
+- **Cloudflare Workers (Hono)** - satu Worker, entrypoint `src/app.ts`, endpoint `GET/POST/PATCH /api/v1/*`, fallback static assets.
+- **Worker Static Assets** - UI React+Vite dibangun oleh `@cloudflare/vite-plugin`: aset klien di `Frontend/dist/client`, bundle Worker + `wrangler.json` hasil build di `Frontend/dist/lumina_gate`.
+- **Cloudflare D1 (SQLite)** - satu skema: `users`, `sessions`, `policy_versions`, `inbox_items`, `customer_consents`, `ledger_entries` (append-only + trigger), `system_state`, `suppliers`, `products`, `customer_tickets`, `llm_calls`.
+- **Cloudflare KV** - opsional, rate-limit autentikasi (tanpa KV, rate-limit tidak aktif).
+- **LLM (ditunda)** - tidak perlu `LLM_API_KEY` untuk deploy saat ini. Tanpa key, Gerbang A memakai parser deterministik (`llmUsed:false`) dan Gerbang B mengembalikan `503 LLM_NOT_CONFIGURED`; tidak ada mock tersembunyi. Konfigurasi LLM dapat ditambahkan nanti tanpa mengubah langkah deploy dasar.
 
 ## 1. Pengembangan Lokal
 
@@ -48,12 +48,12 @@ Script `scripts/dev.mjs` menjalankan **satu server Vite** di **http://127.0.0.1:
 
 Codebase sudah memiliki konfigurasi production, guard produksi (`APP_ENV=production`, `ALLOW_DEMO_LOGIN=false`), schema D1, script konfigurasi ID, generator seed production (tanpa akun demo), dan preflight lokal. Yang hanya dapat disediakan oleh Anda:
 
-1. **Akun Cloudflare + autentikasi Wrangler** — jalankan `npx wrangler login` atau siapkan `CLOUDFLARE_API_TOKEN` dengan izin Workers Scripts, D1, dan Workers KV.
-2. **Resource D1 dan KV nyata** — buat di akun Cloudflare, lalu berikan dua ID:
+1. **Akun Cloudflare + autentikasi Wrangler** - jalankan `npx wrangler login` atau siapkan `CLOUDFLARE_API_TOKEN` dengan izin Workers Scripts, D1, dan Workers KV.
+2. **Resource D1 dan KV nyata** - buat di akun Cloudflare, lalu berikan dua ID:
    - `database_id` D1 (format UUID) dari `npx wrangler d1 create lumina-gate-db`.
    - `id` KV namespace (32 karakter hex) dari `npx wrangler kv namespace create KV`.
-3. **Secret `LEDGER_HMAC_SECRET` production** — string acak minimal 32 byte/karakter (mis. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Simpan di password manager; JANGAN pakai `lumina-gate-demo-hmac-key`. Secret yang sama dipakai saat generate seed dan saat `wrangler secret put`.
-4. **Kredensial Owner production** — email, nama, password minimal 12 karakter, dan nama toko. Akun ini dibuat oleh generator seed production; akun demo lokal tidak pernah dibawa ke production.
+3. **Secret `LEDGER_HMAC_SECRET` production** - string acak minimal 32 byte/karakter (mis. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Simpan di password manager; JANGAN pakai `lumina-gate-demo-hmac-key`. Secret yang sama dipakai saat generate seed dan saat `wrangler secret put`.
+4. **Kredensial Owner production** - email, nama, password minimal 12 karakter, dan nama toko. Akun ini dibuat oleh generator seed production; akun demo lokal tidak pernah dibawa ke production.
 5. **Persetujuan eksplisit** sebelum menjalankan perintah `--remote` (migrasi schema, seed production, set secret, `npm run deploy`). Saya tidak akan menghubungi Cloudflare tanpa itu.
 
 **Tidak diperlukan untuk tahap ini:** `LLM_API_KEY` atau secret LLM lain. Biarkan LLM dalam mode deterministik/disabled.

@@ -6,9 +6,7 @@ import { useWorkspaceRevision } from '@/components/layout/AppShell';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { GlassSelect, type GlassSelectOption } from '@/components/ui/GlassSelect';
 import { InlineFeedback, type InlineFeedbackState } from '@/components/ui/InlineFeedback';
-import { MagneticButton } from '@/components/ui/MagneticButton';
 import { ConsentSkeleton } from '@/components/ui/Skeletons';
-import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { api, ApiError } from '@/lib/api';
@@ -29,7 +27,7 @@ function promoPill(status: ConsentStatus) {
   };
   const entry = map[status];
   return (
-    <span className={`px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${entry.cls}`}>
+    <span className={`px-2 py-0.5 rounded-md font-label text-label-sm whitespace-nowrap ${entry.cls}`}>
       {entry.label}
     </span>
   );
@@ -214,15 +212,15 @@ export default function ConsentPage() {
           <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
             Consent &amp; Opt-out · UU PDP
           </span>
-          <h1 className="font-headline text-2xl sm:text-[28px] font-semibold tracking-tight text-slate-950 mt-1">
+          <h1 className="font-headline text-2xl sm:text-[28px] leading-[1.14] font-semibold tracking-[-0.025em] text-slate-950 mt-1">
             Consent Pelanggan,{' '}
-            <span className="text-slate-400 font-medium">izin per tujuan &amp; opt-out instan.</span>
+            <span className="text-slate-500 font-medium">izin per tujuan &amp; opt-out instan.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
             Kelola izin promosi dan transaksional pelanggan sintetis; pencabutan berlaku seketika pada Consent Gate.
           </p>
         </div>
-        <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-secondary shadow-sm">
+        <span className="font-mono text-mono-sm px-3 py-1.5 rounded-md bg-white border border-slate-200 text-secondary">
           PII TERMASK · TANPA DATA MENTAH
         </span>
       </div>
@@ -232,7 +230,7 @@ export default function ConsentPage() {
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
             {/* Filter Tab horizontal scroll halus tanpa scrollbar kasar di mobile */}
             <div
-              className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full items-center gap-1 p-1 rounded-2xl bg-white border border-slate-200/80 shadow-sm"
+              className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full items-center gap-1 p-1 rounded-xl bg-white border border-slate-200"
               role="tablist"
               aria-label="Filter status izin promosi"
             >
@@ -245,7 +243,7 @@ export default function ConsentPage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilter(t.key)}
-                    className={`relative min-h-[38px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl font-label text-label-sm whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                    className={`relative min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-lg font-label text-label-sm whitespace-nowrap shrink-0 transition-colors duration-state-change tabular-nums ${
                       active
                         ? 'text-white'
                         : 'text-slate-600 hover:text-on-surface'
@@ -255,7 +253,7 @@ export default function ConsentPage() {
                       <motion.span
                         layoutId="consentFilterTab"
                         transition={prefersReducedMotion ? { duration: 0.01 } : SPRING_NAV}
-                        className="absolute inset-0 rounded-xl bg-[#0B0E14]"
+                        className="absolute inset-0 rounded-lg bg-[#0B0E14]"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -330,7 +328,7 @@ export default function ConsentPage() {
                                 onClick={() =>
                                   void handleRevoke(row.id, 'Tindakan Manual Admin', `revoke:${row.id}`)
                                 }
-                                className="min-h-[34px] px-3 py-1 rounded-full border border-tier-3/40 text-tier-3 hover:bg-tier-3 hover:text-on-tier-3 font-label text-label-sm transition-colors"
+                                className="min-h-[34px] px-3 py-1 rounded-md border border-tier-3/40 text-tier-3 hover:bg-tier-3 hover:text-on-tier-3 font-label text-label-sm transition-colors duration-state-change"
                               >
                                 Cabut Izin
                               </button>
@@ -340,10 +338,10 @@ export default function ConsentPage() {
                                 disabled={!isOwner || busyKey !== null}
                                 title={isOwner ? 'Aktifkan ulang dengan bukti re-consent tertulis' : 'Khusus Owner'}
                                 onClick={() => setRenewTarget(row)}
-                                className={`min-h-[34px] px-3 py-1 rounded-full border font-label text-label-sm transition-colors ${
+                                className={`min-h-[34px] px-3 py-1 rounded-md border font-label text-label-sm transition-colors duration-state-change ${
                                   isOwner
                                     ? 'border-primary/40 text-primary hover:bg-primary hover:text-on-primary'
-                                    : 'border-slate-200 text-slate-400 cursor-not-allowed'
+                                    : 'border-slate-200 text-slate-500 cursor-not-allowed'
                                 }`}
                               >
                                 {isOwner ? 'Aktifkan Ulang' : 'Tercabut (Owner)'}
@@ -354,10 +352,10 @@ export default function ConsentPage() {
                                 disabled={!isOwner || busyKey !== null}
                                 title={isOwner ? 'Perbarui masa berlaku izin promosi' : 'Khusus Owner'}
                                 onClick={() => void handleRenew(row.id)}
-                                className={`min-h-[34px] px-3 py-1 rounded-full border font-label text-label-sm transition-colors ${
+                                className={`min-h-[34px] px-3 py-1 rounded-md border font-label text-label-sm transition-colors duration-state-change ${
                                   isOwner
                                     ? 'border-primary/40 text-primary hover:bg-primary hover:text-on-primary'
-                                    : 'border-slate-200 text-slate-400 cursor-not-allowed'
+                                    : 'border-slate-200 text-slate-500 cursor-not-allowed'
                                 }`}
                               >
                                 {isOwner ? 'Minta Ulang' : 'Khusus Owner'}
@@ -369,7 +367,7 @@ export default function ConsentPage() {
                                 onClick={() =>
                                   void handleRevoke(row.id, 'Catat Opt-out Awal', `revoke:${row.id}`)
                                 }
-                                className="min-h-[34px] px-3 py-1 rounded-full border border-slate-200 bg-slate-50 text-on-surface hover:bg-slate-100 font-label text-label-sm transition-colors"
+                                className="min-h-[34px] px-3 py-1 rounded-md border border-slate-200 bg-slate-50 text-on-surface hover:bg-slate-100 font-label text-label-sm transition-colors duration-state-change"
                               >
                                 Catat Opt-out
                               </button>
@@ -379,7 +377,7 @@ export default function ConsentPage() {
                                 type="button"
                                 disabled={busyKey !== null}
                                 onClick={() => setRedactTarget(row.id)}
-                                className="ml-2 min-h-[34px] px-3 py-1 rounded-full border border-slate-200 text-slate-600 hover:bg-slate-100 font-label text-label-sm transition-colors"
+                                className="ml-2 min-h-[34px] px-3 py-1 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 font-label text-label-sm transition-colors duration-state-change"
                               >
                                 Redaksi UU PDP
                               </button>
@@ -445,7 +443,7 @@ export default function ConsentPage() {
                           onClick={() =>
                             void handleRevoke(row.id, 'Tindakan Manual Admin', `revoke:${row.id}`)
                           }
-                          className="min-h-[40px] flex-1 px-3 py-1.5 rounded-xl border border-tier-3/40 text-tier-3 hover:bg-tier-3 hover:text-on-tier-3 font-label text-label-sm transition-colors"
+                          className="min-h-[44px] flex-1 px-3 py-1.5 rounded-lg border border-tier-3/40 text-tier-3 hover:bg-tier-3 hover:text-on-tier-3 font-label text-label-sm transition-colors duration-state-change"
                         >
                           Cabut Izin
                         </button>
@@ -454,10 +452,10 @@ export default function ConsentPage() {
                           type="button"
                           disabled={!isOwner || busyKey !== null}
                           onClick={() => setRenewTarget(row)}
-                          className={`min-h-[40px] flex-1 px-3 py-1.5 rounded-xl border font-label text-label-sm transition-colors ${
+                          className={`min-h-[44px] flex-1 px-3 py-1.5 rounded-lg border font-label text-label-sm transition-colors duration-state-change ${
                             isOwner
                               ? 'border-primary/40 text-primary hover:bg-primary hover:text-on-primary'
-                              : 'border-slate-200 text-slate-400 cursor-not-allowed'
+                              : 'border-slate-200 text-slate-500 cursor-not-allowed'
                           }`}
                         >
                           {isOwner ? 'Aktifkan Ulang' : 'Tercabut (Owner)'}
@@ -467,10 +465,10 @@ export default function ConsentPage() {
                           type="button"
                           disabled={!isOwner || busyKey !== null}
                           onClick={() => void handleRenew(row.id)}
-                          className={`min-h-[40px] flex-1 px-3 py-1.5 rounded-xl border font-label text-label-sm transition-colors ${
+                          className={`min-h-[44px] flex-1 px-3 py-1.5 rounded-lg border font-label text-label-sm transition-colors duration-state-change ${
                             isOwner
                               ? 'border-primary/40 text-primary hover:bg-primary hover:text-on-primary'
-                              : 'border-slate-200 text-slate-400 cursor-not-allowed'
+                              : 'border-slate-200 text-slate-500 cursor-not-allowed'
                           }`}
                         >
                           {isOwner ? 'Minta Ulang' : 'Khusus Owner'}
@@ -482,7 +480,7 @@ export default function ConsentPage() {
                           onClick={() =>
                             void handleRevoke(row.id, 'Catat Opt-out Awal', `revoke:${row.id}`)
                           }
-                          className="min-h-[40px] flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-on-surface font-label text-label-sm"
+                          className="min-h-[44px] flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-on-surface font-label text-label-sm"
                         >
                           Catat Opt-out
                         </button>
@@ -492,7 +490,7 @@ export default function ConsentPage() {
                           type="button"
                           disabled={busyKey !== null}
                           onClick={() => setRedactTarget(row.id)}
-                          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 font-label text-label-sm"
+                          className="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-label text-label-sm"
                         >
                           Redaksi UU PDP
                         </button>
@@ -507,11 +505,7 @@ export default function ConsentPage() {
 
         {/* Kolom Kanan Sticky: Catat Opt-out + Kontrol Ruang Kerja */}
         <div className="xl:sticky xl:top-24 flex flex-col gap-4 min-w-0">
-          <SpotlightCard
-            as="section"
-            variant="light"
-            className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
-          >
+          <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-4">
             <div>
               <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
                 Alur Cabut Izin Instan
@@ -535,7 +529,7 @@ export default function ConsentPage() {
                   value={optOutId}
                   onChange={(e) => setOptOutId(e.target.value)}
                   placeholder="#PLG-XXXX"
-                  className="px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-mono-md focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+                  className="min-h-[44px] sm:min-h-[38px] px-3 py-2 rounded-lg border border-slate-200 bg-white font-mono text-mono-md focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
                 />
               </label>
 
@@ -553,47 +547,43 @@ export default function ConsentPage() {
 
               <InlineFeedback feedback={optOutFeedback} onDismiss={() => setOptOutFeedback(null)} />
 
-              <MagneticButton disabled={busyKey !== null} className="w-full">
-                <motion.button
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                  type="submit"
-                  disabled={busyKey !== null}
-                  aria-busy={busyKey === 'form'}
-                  className="min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-tier-3 text-on-tier-3 hover:bg-error hover:-translate-y-px font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2"
-                >
-                  {busyKey === 'form' ? (
-                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <Ban className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                  )}
-                  <span>
-                    {busyKey === 'form' ? 'Menyimpan opt-out ke Ledger...' : 'Simpan Opt-Out ke Ledger'}
-                  </span>
-                </motion.button>
-              </MagneticButton>
+              <button
+                type="submit"
+                disabled={busyKey !== null}
+                aria-busy={busyKey === 'form'}
+                className="min-h-[44px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-tier-3 text-on-tier-3 hover:bg-error font-label text-label-md transition-colors duration-state-change focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2"
+              >
+                {busyKey === 'form' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Ban className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>
+                  {busyKey === 'form' ? 'Menyimpan opt-out ke Ledger...' : 'Simpan Opt-Out ke Ledger'}
+                </span>
+              </button>
             </form>
-          </SpotlightCard>
+          </section>
 
-          <section className="rounded-2xl bg-[#0B0E14] border border-white/[0.08] text-on-obsidian p-6 flex flex-col gap-2.5 shadow-[0_20px_50px_-24px_rgba(14,17,23,0.45)]">
+          <section className="rounded-xl bg-[#0B0E14] border border-white/[0.08] text-on-obsidian p-6 flex flex-col gap-2.5">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#34D399]">
               Kontrol Ruang Kerja
             </span>
             <h2 className="font-title text-title-lg text-white">
               Preset Simulasi 4 Menit
             </h2>
-            <p className="font-body text-body-sm text-slate-400">
+            <p className="font-body text-body-sm text-slate-300">
               Kembalikan stok Produk A (6 sak · Tier 2), Produk B (180 karton · Tier 3), dan 4 profil consent ke kondisi awal demo.
             </p>
-            <motion.button
-              whileTap={isOwner && !prefersReducedMotion ? { scale: 0.985 } : undefined}
+            <button
               type="button"
               disabled={!isOwner || busyKey !== null}
               title={!isOwner ? 'Khusus Owner' : undefined}
               onClick={() => void handleResetDemo()}
-              className={`mt-2 min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md transition-colors ${
+              className={`mt-2 min-h-[44px] sm:min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg font-label text-label-md transition-colors duration-state-change ${
                 isOwner
                   ? 'bg-white text-[#0B0E14] hover:bg-[#EFF6FF]'
-                  : 'bg-white/[0.06] text-slate-400 border border-white/10 cursor-not-allowed'
+                  : 'bg-white/[0.06] text-slate-300 border border-white/10 cursor-not-allowed'
               }`}
             >
               {busyKey === 'reset' ? (
@@ -604,7 +594,7 @@ export default function ConsentPage() {
                 <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               )}
               <span>{isOwner ? 'Reset Demo Sekarang' : 'Khusus Owner'}</span>
-            </motion.button>
+            </button>
           </section>
         </div>
       </div>

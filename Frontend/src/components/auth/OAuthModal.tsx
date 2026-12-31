@@ -250,7 +250,7 @@ export function OAuthModal({ provider, busy, onClose, onSelect }: OAuthModalProp
 
             <form onSubmit={(e) => void handleSubmit(e)} className="p-6 flex flex-col gap-3">
               <p className="font-body text-body-sm text-on-surface-variant">
-                Mode Sandbox Toko Sumber Pangan Jaya: akun OAuth baru otomatis berstatus <strong>Staf</strong> (sesuai kebijakan keamanan server). Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Demo Cepat</strong> di pojok kanan atas halaman Login.
+                Mode Sandbox Toko Sumber Pangan Jaya: akun OAuth baru otomatis berstatus <strong>Staf</strong> (sesuai kebijakan keamanan server). Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Isi Akun Demo Owner</strong> di halaman Login.
               </p>
 
               <div className="flex flex-col gap-2">
@@ -362,14 +362,14 @@ export function OAuthModal({ provider, busy, onClose, onSelect }: OAuthModalProp
                   type="button"
                   disabled={busy}
                   onClick={onClose}
-                  className="min-h-[40px] px-4 py-2 rounded-full border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:bg-surface-container"
+                  className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:bg-surface-container"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[40px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-obsidian text-on-obsidian hover:bg-primary font-label text-label-sm transition-colors"
+                  className="min-h-[44px] sm:min-h-[40px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-lg bg-obsidian text-on-obsidian hover:bg-primary font-label text-label-sm transition-colors duration-state-change"
                 >
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
                   <span>Lanjutkan</span>

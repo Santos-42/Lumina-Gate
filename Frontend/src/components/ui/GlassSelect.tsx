@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, ChevronDown } from 'lucide-react';
-import { EASE_EDITORIAL } from '@/lib/motion';
+import { EASE_SNAPPY } from '@/lib/motion';
 
 export interface GlassSelectOption {
   value: string;
@@ -131,17 +131,17 @@ export function GlassSelect({
         aria-controls={open ? listId : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleTriggerKeyDown}
-        className={`w-full min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-left font-body text-body-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#2563EB]/30 focus-visible:ring-offset-1 ${
+        className={`w-full min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border text-left font-body text-body-sm transition-colors duration-state-change ease-state-change focus-visible:ring-2 focus-visible:ring-[#2563EB]/30 focus-visible:ring-offset-1 ${
           disabled
-            ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+            ? 'border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed'
             : open
-              ? 'border-[#2563EB]/60 bg-white text-[#0F172A] ring-2 ring-[#2563EB]/15 shadow-sm'
+              ? 'border-[#2563EB]/60 bg-white text-[#0F172A] ring-2 ring-[#2563EB]/15'
               : 'border-slate-200 bg-white text-[#0F172A] hover:border-slate-300'
         }`}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
         <ChevronDown
-          className={`w-4 h-4 shrink-0 text-slate-500 transition-transform duration-200 ${
+          className={`w-4 h-4 shrink-0 text-slate-500 transition-transform duration-state-change ${
             open ? 'rotate-180 text-primary' : ''
           }`}
           strokeWidth={1.75}
@@ -156,11 +156,11 @@ export function GlassSelect({
             role="listbox"
             aria-label={ariaLabel}
             data-lenis-overlay-lock="true"
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.985 }}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.985 }}
-            transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
-            className={`absolute z-50 mt-1.5 min-w-[210px] w-full max-h-64 overflow-y-auto overscroll-contain lg-scroll-thin rounded-2xl border border-slate-200/85 bg-white/95 backdrop-blur-2xl p-1.5 shadow-[0_20px_48px_-16px_rgba(15,23,42,0.22)] ${
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.99 }}
+            transition={{ duration: 0.11, ease: EASE_SNAPPY }}
+            className={`absolute z-50 mt-1.5 min-w-[210px] w-full max-h-64 overflow-y-auto overscroll-contain lg-scroll-thin rounded-xl border border-slate-200 bg-white/95 backdrop-blur-2xl p-1 shadow-[0_20px_48px_-16px_rgba(15,23,42,0.22)] ${
               align === 'right' ? 'right-0' : 'left-0'
             }`}
           >
@@ -173,7 +173,7 @@ export function GlassSelect({
                     type="button"
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => selectAt(idx)}
-                    className={`w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition-colors ${
+                    className={`w-full min-h-[40px] sm:min-h-[36px] px-3 py-2 rounded-lg flex items-center justify-between gap-2 text-left transition-colors duration-100 ${
                       isSelected
                         ? 'bg-[#1D4ED8] text-white'
                         : isHighlighted

@@ -141,7 +141,7 @@ export function FloatingPillNav() {
         {/* Brand: Tipografi murni Light-Slit Wordmark tanpa kotak background */}
         <a
           href="#top"
-          className="inline-flex items-center shrink-0 min-h-[32px] rounded-full focus-visible:outline-offset-4"
+          className="inline-flex items-center shrink-0 min-h-[44px] sm:min-h-[32px] rounded-full focus-visible:outline-offset-4"
         >
           <LuminaGateWordmark variant="light" compact={collapsed} size="sm" />
         </a>
@@ -246,7 +246,7 @@ export function FloatingPillNav() {
           >
             <Link
               to="/login"
-              className="group min-h-[40px] sm:min-h-[36px] inline-flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary transition-colors whitespace-nowrap"
+              className="group min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 pl-3.5 pr-1.5 py-1 rounded-full bg-obsidian text-on-obsidian hover:bg-primary transition-colors duration-state-change whitespace-nowrap"
             >
               <span className="font-label text-label-sm">
                 <span className="sm:hidden">Masuk</span>

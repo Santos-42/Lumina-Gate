@@ -99,8 +99,8 @@ export function ConfirmModal({
             initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
-            className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md shadow-xl"
+            transition={{ duration: 0.12, ease: [0.23, 1, 0.32, 1] }}
+            className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md shadow-xl"
           >
             <div className="flex items-start justify-between gap-gutter-sm">
               <div>
@@ -148,7 +148,7 @@ export function ConfirmModal({
                 type="button"
                 disabled={busy}
                 onClick={onCancel}
-                className="min-h-[40px] px-4 py-2 rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-label text-label-md hover:bg-surface-container transition-colors"
+                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface font-label text-label-md hover:bg-surface-container transition-colors duration-state-change"
               >
                 {cancelText}
               </button>
@@ -157,7 +157,7 @@ export function ConfirmModal({
                 type="button"
                 disabled={busy}
                 onClick={handleConfirm}
-                className={`min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-label text-label-md transition-colors ${
+                className={`min-h-[44px] sm:min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-label text-label-md transition-colors duration-state-change ${
                   danger
                     ? 'bg-tier-3 text-on-tier-3 hover:bg-error'
                     : 'bg-cobalt-bright text-on-cobalt-bright hover:bg-primary'

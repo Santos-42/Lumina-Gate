@@ -5,26 +5,26 @@ Mode: read-only untuk kode aplikasi dan resource production. Tidak ada perubahan
 
 ## Cara membaca dokumen ini
 
-- **Audit baru — terbukti:** temuan yang saya reproduksi secara lokal pada audit terbaru. File test sementara sudah dihapus sesudah pengujian.
-- **Audit lama — masih valid:** masalah pada audit 24 Desember 2026 yang masih terlihat pada kode/test saat ini dan belum diperbaiki sepenuhnya. Belum tentu sudah saya reproduksi ulang.
+- **Audit baru - terbukti:** temuan yang saya reproduksi secara lokal pada audit terbaru. File test sementara sudah dihapus sesudah pengujian.
+- **Audit lama - masih valid:** masalah pada audit 24 Desember 2026 yang masih terlihat pada kode/test saat ini dan belum diperbaiki sepenuhnya. Belum tentu sudah saya reproduksi ulang.
 - **Partial / belum diverifikasi penuh:** perbaikan lama sudah ada, tetapi cakupan fix atau testnya belum lengkap.
 - **Selesai terverifikasi:** temuan lama yang sudah diperbaiki dan memiliki regression test atau pemeriksaan langsung yang memadai.
 
 Verifikasi lokal saat pembaruan ini: `npm run typecheck` lolos, `npm run test` **113/113** lolos di 7 file, `npm run build` lolos, dan `wrangler deploy --dry-run` lolos tanpa publish. Smoke remote read-only: health/UI/public summary 200, demo login 403, OAuth sandbox 403, ledger tanpa sesi 401, reset demo 403.
 
-Asumsi beban: satu Owner, beberapa Staf, dan demo UMKM—bukan multi-tenant tinggi. Concurrency dibuktikan dengan reproduksi lokal yang dikontrol, bukan load test D1 multi-isolate.
+Asumsi beban: satu Owner, beberapa Staf, dan demo UMKM-bukan multi-tenant tinggi. Concurrency dibuktikan dengan reproduksi lokal yang dikontrol, bukan load test D1 multi-isolate.
 
-## A. Audit baru — terbukti dan tindak lanjut
+## A. Audit baru - terbukti dan tindak lanjut
 
 > A1–A4 sudah diperbaiki setelah reproduksi awal dan masuk verifikasi lokal 120 test. A5–A11 masih terbuka kecuali disebut lain.
 
-### A1. Registrasi publik di production — **sudah diperbaiki setelah audit ini**
+### A1. Registrasi publik di production - **sudah diperbaiki setelah audit ini**
 
 - **File:** `src/api/v1/auth/register.ts`.
 - **Perbaikan:** `APP_ENV=production` sekarang mengembalikan `403 PUBLIC_REGISTRATION_DISABLED` sebelum registrasi diproses. Login kredensial tetap normal; login `demoRole` tetap ditolak.
 - **Verifikasi:** regression test production registration disabled dan local credential login/register flow.
 
-### A2. Bukti re-consent PII mentah — **sudah dimitigasi setelah audit ini**
+### A2. Bukti re-consent PII mentah - **sudah dimitigasi setelah audit ini**
 
 - **File:** `src/api/v1/consents/renew.ts`; masking memakai `maskFreeText` dari `shared/policy-engine/privacy.ts`.
 - **Perbaikan:** Bukti dibatasi 240 karakter, dimask sebelum disimpan (maksimal 60 karakter tampil), dan metadata ledger mencatat `reconsent_evidence_pii_redacted`.
@@ -39,7 +39,7 @@ Asumsi beban: satu Owner, beberapa Staf, dan demo UMKM—bukan multi-tenant ting
 - **Perbaiki:** Buat transaksi store khusus registrasi agar pembuatan akun dan ledger atomik. Sesi sebaiknya dibuat setelah transaksi sukses.
 - **Risiko:** Akun dapat digunakan tanpa jejak audit yang sesuai saat ledger atau D1 gagal.
 
-### A4. Guard demo/reset produksi fail-open — **sudah diperbaiki setelah audit ini**
+### A4. Guard demo/reset produksi fail-open - **sudah diperbaiki setelah audit ini**
 
 - **File:** helper `isProductionEnv`/`isDemoLoginEnabled` di `src/api/v1/_lib/types.ts`; dipakai login, OAuth sandbox, dan reset demo.
 - **Perbaikan:** Production selalu fail-closed meskipun `ALLOW_DEMO_LOGIN` hilang dari env.
@@ -99,7 +99,7 @@ Asumsi beban: satu Owner, beberapa Staf, dan demo UMKM—bukan multi-tenant ting
 - **Perbaiki:** Upgrade ke Vitest patched yang kompatibel dengan Vite 6; jangan gunakan `npm audit fix --force`.
 - **Risiko:** Tooling development tetap terpapar advisory. Ini bukan advisory produksi (`--omit=dev`).
 
-## B. Audit lama — masih valid / belum selesai
+## B. Audit lama - masih valid / belum selesai
 
 Item berikut berasal dari `Audit.md` commit `da606d8` (24 Desember 2026). Status menunjukkan apa yang masih terlihat saat audit terbaru, bukan klaim bahwa seluruh masalah sudah direproduksi ulang.
 
@@ -208,7 +208,7 @@ Saya tidak menguji:
 - panggilan LLM provider nyata;
 - semua caller yang mengubah state satu per satu;
 - apakah secret runtime remote masih cocok dengan seed setelah audit ini;
-- setiap perbaikan lama yang hanya ditandai “Selesai terverifikasi” jika tidak memiliki test khusus—status tersebut merujuk pada regression test yang disebutkan, bukan audit ulang menyeluruh.
+- setiap perbaikan lama yang hanya ditandai “Selesai terverifikasi” jika tidak memiliki test khusus-status tersebut merujuk pada regression test yang disebutkan, bukan audit ulang menyeluruh.
 
 Reproduksi keamanan dilakukan secara lokal dengan store/test sementara; file test sementara sudah dihapus setelah pengujian. Smoke remote hanya bersifat read-only dan tidak mengubah akun, consent, ledger, atau sistem remote.
 
