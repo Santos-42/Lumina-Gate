@@ -14,13 +14,12 @@ import {
   ScrollText,
   Search,
   SlidersHorizontal,
-  Sparkles,
   UserCheck,
   UserPlus,
   X,
 } from 'lucide-react';
 import { LuminaGateWordmark } from '@/components/brand/LuminaGateWordmark';
-import { EASE_EDITORIAL } from '@/lib/motion';
+import { EASE_SNAPPY } from '@/lib/motion';
 
 interface PaletteAction {
   id: string;
@@ -154,7 +153,7 @@ export function QuickGoPalette() {
         group: 'Landing Page',
         label: 'Fitur Inti',
         description: 'Ringkasan halaman utama',
-        icon: <Sparkles className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
+        icon: <Layers className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />,
         run: () => jumpToLandingSection('fitur-bento'),
       },
       {
@@ -322,7 +321,7 @@ export function QuickGoPalette() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
+          transition={{ duration: 0.09, ease: EASE_SNAPPY }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
@@ -330,11 +329,11 @@ export function QuickGoPalette() {
         >
           <motion.div
             data-quick-go-panel="true"
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -10 }}
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985, y: -6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -8 }}
-            transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-            className="w-full max-w-xl rounded-2xl bg-[#0B0E14]/[0.92] backdrop-blur-2xl backdrop-saturate-150 text-[#F8FAFC] border border-white/[0.12] ring-1 ring-inset ring-white/[0.08] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[80dvh] sm:max-h-[82vh]"
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985, y: -4 }}
+            transition={{ duration: 0.11, ease: EASE_SNAPPY }}
+            className="w-full max-w-xl rounded-xl bg-[#0B0E14]/[0.94] backdrop-blur-2xl backdrop-saturate-150 text-[#F8FAFC] border border-white/[0.12] ring-1 ring-inset ring-white/[0.08] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col max-h-[80dvh] sm:max-h-[82vh]"
           >
             {/* Header & Kotak Pencarian Cepat */}
             <div className="px-4 py-3 border-b border-white/[0.08] flex items-center gap-3 bg-white/[0.02]">
@@ -402,9 +401,9 @@ export function QuickGoPalette() {
                               type="button"
                               onMouseEnter={() => setActiveIdx(flatIdx)}
                               onClick={() => executeAction(item)}
-                              className={`min-h-[44px] text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all duration-150 ease-out ${
+                              className={`min-h-[44px] text-left px-3 py-2.5 rounded-lg flex items-center justify-between gap-2 transition-colors duration-100 ease-state-change ${
                                 isSelected
-                                  ? 'bg-white/[0.10] border border-[#3B82F6]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] text-white'
+                                  ? 'bg-white/[0.10] border border-[#3B82F6]/60 text-white'
                                   : 'border border-transparent text-slate-200 hover:bg-white/[0.06] hover:text-white'
                               }`}
                             >

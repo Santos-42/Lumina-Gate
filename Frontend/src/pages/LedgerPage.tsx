@@ -20,12 +20,11 @@ import { useWorkspaceRevision } from '@/components/layout/AppShell';
 import { GlassSelect, type GlassSelectOption } from '@/components/ui/GlassSelect';
 import { InlineFeedback, type InlineFeedbackState } from '@/components/ui/InlineFeedback';
 import { LuminaGateLoader } from '@/components/ui/LuminaGateLoader';
-import { MagneticButton } from '@/components/ui/MagneticButton';
 import { LedgerSkeleton } from '@/components/ui/Skeletons';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { api, type LedgerListResponse } from '@/lib/api';
-import { EASE_EDITORIAL, SPRING_NAV } from '@/lib/motion';
+import { EASE_SNAPPY, SPRING_NAV } from '@/lib/motion';
 
 const ATTR_OPTIONS: GlassSelectOption[] = [
   { value: 'all', label: 'Semua Atribusi' },
@@ -298,9 +297,9 @@ export default function LedgerPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Scope Ledger</span>
-          <h1 className="font-headline text-2xl sm:text-[28px] font-semibold tracking-tight text-slate-950 mt-1">
+          <h1 className="font-headline text-2xl sm:text-[28px] leading-[1.14] font-semibold tracking-[-0.025em] text-slate-950 mt-1">
             Scope Ledger,{' '}
-            <span className="text-slate-400 font-medium">jejak audit &amp; ekspor bukti.</span>
+            <span className="text-slate-500 font-medium">jejak audit &amp; ekspor bukti.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
             Catatan kronologis append-only dengan rantai SHA-256 dan tanda tangan server HMAC-SHA256.
@@ -308,46 +307,42 @@ export default function LedgerPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <MagneticButton disabled={verifying}>
-            <motion.button
-              whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-              type="button"
-              disabled={verifying}
-              aria-busy={verifying}
-              onClick={() => void handleVerify()}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md border transition-all duration-200 ease-out hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2 ${
-                data.chainTampered
-                  ? 'bg-tier-3-container text-on-tier-3-container border-tier-3'
-                  : 'bg-tier-1-container text-on-tier-1-container border-tier-1/30'
-              }`}
-            >
-              {verifying ? (
-                <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-              ) : data.chainTampered ? (
-                <ShieldAlert className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <ShieldCheck className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              )}
-              <span>
-                {verifying
-                  ? 'Memverifikasi rantai SHA-256...'
-                  : data.chainTampered
-                    ? 'Rantai Bermasalah!'
-                    : 'Verifikasi Rantai (Utuh)'}
-              </span>
-            </motion.button>
-          </MagneticButton>
+          <button
+            type="button"
+            disabled={verifying}
+            aria-busy={verifying}
+            onClick={() => void handleVerify()}
+            className={`min-h-[44px] sm:min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-label text-label-md border transition-colors duration-state-change focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2 ${
+              data.chainTampered
+                ? 'bg-tier-3-container text-on-tier-3-container border-tier-3'
+                : 'bg-tier-1-container text-on-tier-1-container border-tier-1/30'
+            }`}
+          >
+            {verifying ? (
+              <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+            ) : data.chainTampered ? (
+              <ShieldAlert className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span>
+              {verifying
+                ? 'Memverifikasi rantai SHA-256...'
+                : data.chainTampered
+                  ? 'Rantai Bermasalah!'
+                  : 'Verifikasi Rantai (Utuh)'}
+            </span>
+          </button>
 
-          <motion.button
-            whileTap={isOwner && !prefersReducedMotion ? { scale: 0.985 } : undefined}
+          <button
             type="button"
             disabled={!isOwner || exporting !== 'none'}
             aria-busy={exporting === 'json'}
             onClick={() => void handleExport('json')}
             title={isOwner ? 'Unduh bukti audit JSON' : 'Khusus peran Owner'}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2 ${
+            className={`min-h-[44px] sm:min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-label text-label-md transition-colors duration-state-change focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2 ${
               isOwner
-                ? 'bg-[#0B0E14] text-white hover:bg-[#1D4ED8] hover:-translate-y-px'
+                ? 'bg-[#0B0E14] text-white hover:bg-[#1D4ED8]'
                 : 'bg-slate-200 text-slate-600 cursor-not-allowed'
             }`}
           >
@@ -359,18 +354,17 @@ export default function LedgerPage() {
               <Lock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
             )}
             <span>{exporting === 'json' ? 'Menyiapkan ekspor...' : 'Ekspor JSON'}</span>
-          </motion.button>
+          </button>
 
-          <motion.button
-            whileTap={isOwner && !prefersReducedMotion ? { scale: 0.985 } : undefined}
+          <button
             type="button"
             disabled={!isOwner || exporting !== 'none'}
             aria-busy={exporting === 'csv'}
             onClick={() => void handleExport('csv')}
             title={isOwner ? 'Unduh bukti audit CSV (aman dari Formula Injection)' : 'Khusus peran Owner'}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2 ${
+            className={`min-h-[44px] sm:min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border font-label text-label-md transition-colors duration-state-change focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2 ${
               isOwner
-                ? 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-100 hover:border-slate-300 hover:-translate-y-px'
+                ? 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-100 hover:border-slate-300'
                 : 'border-slate-200/70 bg-slate-100 text-slate-600 cursor-not-allowed'
             }`}
           >
@@ -380,7 +374,7 @@ export default function LedgerPage() {
               <Lock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
             ) : null}
             <span>{exporting === 'csv' ? 'Menyiapkan CSV...' : 'CSV'}</span>
-          </motion.button>
+          </button>
         </div>
       </div>
 
@@ -403,14 +397,14 @@ export default function LedgerPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari aksi / hash..."
                 aria-label="Cari aksi, alasan, atau hash"
-                className="w-full min-h-[42px] pl-9 pr-8 py-1.5 rounded-xl border border-slate-200 bg-white text-[#0F172A] font-body text-body-sm focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+                className="w-full min-h-[44px] pl-9 pr-8 py-1.5 rounded-lg border border-slate-200 bg-white text-[#0F172A] font-body text-body-sm focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Bersihkan pencarian"
-                  className="absolute right-2 p-1 rounded-full text-slate-400 hover:text-slate-900"
+                  className="absolute right-2 p-1 rounded-md text-slate-500 hover:text-slate-900"
                 >
                   <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -421,7 +415,7 @@ export default function LedgerPage() {
               type="button"
               onClick={() => setMobileFiltersOpen((v) => !v)}
               aria-expanded={mobileFiltersOpen}
-              className={`min-h-[42px] inline-flex items-center gap-1.5 px-3 rounded-xl border font-label text-label-sm shrink-0 transition-colors ${
+              className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-lg border font-label text-label-sm shrink-0 transition-colors duration-state-change ${
                 mobileFiltersOpen || activeFilterCount > 0
                   ? 'border-[#2563EB]/60 bg-[#EFF6FF] text-[#1D4ED8]'
                   : 'border-slate-200 bg-slate-50 text-[#0F172A]'
@@ -443,7 +437,7 @@ export default function LedgerPage() {
                 initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
+                transition={{ duration: 0.14, ease: EASE_SNAPPY }}
                 className="overflow-hidden"
               >
                 <div className="pt-2 border-t border-slate-100 flex flex-col gap-2.5">
@@ -619,9 +613,9 @@ export default function LedgerPage() {
                 Reset Filter
               </button>
             ) : null}
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200/80 font-mono text-[11px] text-secondary tabular-nums">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-50 border border-slate-200 font-mono text-[11px] text-secondary tabular-nums">
               <span>WIB · HEAD: {shortHash(data.chainHead)}</span>
-              <span className="text-slate-400">({visibleEntries.length}/{data.totalCount})</span>
+              <span className="text-slate-600">({visibleEntries.length}/{data.totalCount})</span>
             </span>
           </div>
         </div>
@@ -743,7 +737,7 @@ export default function LedgerPage() {
                             setMobileDetailOpen(true);
                           }
                         }}
-                        className={`cursor-pointer border-l-2 transition-colors duration-150 ${
+                        className={`cursor-pointer border-l-2 transition-colors duration-100 ${
                           active
                             ? 'border-l-[#2563EB] bg-[#EFF6FF]/75'
                             : 'border-l-transparent hover:bg-slate-50'
@@ -865,12 +859,12 @@ export default function LedgerPage() {
                     initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                    transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
+                    transition={{ duration: 0.10, ease: EASE_SNAPPY }}
                     className="flex flex-col gap-3.5"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full font-label text-[11px] ${verdictBadgeClass(
+                        className={`px-2 py-0.5 rounded-md font-label text-[11px] ${verdictBadgeClass(
                           selectedRow.verdictTone
                         )}`}
                       >
@@ -909,7 +903,7 @@ export default function LedgerPage() {
                     initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                    transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
+                    transition={{ duration: 0.10, ease: EASE_SNAPPY }}
                     className="flex flex-col gap-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -981,53 +975,58 @@ export default function LedgerPage() {
                     initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                    transition={{ duration: 0.16, ease: EASE_EDITORIAL }}
-                    className="flex flex-col gap-2.5 font-mono text-[12px]"
+                    transition={{ duration: 0.10, ease: EASE_SNAPPY }}
+                    className="flex flex-col gap-3 font-mono text-[12px]"
                   >
-                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                      <span className="text-slate-400 shrink-0">prev_hash</span>
-                      <span className="text-slate-200 truncate">{shortHash(selectedRow.prevHash)}</span>
-                    </div>
+                    <div className="divide-y divide-white/[0.08] rounded-lg border border-white/[0.08] bg-[#111622] overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <span className="text-slate-400 shrink-0">prev_hash</span>
+                        <span className="text-slate-200 truncate tabular-nums">{shortHash(selectedRow.prevHash)}</span>
+                      </div>
 
-                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                      <span className="text-slate-400 shrink-0">entry_hash</span>
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-secondary-container truncate">{shortHash(selectedRow.entryHash)}</span>
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyHash('sha256', selectedRow.entryHash)}
-                          aria-label="Salin hash SHA-256"
-                          className="p-1 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors shrink-0"
-                        >
-                          {copiedField === 'sha256' ? (
-                            <Check className="w-3.5 h-3.5 text-secondary-container" strokeWidth={1.75} aria-hidden="true" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                          )}
-                        </button>
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <span className="text-slate-400 shrink-0">entry_hash</span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-secondary-container truncate tabular-nums">{shortHash(selectedRow.entryHash)}</span>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyHash('sha256', selectedRow.entryHash)}
+                            aria-label="Salin hash SHA-256"
+                            className="p-1 rounded-md border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors duration-state-change shrink-0"
+                          >
+                            {copiedField === 'sha256' ? (
+                              <Check className="w-3.5 h-3.5 text-secondary-container" strokeWidth={1.75} aria-hidden="true" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                        <span className="text-slate-400 shrink-0">hmac_sig</span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-slate-200 truncate tabular-nums">{shortHash(selectedRow.hmacSignature)}</span>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyHash('hmac', selectedRow.hmacSignature)}
+                            aria-label="Salin tanda tangan HMAC"
+                            className="p-1 rounded-md border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors duration-state-change shrink-0"
+                          >
+                            {copiedField === 'hmac' ? (
+                              <Check className="w-3.5 h-3.5 text-secondary-container" strokeWidth={1.75} aria-hidden="true" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                      <span className="text-slate-400 shrink-0">hmac_sig</span>
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-slate-200 truncate">{shortHash(selectedRow.hmacSignature)}</span>
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyHash('hmac', selectedRow.hmacSignature)}
-                          aria-label="Salin tanda tangan HMAC"
-                          className="p-1 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors shrink-0"
-                        >
-                          {copiedField === 'hmac' ? (
-                            <Check className="w-3.5 h-3.5 text-secondary-container" strokeWidth={1.75} aria-hidden="true" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-[11px] text-slate-400 font-body mt-1">
+                    <p className="text-[11px] text-slate-300 leading-relaxed">
+                      entry_hash = SHA-256(prev_hash || canonical_payload) · disegel HMAC-SHA256 server.
+                    </p>
+                    <p className="text-[11px] text-slate-400 font-body tabular-nums">
                       Verifikasi terakhir: {data.lastChainVerifiedAt}
                     </p>
                   </motion.div>
@@ -1083,7 +1082,7 @@ export default function LedgerPage() {
                     transition={
                       prefersReducedMotion
                         ? { duration: 0.08 }
-                        : { duration: 0.28, ease: EASE_EDITORIAL }
+                        : { duration: 0.18, ease: EASE_SNAPPY }
                     }
                     className="fixed inset-x-0 bottom-0 z-10 max-h-[82dvh] overflow-y-auto rounded-t-3xl bg-[#0B0E14] border-t border-white/[0.12] text-on-obsidian px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-[0_-24px_64px_-16px_rgba(0,0,0,0.65)] lg-scroll-dark"
                   >
@@ -1122,7 +1121,7 @@ export default function LedgerPage() {
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => setDetailTab(tab.id)}
-                            className={`min-h-[38px] py-1.5 px-2 rounded-lg font-label text-xs transition-colors ${
+                            className={`min-h-[44px] py-1.5 px-2 rounded-md font-label text-xs transition-colors duration-state-change ${
                               isActive
                                 ? 'bg-white/[0.14] text-white font-semibold border border-white/[0.14]'
                                 : 'text-slate-400'

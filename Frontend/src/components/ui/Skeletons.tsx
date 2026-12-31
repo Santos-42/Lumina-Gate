@@ -1,7 +1,7 @@
 import { Loader2 } from 'lucide-react';
 
 function ShimmerBlock({ className }: { className: string }) {
-  return <div data-skeleton-block="true" className={`gr-skeleton rounded-xl ${className}`} aria-hidden="true" />;
+  return <div data-skeleton-block="true" className={`gr-skeleton rounded-lg ${className}`} aria-hidden="true" />;
 }
 
 function SkeletonStatusHeader({ label }: { label: string }) {
@@ -46,7 +46,7 @@ export function InboxSkeleton() {
           <ShimmerBlock className="h-4 w-28" />
           <ShimmerBlock className="h-9 w-80 max-w-full" />
         </div>
-        <ShimmerBlock className="h-11 w-56 rounded-full" />
+        <ShimmerBlock className="h-11 w-56 rounded-lg" />
       </div>
       <ShimmerBlock className="h-16 w-full rounded-2xl" />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -88,8 +88,8 @@ export function LedgerSkeleton() {
           <ShimmerBlock className="h-9 w-72 max-w-full" />
         </div>
         <div className="flex gap-2">
-          <ShimmerBlock className="h-10 w-44 rounded-full" />
-          <ShimmerBlock className="h-10 w-28 rounded-full" />
+          <ShimmerBlock className="h-10 w-44 rounded-lg" />
+          <ShimmerBlock className="h-10 w-28 rounded-lg" />
         </div>
       </div>
       <ShimmerBlock className="h-14 w-full rounded-2xl" />

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   Ban,
@@ -16,9 +15,7 @@ import type { PolicyVersion, ToolPermissions } from '@shared/policy-engine/types
 import { formatIDR, formatNum } from '@shared/policy-engine/router';
 import { useWorkspaceRevision } from '@/components/layout/AppShell';
 import { InlineFeedback, type InlineFeedbackState } from '@/components/ui/InlineFeedback';
-import { MagneticButton } from '@/components/ui/MagneticButton';
 import { IntentStudioSkeleton } from '@/components/ui/Skeletons';
-import { SpotlightCard } from '@/components/ui/SpotlightCard';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { api } from '@/lib/api';
@@ -38,7 +35,6 @@ export default function IntentStudioPage() {
   const { user, refreshSummary } = useAuth();
   const { showToast } = useToast();
   const [mobileJsonOpen, setMobileJsonOpen] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
   const systemRevision = useWorkspaceRevision();
   const isOwner = user?.role === 'Owner';
 
@@ -277,9 +273,9 @@ export default function IntentStudioPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Intent Studio</span>
-          <h1 className="font-headline text-2xl sm:text-[28px] font-semibold tracking-tight text-slate-950 mt-1">
+          <h1 className="font-headline text-2xl sm:text-[28px] leading-[1.14] font-semibold tracking-[-0.025em] text-slate-950 mt-1">
             Intent Studio,{' '}
-            <span className="text-slate-400 font-medium">penguncian aturan deterministik.</span>
+            <span className="text-slate-500 font-medium">penguncian aturan deterministik.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
             Tulis tujuan bisnis dalam bahasa sehari-hari; parser server mengunci angka, izin alat, dan status izin promosi.
@@ -287,22 +283,20 @@ export default function IntentStudioPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!isOwner ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-tier-2-container/80 border border-tier-2/30 text-on-tier-2-container font-label text-label-sm">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-tier-2-container/80 border border-tier-2/30 text-on-tier-2-container font-label text-label-sm">
               <Lock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>Mode Baca · Khusus Owner</span>
             </span>
           ) : null}
-          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[#0F172A] shadow-sm">
+          <span className="font-mono text-mono-sm px-3 py-1.5 rounded-md bg-white border border-slate-200 text-[#0F172A] tabular-nums">
             {active.version} · AKTIF ({active.dateLabel})
           </span>
         </div>
       </div>
 
       {!isOwner ? (
-        <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 flex items-center gap-3 text-body-sm text-slate-600">
-          <span className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 text-slate-600">
-            <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-          </span>
+        <div className="mb-5 rounded-xl border border-slate-200 bg-white p-4 flex items-center gap-3 text-body-sm text-slate-600">
+          <Lock className="w-4 h-4 text-slate-600 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <p>
             <strong className="text-[#0F172A]">Mode Baca (Staf):</strong> Anda dapat meninjau kebijakan aktif beserta skema JSON. Perubahan dan penerapan aturan dikunci khusus untuk peran <strong>Owner</strong>.
           </p>
@@ -311,18 +305,14 @@ export default function IntentStudioPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_420px] gap-5 items-start">
         <div className="flex flex-col gap-5 min-w-0">
-          <SpotlightCard
-            as="section"
-            variant="light"
-            className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]"
-          >
+          <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-title text-title-md text-[#0F172A]">
                 01 · Aturan Bahasa Alami
               </h2>
               {compileSource ? (
                 <span
-                  className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] ${
+                  className={`px-2.5 py-0.5 rounded-md font-mono text-[11px] tabular-nums ${
                     compileSource.llmUsed
                       ? 'bg-[#EFF6FF] text-[#1D4ED8]'
                       : 'bg-slate-100 text-slate-600 border border-slate-200'
@@ -351,27 +341,26 @@ export default function IntentStudioPage() {
                 setDraft({ ...draft, ruleText: e.target.value });
                 setTtlManuallyEdited(false);
               }}
-              className={`w-full p-3.5 rounded-xl border font-body text-body-md transition-all duration-200 ${
+              className={`w-full p-3.5 rounded-lg border font-body text-body-md transition-colors duration-state-change ${
                 isOwner
                   ? 'border-slate-200 bg-white text-[#0F172A] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15'
                   : 'border-slate-200/80 bg-[#F8FAFC] text-slate-600 cursor-not-allowed'
               }`}
             />
             <InlineFeedback feedback={compileFeedback} onDismiss={() => setCompileFeedback(null)} />
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 px-5 sm:px-6 pb-4 rounded-b-2xl border-t border-slate-200/80 bg-[#F8FAFC]/70">
-              <span className="font-body text-body-sm text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-slate-200">
+              <span className="font-body text-body-sm text-slate-600 tabular-nums">
                 Mendukung format Rp5.000.000, 3,5 juta, dan batas jam TTL.
               </span>
-              <motion.button
-                whileTap={isOwner && !prefersReducedMotion ? { scale: 0.985 } : undefined}
+              <button
                 type="button"
                 disabled={!isOwner || parsing}
                 aria-busy={parsing}
                 title={!isOwner ? 'Khusus Owner' : undefined}
                 onClick={() => void handleCompile(false)}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-label-sm transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2 ${
+                className={`min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg font-label text-label-sm transition-colors duration-state-change focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 focus-visible:ring-offset-2 ${
                   isOwner
-                    ? 'bg-[#1D4ED8] text-white hover:bg-[#1E40AF] hover:-translate-y-px'
+                    ? 'bg-[#1D4ED8] text-white hover:bg-[#1E40AF]'
                     : 'bg-slate-200 text-slate-600 cursor-not-allowed'
                 }`}
               >
@@ -389,17 +378,17 @@ export default function IntentStudioPage() {
                       ? 'Uji & Pratinjau Aturan'
                       : 'Khusus Owner'}
                 </span>
-              </motion.button>
+              </button>
             </div>
-          </SpotlightCard>
+          </section>
 
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(14,17,23,0.04),0_8px_24px_-12px_rgba(14,17,23,0.08)]">
+          <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-title text-title-md text-on-surface">
                 02 · Izin Alat &amp; Ambang Nominal
               </h2>
               {!isOwner ? (
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600">
                   <Lock className="w-3 h-3" aria-hidden="true" />
                   <span>Khusus Owner</span>
                 </span>
@@ -536,7 +525,7 @@ export default function IntentStudioPage() {
             </div>
           </section>
 
-          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
+          <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-3">
             <h2 className="font-title text-title-md text-on-surface">03 · Riwayat Versi</h2>
             <div className="divide-y divide-slate-100">
               {history.map((h) => {
@@ -547,8 +536,8 @@ export default function IntentStudioPage() {
                     className="py-3 flex flex-wrap items-center justify-between gap-2 text-body-sm"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="font-mono font-semibold text-on-surface">{h.version}</span>
-                      <span className="text-on-surface-variant">
+                      <span className="font-mono font-semibold text-on-surface tabular-nums">{h.version}</span>
+                      <span className="text-on-surface-variant tabular-nums">
                         {h.actor} · {h.timestampLabel}
                       </span>
                     </div>
@@ -557,7 +546,7 @@ export default function IntentStudioPage() {
                         {formatIDR(h.maxPoTier2Idr)}
                       </span>
                       <span
-                        className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${
+                        className={`px-2 py-0.5 rounded-md font-label text-label-sm ${
                           isRowActive
                             ? 'bg-tier-1-container text-on-tier-1-container'
                             : 'bg-slate-100 text-slate-600'
@@ -575,7 +564,7 @@ export default function IntentStudioPage() {
 
         {/* Kolom Kanan Sticky: Validasi + Dark JSON Code Editor */}
         <div className="xl:sticky xl:top-24 flex flex-col gap-4 min-w-0">
-          <section className="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]">
+          <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
@@ -586,7 +575,7 @@ export default function IntentStudioPage() {
                 </h2>
               </div>
               <span
-                className={`px-2.5 py-1 rounded-full font-label text-label-sm tabular-nums ${
+                className={`px-2.5 py-0.5 rounded-md font-label text-label-sm tabular-nums ${
                   draft.conflicts.length === 0
                     ? 'bg-tier-1-container text-on-tier-1-container'
                     : 'bg-tier-2-container text-on-tier-2-container'
@@ -597,7 +586,7 @@ export default function IntentStudioPage() {
             </div>
 
             {draft.conflicts.length > 0 ? (
-              <div className="p-3 rounded-xl bg-tier-2-container text-on-tier-2-container font-body text-body-sm flex flex-col gap-1" role="alert">
+              <div className="p-3 rounded-lg bg-tier-2-container text-on-tier-2-container font-body text-body-sm flex flex-col gap-1" role="alert">
                 {draft.conflicts.map((c) => (
                   <p key={c}>· {c}</p>
                 ))}
@@ -605,7 +594,7 @@ export default function IntentStudioPage() {
             ) : null}
 
             {draft.warnings.length > 0 ? (
-              <div className="p-3 rounded-xl bg-tier-3-container/80 text-on-tier-3-container font-body text-body-sm flex items-start gap-2" role="alert">
+              <div className="p-3 rounded-lg bg-tier-3-container/80 text-on-tier-3-container font-body text-body-sm flex items-start gap-2" role="alert">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-tier-3" aria-hidden="true" />
                 <div className="flex flex-col gap-1">
                   {draft.warnings.map((w) => (
@@ -637,10 +626,8 @@ export default function IntentStudioPage() {
             </div>
 
             <div
-              className={`p-3 rounded-xl flex items-start gap-2 ${
-                draft.conflicts.length === 0
-                  ? 'bg-tier-1-container/70 text-on-tier-1-container'
-                  : 'bg-tier-2-container text-on-tier-2-container'
+              className={`pt-3 border-t border-slate-200 flex items-start gap-2 ${
+                draft.conflicts.length === 0 ? 'text-on-tier-1-container' : 'text-on-tier-2-container'
               }`}
             >
               <ClipboardCheck className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -650,23 +637,23 @@ export default function IntentStudioPage() {
                     ? 'CEK ANGKA DETERMINISTIK: LOLOS'
                     : 'CEK ANGKA DETERMINISTIK: PERLU PENYESUAIAN'}
                 </p>
-                <p className="tabular-nums">
+                <p className="tabular-nums text-slate-600">
                   Ambang {formatIDR(numericThreshold)} · Stok {draft.minStock} unit · TTL {draft.ttlHours} jam.
                 </p>
               </div>
             </div>
           </section>
 
-          {/* Modern Dark JSON Code Editor (#0B0E14) - Collapsible di Mobile (< xl) agar CTA Terapkan langsung terjangkau */}
-          <section className="rounded-2xl bg-[#0B0E14] border border-white/[0.10] text-on-obsidian overflow-hidden shadow-[0_20px_50px_-24px_rgba(11,14,20,0.45)] flex flex-col">
-            <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between gap-2">
+          {/* Dark JSON Code Editor (#0B0E14) */}
+          <section className="rounded-xl bg-[#0B0E14] border border-white/[0.10] text-on-obsidian overflow-hidden flex flex-col">
+            <div className="px-4 sm:px-5 py-3 border-b border-white/[0.08] bg-white/[0.02] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-[#34D399] shrink-0" aria-hidden="true" />
-                <span className="font-mono text-[12px] text-white truncate">
+                <span className="font-mono text-[12px] text-white truncate tabular-nums">
                   policy.{active.version}.json
                 </span>
                 {hasJsonChanges ? (
-                  <span className="px-2 py-0.5 rounded-full bg-[#3B82F6]/20 text-[#60A5FA] font-mono text-[10px] shrink-0">
+                  <span className="px-2 py-0.5 rounded-md bg-[#3B82F6]/20 text-[#60A5FA] font-mono text-[10px] shrink-0">
                     Diubah
                   </span>
                 ) : null}
@@ -676,11 +663,11 @@ export default function IntentStudioPage() {
                   type="button"
                   onClick={() => setMobileJsonOpen((v) => !v)}
                   aria-expanded={mobileJsonOpen}
-                  className="xl:hidden min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/15 bg-white/[0.05] text-slate-200 font-label text-[11px]"
+                  className="xl:hidden min-h-[44px] inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-white/15 bg-white/[0.05] text-slate-200 font-label text-[11px]"
                 >
                   <span>{mobileJsonOpen ? 'Tutup JSON' : 'Lihat JSON'}</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-200 ${mobileJsonOpen ? 'rotate-180' : ''}`}
+                    className={`w-3.5 h-3.5 transition-transform duration-state-change ${mobileJsonOpen ? 'rotate-180' : ''}`}
                     aria-hidden="true"
                   />
                 </button>
@@ -688,7 +675,7 @@ export default function IntentStudioPage() {
                   type="button"
                   onClick={() => void handleCopyJson()}
                   aria-label="Salin skema aturan JSON"
-                  className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/10 text-slate-200 font-mono text-[11px] transition-colors shrink-0"
+                  className="min-h-[44px] xl:min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/10 text-slate-200 font-mono text-[11px] transition-colors duration-state-change shrink-0"
                 >
                   {copiedJson ? (
                     <>
@@ -720,10 +707,10 @@ export default function IntentStudioPage() {
                         : 'border-l-2 border-transparent'
                     }`}
                   >
-                    <span className="w-5 text-right select-none text-slate-600 tabular-nums shrink-0">
+                    <span className="w-5 text-right select-none text-slate-400 tabular-nums shrink-0">
                       {idx + 1}
                     </span>
-                    <span className={`whitespace-pre ${changed ? 'text-secondary-container' : 'text-slate-200'}`}>
+                    <span className={`whitespace-pre tabular-nums ${changed ? 'text-secondary-container' : 'text-slate-200'}`}>
                       {line}
                     </span>
                   </div>
@@ -736,37 +723,31 @@ export default function IntentStudioPage() {
                 feedback={activateFeedback}
                 onDismiss={() => setActivateFeedback(null)}
               />
-              <MagneticButton
+              <button
+                type="button"
                 disabled={!isOwner || activating || draft.conflicts.length > 0}
-                className="w-full"
+                aria-busy={activating}
+                title={!isOwner ? 'Khusus Owner' : undefined}
+                onClick={() => void handleActivate()}
+                className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-label text-label-md transition-colors duration-state-change focus-visible:ring-2 focus-visible:ring-[#60A5FA]/60 ${
+                  isOwner && draft.conflicts.length === 0
+                    ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] border border-[#60A5FA]/35'
+                    : 'bg-white/[0.06] text-slate-300 border border-white/10 cursor-not-allowed'
+                }`}
               >
-                <motion.button
-                  whileTap={isOwner && draft.conflicts.length === 0 && !prefersReducedMotion ? { scale: 0.985 } : undefined}
-                  type="button"
-                  disabled={!isOwner || activating || draft.conflicts.length > 0}
-                  aria-busy={activating}
-                  title={!isOwner ? 'Khusus Owner' : undefined}
-                  onClick={() => void handleActivate()}
-                  className={`min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-label text-label-md transition-all duration-200 ease-out focus-visible:ring-2 focus-visible:ring-[#60A5FA]/60 ${
-                    isOwner && draft.conflicts.length === 0
-                      ? 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] border border-[#60A5FA]/35 hover:-translate-y-px'
-                      : 'bg-white/[0.06] text-slate-400 border border-white/10 cursor-not-allowed'
-                  }`}
-                >
-                  {activating ? (
-                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                  )}
-                  <span>
-                    {activating
-                      ? 'Menyimpan aturan ke D1...'
-                      : isOwner
-                        ? 'Terapkan Aturan Ini'
-                        : 'Terkunci · Khusus Owner'}
-                  </span>
-                </motion.button>
-              </MagneticButton>
+                {activating ? (
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Lock className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>
+                  {activating
+                    ? 'Menyimpan aturan ke D1...'
+                    : isOwner
+                      ? 'Terapkan Aturan Ini'
+                      : 'Terkunci · Khusus Owner'}
+                </span>
+              </button>
               {!isOwner ? (
                 <p className="font-body text-[12px] text-slate-400 text-center">
                   Server menolak aktivasi aturan dari peran Staf (HTTP 403).

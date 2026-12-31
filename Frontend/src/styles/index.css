@@ -209,20 +209,6 @@
   }
 }
 
-@keyframes lgTrackGlow {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  40% {
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateX(220%);
-    opacity: 0;
-  }
-}
-
 .lg-slit-beam {
   will-change: transform, opacity;
   animation: lgLightSlitFlow 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
@@ -243,11 +229,6 @@
   animation: lgLoaderShimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-.lg-track-glow {
-  will-change: transform, opacity;
-  animation: lgTrackGlow 2.8s ease-in-out infinite;
-}
-
 /* Prevent iOS auto-zoom on mobile form inputs */
 @media (max-width: 640px) {
   input,
@@ -261,8 +242,7 @@
   .gr-skeleton,
   .lg-slit-beam,
   .lg-lumen-lamp,
-  .lg-loader-shimmer,
-  .lg-track-glow {
+  .lg-loader-shimmer {
     animation: none !important;
   }
   .lg-slit-beam {

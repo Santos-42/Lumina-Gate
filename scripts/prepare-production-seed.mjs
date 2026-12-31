@@ -176,7 +176,7 @@ async function main() {
   const hmacSignature = hmacSha256(entryHash, hmacSecret);
 
   const lines = [
-    '-- Production seed Lumina Gate — dihasilkan oleh scripts/prepare-production-seed.mjs',
+    '-- Production seed Lumina Gate - dihasilkan oleh scripts/prepare-production-seed.mjs',
     '-- Tidak berisi akun demo, data pelanggan demo, atau ledger demo.',
     '-- File ini berisi hash kata sandi Owner dan tanda tangan HMAC; jangan di-commit.',
     '',

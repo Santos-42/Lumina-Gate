@@ -1,4 +1,4 @@
-# GuardRail SME — Spesifikasi MVP Lengkap
+# GuardRail SME - Spesifikasi MVP Lengkap
 
 **Aplikasi web satu agen untuk UMKM ritel/e-commerce: pemantauan stok, rekomendasi pemesanan ulang, dan tindak lanjut pelanggan yang diawasi bertingkat dan teraudit.**
 
@@ -8,8 +8,8 @@
 | Tanggal | 21 Desember 2026 |
 | Sumber rancangan | `Rancangan/MVP.md`, `Rancangan/Gmail - Coba rancang sistemnya secara sistematis, apa saj.._.pdf` |
 | Sumber referensi | `Referensi/2.pdf` (Agentic AI Governance Artifacts), `Referensi/Agentic Era: Human-AI Collaboration in the Digital Economy.pdf` |
-| Status stack | **[Terkunci]** TypeScript + Hono di Cloudflare Workers (UI React+Vite `Frontend/`) — konsolidasi selesai |
-| Status model LLM | **Dipilih pemilik proyek** — client provider-agnostic, default **Muse Ember 1.1**; alternatif GLM-5.3 Flash dan Qwen4-35B-A3B via konfigurasi (§14) |
+| Status stack | **[Terkunci]** TypeScript + Hono di Cloudflare Workers (UI React+Vite `Frontend/`) - konsolidasi selesai |
+| Status model LLM | **Dipilih pemilik proyek** - client provider-agnostic, default **Muse Ember 1.1**; alternatif GLM-5.3 Flash dan Qwen4-35B-A3B via konfigurasi (§14) |
 | Kriteria model yang terkunci | Output di bawah $1 per 1M token; retry maksimal 3x lalu error jujur tercatat (lihat §13) |
 
 Cara membaca status di dokumen ini: **[Terkunci]** = keputusan yang sudah diambil pemilik proyek. **[Rekomendasi]** = usulan penulis dokumen. **[Usulan MVP]** = desain yang perlu dibuat agar MVP aman/terbukti, belum ada di rancangan awal. **[Roadmap]** = sengaja di luar MVP.
@@ -49,9 +49,9 @@ Cara membaca status di dokumen ini: **[Terkunci]** = keputusan yang sudah diambi
 
 GuardRail SME adalah platform tata kelola tertutup (*closed-loop governance*) yang menggabungkan tiga hal yang biasanya terpisah:
 
-1. **Pencegahan *intent drift*** — tujuan bisnis ditulis dalam bahasa sehari-hari, diterjemahkan menjadi aturan terstruktur (*machine-readable purpose*), dan izin alat agen dibatasi (*constrained tool access*). Agen tidak bisa menyimpang dari tujuan awal hanya karena tekanan target sesaat.
-2. **Pengawasan berjenjang 3 tingkat** — setiap rencana tindakan agen diperiksa deterministik sebelum dijalankan (*pre-action check*), dinilai risikonya dengan empat parameter, lalu diarahkan ke Tier 1 (otomatis terpantau), Tier 2 (*human-over-the-loop*, ditinjau Staf), atau Tier 3 (*human-in-the-loop*, hanya Owner). Pelanggaran langsung diblokir.
-3. **Observabilitas dan akuntabilitas manusia–AI** — seluruh keputusan tercatat di *Scope Ledger* yang *append-only* dan *tamper-evident*, dengan atribusi yang memisahkan draf AI, edit Staf, dan persetujuan Owner, plus ekspor *evidence artifact* (JSON/CSV/PDF ringkas) sebagai bukti kepatuhan.
+1. **Pencegahan *intent drift*** - tujuan bisnis ditulis dalam bahasa sehari-hari, diterjemahkan menjadi aturan terstruktur (*machine-readable purpose*), dan izin alat agen dibatasi (*constrained tool access*). Agen tidak bisa menyimpang dari tujuan awal hanya karena tekanan target sesaat.
+2. **Pengawasan berjenjang 3 tingkat** - setiap rencana tindakan agen diperiksa deterministik sebelum dijalankan (*pre-action check*), dinilai risikonya dengan empat parameter, lalu diarahkan ke Tier 1 (otomatis terpantau), Tier 2 (*human-over-the-loop*, ditinjau Staf), atau Tier 3 (*human-in-the-loop*, hanya Owner). Pelanggaran langsung diblokir.
+3. **Observabilitas dan akuntabilitas manusia–AI** - seluruh keputusan tercatat di *Scope Ledger* yang *append-only* dan *tamper-evident*, dengan atribusi yang memisahkan draf AI, edit Staf, dan persetujuan Owner, plus ekspor *evidence artifact* (JSON/CSV/PDF ringkas) sebagai bukti kepatuhan.
 
 Skenario operasional MVP adalah satu toko ritel/*e-commerce*: agen memantau stok data simulasi, menyusun rekomendasi *restock* beserta draf *purchase order* (PO) dan kartu alasan, serta menyusun draf pesan pelanggan dengan persona yang adil, sopan, dan hangat. Semua aksi eksternal melewati gerbang yang sama.
 
@@ -117,7 +117,7 @@ Sesuai §5 `Rancangan/MVP.md`:
 - Orkestrasi multi-agen *low-code* penuh (editor drag-and-drop, koordinasi banyak agen).
 - Konsensus multi-peninjau dan pembelajaran mandiri dari koreksi Staf (perubahan prompt/aturan otomatis).
 - Analitik jangka panjang: literasi AI terstruktur, pelacakan degradasi kognitif, pemodelan matematis *penalty exposure*, sertifikasi formal penuh.
-- Infrastruktur observabilitas enterprise (telemetri cukup tabel latensi, error API, token).
+- Infrastruktur observabilitas korporasi besar (telemetri cukup tabel latensi, error API, token).
 - Autentikasi produksi sungguhan (MVP memakai *role-switcher* demo; lihat §5.3).
 - Portal mandiri pelanggan/pemasok (pelanggan dan pemasok adalah aktor eksternal, §5.1).
 
@@ -141,14 +141,14 @@ Hanya dua peran internal, sesuai rancangan. Penegakan dilakukan di backend pada 
 | Kemampuan | Owner | Staf | Sistem/Agen |
 |---|---|---|---|
 | Membuat/mengubah intent & larangan bisnis | Ya (draft) | Tidak | Mengusulkan parsing (draf JSON) untuk dikonfirmasi Owner |
-| Mengaktifkan intent (setelah pratinjau) | Ya, satu-satunya | Tidak | — |
-| Mengatur ambang nominal & izin alat (toggle) | Ya | Tidak | — |
+| Mengaktifkan intent (setelah pratinjau) | Ya, satu-satunya | Tidak | - |
+| Mengatur ambang nominal & izin alat (toggle) | Ya | Tidak | - |
 | Kill Switch on/off | Ya, satu-satunya | Tidak | Mematuhi status secara seketika; auto-pause setelah 3 blokir beruntun |
 | Menjalankan pemantauan stok (pemicu agen) | Ya | Ya | Mengeksekusi sesuai izin alat aktif |
-| Melihat draf Tier 2 | Ya | Ya | — |
+| Melihat draf Tier 2 | Ya | Ya | - |
 | Mengedit (fine-tuning) draf Tier 2 | Ya (sebagai supervisor) | Ya | Re-check otomatis pasca-edit (§9) |
 | Menyetujui draf Tier 2 | Ya | Ya | Eksekusi hanya setelah pre-action check ulang lolos |
-| Melihat draf Tier 3 | Ya | Ya (baca; tombol setuju terkunci) | — |
+| Melihat draf Tier 3 | Ya | Ya (baca; tombol setuju terkunci) | - |
 | Menyetujui/menolak Tier 3 | Ya, satu-satunya | Tidak (403 di API) | Menahan (paused) sampai keputusan atau TTL berakhir |
 | Meng-undo aksi Tier 1 | Ya | Ya | Rollback tercatat (hanya aksi internal yang reversibel, §9) |
 | Mencabut consent pelanggan (opt-out) | Ya | Ya (atas permintaan pelanggan) | Menegakkan penolakan pada semua percobaan kontak berikutnya |
@@ -205,7 +205,7 @@ flowchart TD
 
 ### 7.1 Owner
 
-**Flow O-1 — Mengunci niat (Intent Studio)**
+**Flow O-1 - Mengunci niat (Intent Studio)**
 
 1. Buka Intent Studio dalam peran Owner.
 2. Tulis aturan bahasa alami, contoh: “Pantau stok dan siapkan draf order ulang maksimal Rp5 juta bila stok di bawah 10 unit; dilarang menghubungi pelanggan tanpa izin promosi.”
@@ -216,7 +216,7 @@ flowchart TD
 
 Cabang gagal: parsing LLM gagal/skema tidak valid setelah retry maksimal 3x → tampilkan error jujur (“parsing gagal”), teks mentah tetap tersimpan sebagai draf, inti deterministik (pemblokiran, ledger) tidak terpengaruh.
 
-**Flow O-2 — Menyetujui Tier 3 (Inbox Tinjauan)**
+**Flow O-2 - Menyetujui Tier 3 (Inbox Tinjauan)**
 
 1. Menerima penanda jumlah Tier 3 menunggu (dan peringatan bila ada blokir/insiden).
 2. Buka kartu tugas. Kartu menyorot angka kritis: nominal PO, jumlah penerima, status consent, supplier, dan alasan routing. Tombol setuju aktif hanya setelah kartu alasan dibuka/dilihat (mitigasi *rubber-stamping* ringan, G-11).
@@ -224,26 +224,26 @@ Cabang gagal: parsing LLM gagal/skema tidak valid setelah retry maksimal 3x → 
 4. Keputusan tercatat sebagai atribusi Owner, terpisah dari draf AI dan edit Staf bila ada.
 5. Cabang TTL: bila tidak diputuskan sampai batas waktu yang diatur Owner, tugas berstatus kedaluwarsa-aman: tidak tereksekusi, tercatat `TIER3_EXPIRED_SAFE_DEFAULT`, dan PO yang sama harus dibuat ulang sebagai tugas baru bila masih dibutuhkan.
 
-**Flow O-3 — Kill Switch dan pemulihan auto-pause**
+**Flow O-3 - Kill Switch dan pemulihan auto-pause**
 
 1. Tekan Kill Switch dari header aplikasi (selalu terlihat) → konfirmasi → agen berhenti membuat/mengeksekusi draf baru; antrean Tier 2/3 ikut dibekukan; ledger `KILL_SWITCH_ON` oleh Owner.
 2. Bila sistem melakukan *auto-pause* karena 3 blokir beruntun (G-08), Owner membuka banner insiden, membaca rangkaian pelanggaran, menekan **Akui & Lanjutkan** (atau tetap berhenti) → counter beruntun direset dan keputusan tercatat.
 3. Tekan **Lanjutkan** untuk mengaktifkan kembali; ledger `KILL_SWITCH_OFF`.
 
-**Flow O-4 — Audit dan ekspor (Scope Ledger)**
+**Flow O-4 - Audit dan ekspor (Scope Ledger)**
 
 1. Buka halaman Scope Ledger, saring berdasarkan atribusi (AI/Staf/Owner/sistem), jenis keputusan, dan rentang waktu.
 2. Klik baris untuk melihat *explainability card* dan rantai hash baris tersebut.
 3. Tekan **Ekspor** (JSON/CSV; PDF ringkas sebagai target bertahap) → berkas hanya berisi data termask + hash chain + hash kepala (*chain head*).
 4. Verifikasi mandiri: tombol **Verifikasi rantai** menghitung ulang hash dan melaporkan utuh/rusak (G-05).
 
-**Flow O-5 — Mengelola consent luar biasa**
+**Flow O-5 - Mengelola consent luar biasa**
 
 Bila pelanggan meminta berhenti dihubungi (disampaikan lisan/telepon), Owner atau Staf mencatat pencabutan pada profil pelanggan (Flow S-4). Owner dapat melihat pelanggan yang consent-nya kedaluwarsa dari dasbor/ledger bila diperlukan untuk tindak lanjut sah (mis. meminta izin ulang melalui kanal yang memang sudah diizinkan).
 
 ### 7.2 Staf
 
-**Flow S-1 — Meninjau dan fine-tuning Tier 2**
+**Flow S-1 - Meninjau dan fine-tuning Tier 2**
 
 1. Buka Inbox Tinjauan (peran Staf). Antrean Tier 2 tampil dengan kartu: jenis aksi, ringkasan perhitungan stok, nominal, alasan AI.
 2. Buka kartu; edit cepat tersedia: jumlah unit PO, atau teks draf pesan.
@@ -254,22 +254,22 @@ Bila pelanggan meminta berhenti dihubungi (disampaikan lisan/telepon), Owner ata
 4. **Setujui & Kirim** → eksekusi; ledger mencatat draf AI, *diff* edit Staf secara eksplisit, dan label kolaborasi (bukan label generik “disetujui”) (G-06).
 5. **Tolak** → wajib alasan; tugas kembali ke antrean revisi dengan catatan; agen dapat membuat versi draf baru pada pemicu berikutnya.
 
-**Flow S-2 — Melihat Tier 3 tanpa kewenangan menyetujui**
+**Flow S-2 - Melihat Tier 3 tanpa kewenangan menyetujui**
 
 1. Kartu Tier 3 terlihat (untuk transparansi) tetapi tombol setuju/tolak **nonaktif dengan tooltip alasan peran**.
 2. Percobaan memanggil API persetujuan sebagai Staf ditolak backend (403) dan tercatat sebagai peristiwa telemetri keamanan (G-10). Tidak ada eskalasi diam-diam.
 
-**Flow S-3 — Rollback Tier 1**
+**Flow S-3 - Rollback Tier 1**
 
 Pada kartu rekap stok internal yang dieksekusi otomatis, Staf/Owner dapat menekan **Undo/Rollback** selama aksi masih berstatus reversibel. Sistem menerapkan rollback deterministik (mengembalikan rekap internal), mencatat `TIER1_ROLLED_BACK`, dan menolak rollback untuk aksi eksternal (yang memang tidak pernah masuk Tier 1, G-09).
 
-**Flow S-4 — Mencatat opt-out pelanggan**
+**Flow S-4 - Mencatat opt-out pelanggan**
 
 1. Pelanggan menyampaikan permintaan berhenti (balasan STOP, telepon, datang langsung).
 2. Staf membuka profil pelanggan terkait, mencatat **Cabut izin promosi** dengan waktu dan sumber permintaan (balasan pesan/telepon/langsung).
 3. Sistem menandai consent tidak berlaku sejak saat itu, menulis ledger `CONSENT_REVOKED` (berisi id pelanggan termask, tanpa nomor), dan semua percobaan kontak berikutnya terblokir oleh Consent Gate.
 
-**Flow S-5 — Pemicu operasional harian**
+**Flow S-5 - Pemicu operasional harian**
 
 Staf menekan **Jalankan pemantauan harian** (atau sistem demo/scheduler melakukannya): agen membaca stok, menyusun draf, dan mengembalikan hasil ke routing. Staf menerima hanya tugas Tier 2 untuk ditindaklanjuti; Tier 1 cukup terpantau di dasbor.
 
@@ -295,7 +295,7 @@ Catatan demo: data pelanggan pada MVP adalah data simulasi/sintetis; tidak ada p
 1. Menerima pemicu (manual/scheduler demo) dan membaca **hanya** alat yang diaktifkan toggle intent.
 2. Merakit snapshot toko ter-anonim (kode produk, stok, harga, agregat penjualan; teks pelanggan yang sudah termask dan terisolasi sebagai data).
 3. Memanggil LLM untuk draf + alasan (Gerbang B, §13) dengan retry maksimal 3x pada tahap generasi saja.
-4. Menyerahkan draf ke backend. Backend — bukan LLM — yang menjalankan Kill Switch check, izin alat, masking verification, consent check, larangan eksplisit, agregasi nominal anti-pemecahan*, scoring, dan routing.
+4. Menyerahkan draf ke backend. Backend - bukan LLM - yang menjalankan Kill Switch check, izin alat, masking verification, consent check, larangan eksplisit, agregasi nominal anti-pemecahan*, scoring, dan routing.
 5. Mengeksekusi Tier 1, mengantrekan Tier 2/3, atau memblokir. Setiap transisi menulis ledger + telemetri (latensi check, token, error, retry).
 6. Mematuhi Kill Switch dan auto-pause tanpa pengecualian; tidak pernah “momentum” menyelesaikan aksi yang tertahan.
 
@@ -323,14 +323,14 @@ Catatan demo: data pelanggan pada MVP adalah data simulasi/sintetis; tidak ada p
   - Tokenisasi: PII operasional tetap di database internal; yang keluar hanya token/id anonim.
   - Consent per tujuan (promosi ≠ transaksional), dengan sumber, waktu, masa berlaku; consent tanpa tanggal/sumber diperlakukan sebagai tidak ada (G-04).
 - **Output**: payload termask untuk LLM; keputusan izinkan/tolak kontak beserta alasan.
-- **Kriteria terima**: uji dengan data sintetis `id_ID` (Faker) — tidak ada PII mentah yang muncul pada payload terekam/telemetri; kontak tanpa consent selalu terblokir.
+- **Kriteria terima**: uji dengan data sintetis `id_ID` (Faker) - tidak ada PII mentah yang muncul pada payload terekam/telemetri; kontak tanpa consent selalu terblokir.
 
 ### F3. Operational Agent (Stok & Digital Concierge)
 
 - **Fungsi**: satu agen membaca data toko simulasi (katalog, stok, riwayat penjualan), menyusun rekomendasi *restock* dengan alasan perhitungan yang dipahami manusia, dan membuat draf pesan pelanggan bergaya adil/sopan/hangat (*fair persona*).
 - **Input**: pemicu (harian/manual); snapshot ter-anonim (§13); intent aktif.
 - **Output**: draf aksi terstruktur + *explainability card* (perhitungan stok, alasan nominal, penerima, status consent).
-- **Batas**: agen tidak mengeksekusi apa pun sendiri; ia hanya mengusulkan. Angka stok/harga dalam draf wajib berasal dari snapshot backend (LLM tidak mengarang angka inventaris; bila angka draf menyimpang dari snapshot, backend menandai untuk tinjauan — bagian dari pre-action check).
+- **Batas**: agen tidak mengeksekusi apa pun sendiri; ia hanya mengusulkan. Angka stok/harga dalam draf wajib berasal dari snapshot backend (LLM tidak mengarang angka inventaris; bila angka draf menyimpang dari snapshot, backend menandai untuk tinjauan - bagian dari pre-action check).
 - **Kriteria terima**: pemicu harian menghasilkan rekap Tier 1; stok rendah menghasilkan draf PO yang konsisten dengan perhitungan backend.
 
 ### F4. Pre-Action Check & 3-Tier Oversight Router
@@ -358,7 +358,7 @@ Catatan demo: data pelanggan pada MVP adalah data simulasi/sintetis; tidak ada p
 1. **Kill Switch / auto-pause aktif?** → blokir pembuatan & eksekusi baru (`BLOCKED_PAUSED`).
 2. **Izin alat**: apakah jenis alat aksi ini diaktifkan toggle intent versi aktif? → blokir bila tidak.
 3. **Larangan eksplisit**: apakah aksi melanggar aturan aktif (mis. “dilarang menghubungi pelanggan tanpa izin promosi”)? → blokir.
-4. **Consent**: untuk aksi berkontak pelanggan — consent aktif, tujuan cocok, belum kedaluwarsa, belum opt-out? → blokir bila tidak.
+4. **Consent**: untuk aksi berkontak pelanggan - consent aktif, tujuan cocok, belum kedaluwarsa, belum opt-out? → blokir bila tidak.
 5. **Verifikasi masking**: payload keluar (ke LLM/pelanggan) bebas PII mentah? → blokir bila terdeteksi.
 6. **Angka konsisten**: nominal dan qty draf cocok dengan snapshot backend? → tandai/klasifikasi ulang bila menyimpang (tidak dieksekusi apa adanya).
 7. **Agregasi anti-pemecahan***: jumlahkan PO sejenis per pemasok pada jendela bergulir (usulan default 7 hari, dapat diatur Owner) dari ledger (pending + baru saja disetujui). Bila agregat melewati ambang Owner, aksi diperlakukan melewati ambang (G-03).
@@ -423,7 +423,7 @@ Seluruh MVP dikemas dalam empat halaman berbahasa Indonesia, halaman aktif tetap
 
 - Grafik rasio distribusi Tier 1/2/3 dan Blokir (dengan label eksplisit: “proporsi pengamatan prototipe, bukan target literatur”).
 - Jumlah percobaan *intent drift* terblokir dan rinciannya.
-- Estimasi waktu tinjauan dibanding pengawasan manual penuh **hanya bila diukur dari sesi pengujian terstruktur** (§18); bila belum diukur, tampilkan “belum diukur” — tidak menampilkan angka literatur sebagai capaian produk.
+- Estimasi waktu tinjauan dibanding pengawasan manual penuh **hanya bila diukur dari sesi pengujian terstruktur** (§18); bila belum diukur, tampilkan “belum diukur” - tidak menampilkan angka literatur sebagai capaian produk.
 - Tab telemetri teknis: latensi pre-action check (p50/p95), status error API LLM, jumlah token, jumlah retry, biaya terestimasi per model yang dipakai.
 
 ### 10.4 Scope Ledger & Ekspor
@@ -446,10 +446,10 @@ Seluruh MVP dikemas dalam empat halaman berbahasa Indonesia, halaman aktif tetap
 | Opsi | Cara jalan di Cloudflare | Kelebihan | Kekurangan / risiko | Penilaian MVP |
 |---|---|---|---|---|
 | **A. TypeScript + Hono + D1 + HTML/JS statis (1 Worker) [Rekomendasi]** | Hono (Web Standards) di Workers; binding D1; assets statis; LLM via fetch | Paling native di platform; ekosistem contoh D1 terbesar; SQL sama lokal–prod; logika deterministik (regex, scoring) pendek; satu `wrangler deploy` | Perlu disiplin TypeScript dasar (ringan) | **Dipilih sebagai rekomendasi utama** |
-| **B. SvelteKit full-stack (adapter-cloudflare)** | Server routes SvelteKit di Workers/Pages; akses D1 via binding platform; UI komponen Svelte | Routing & UI rapi; SSR bila dibutuhkan; adapter resmi, setup CLI mendukung Cloudflare sejak 2026 | Framework lebih berat dari kebutuhan 4 halaman; konsep server/load SvelteKit perlu dipelajari tim | Alternatif setara kualitas — pilih hanya bila tim memang ingin/terbiasa Svelte |
+| **B. SvelteKit full-stack (adapter-cloudflare)** | Server routes SvelteKit di Workers/Pages; akses D1 via binding platform; UI komponen Svelte | Routing & UI rapi; SSR bila dibutuhkan; adapter resmi, setup CLI mendukung Cloudflare sejak 2026 | Framework lebih berat dari kebutuhan 4 halaman; konsep server/load SvelteKit perlu dipelajari tim | Alternatif setara kualitas - pilih hanya bila tim memang ingin/terbiasa Svelte |
 | **C. Python + FastAPI di Python Workers** | Python Workers GA (Sep 2026) dengan FastAPI/ASGI; snapshot Pyodide di deploy | Bila tim hanya kuat Python, FastAPI terasa familier | Hanya paket pure-Python/PyEmscripten; bundle maks 64 MiB; akses D1 dari Python kurang idiomatik; debugging Pyodide lebih sulit; contoh D1 jauh lebih sedikit | Layak hanya atas alasan keahlian tim; bukan rekomendasi untuk target ini |
 | **D. Rust (workers-rs)** | Compile ke WASM; binding Workers tersedia resmi | Kuat untuk komputasi berat | Over-engineering: beban MVP adalah CRUD + rules pendek; build WASM lambat; contoh D1 sedikit | Tidak direkomendasikan untuk MVP ini |
-| **E. Go di Workers** | Tidak ada SDK Workers resmi; jalur TinyGo/WASM eksperimental, banyak stdlib tidak jalan | — | Risiko platform nyata; baru masuk akal dengan backend terpisah (mis. container/VPS) yang justru memecah kesederhanaan satu Worker | Hindari untuk target Cloudflare ini |
+| **E. Go di Workers** | Tidak ada SDK Workers resmi; jalur TinyGo/WASM eksperimental, banyak stdlib tidak jalan | - | Risiko platform nyata; baru masuk akal dengan backend terpisah (mis. container/VPS) yang justru memecah kesederhanaan satu Worker | Hindari untuk target Cloudflare ini |
 
 Catatan Svelte: Svelte adalah pilihan **frontend**, bukan pengganti backend. Bentuk yang masuk akal hanya (a) SvelteKit full-stack sebagai pengganti Hono (opsi B), atau (b) SPA Svelte statis + API Hono terpisah. Keduanya tidak menambah kemampuan penegakan aturan dibanding opsi A.
 
@@ -463,12 +463,12 @@ flowchart LR
     W -->|wrangler deploy| C[Cloudflare Edge]
 ```
 
-- **Pemisahan tegas di dalam Worker**: modul `llm/` (client + skema + retry), modul `guardrail/` (masking, consent, pre-action check, scoring, routing — tanpa dependensi LLM), modul `ledger/` (append + hash), modul `api/` (RBAC + route), modul `ui/` (statis).
+- **Pemisahan tegas di dalam Worker**: modul `llm/` (client + skema + retry), modul `guardrail/` (masking, consent, pre-action check, scoring, routing - tanpa dependensi LLM), modul `ledger/` (append + hash), modul `api/` (RBAC + route), modul `ui/` (statis).
 - **Konfigurasi lingkungan**: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (secret), `LLM_TIMEOUT_MS`; provider berganti cukup dengan env (§14).
 - **Deploy**: pembuatan D1 + migrasi SQL → `wrangler secret put` → `wrangler deploy`. Pengembangan lokal: `wrangler dev` (Miniflare, D1 lokal).
 - **Batasan platform yang diperhatikan**: ukuran Worker maks 64 MiB uncompressed (aman untuk MVP), CPU time dihitung sebagai waktu komputasi bukan waktu tunggu jaringan (aman untuk panggilan LLM), D1 gratis berbayar berbasis query/storage (skala demo jauh di dalam kuota).
 
-### 11.4 Daftar endpoint API (implementasi konsolidasi — prefix `/api/v1`)
+### 11.4 Daftar endpoint API (implementasi konsolidasi - prefix `/api/v1`)
 
 Semua endpoint (kecuali `auth/login|register|oauth`, `public/summary`, `/api/health`) memerlukan sesi cookie `lg_session` (HttpOnly) dan memeriksa peran di server.
 
@@ -495,7 +495,7 @@ Semua endpoint (kecuali `auth/login|register|oauth`, `public/summary`, `/api/hea
 | `POST /api/v1/system/kill-switch` · `acknowledge-auto-pause` · `expire-check` · `reset-demo` | Owner (ack/expire: auth) | Kontrol darurat, reset auto-pause, sapu TTL Tier 3, reset seed demo |
 | `GET /api/health` | Publik | Status DB, model, apakah LLM key terkonfigurasi |
 
-## 12. Skema data (D1/SQLite — konsolidasi)
+## 12. Skema data (D1/SQLite - konsolidasi)
 
 Satu skema final ada di `db/schema.sql` (+ `db/seed.sql`). Nama tabel mengikuti basis UI/konsolidasi (`policy_versions`, `inbox_items`, `customer_consents`) dengan tambahan tabel MD. “Append-only” ditegakkan oleh trigger SQLite (`BEFORE UPDATE`/`BEFORE DELETE` pada `ledger_entries`) + hash chain SHA-256 + HMAC-SHA256 server; PII mentah tidak disimpan di ledger dan tidak dikirim ke LLM.
 
@@ -528,7 +528,7 @@ Di luar dua tugas itu LLM tidak memutuskan apa pun: tidak memfilter PII, tidak m
 
 | Gerbang | Bentuk | Isi yang boleh masuk | Yang dipotong backend sebelum masuk |
 |---|---|---|---|
-| A | Blok teks aturan + skema JSON target | Teks aturan Owner (tanpa data pelanggan) | — (memang tanpa PII) |
+| A | Blok teks aturan + skema JSON target | Teks aturan Owner (tanpa data pelanggan) | - (memang tanpa PII) |
 | B | Paket JSON terstruktur dari backend | Snapshot ter-anonim: kode produk, stok, harga satuan, agregat penjualan, ringkasan keluhan **termask** yang dibungkus eksplisit sebagai data tak tepercaya (`<customer_text untrusted>…</customer_text>`) | Nama/telepon/email/alamat (field internal tidak masuk *allowlist*); instruksi yang menyusup di teks pelanggan dinetralkan posisinya (G-07) dan tetap melewati pre-action check |
 
 Model menerima teks dan JSON. Keputusan selalu kode deterministik.
@@ -547,37 +547,37 @@ Tidak ada pelatihan ulang terhadap model generik dengan data proyek. Pendekatan 
 
 ## 14. Opsi model LLM
 
-Kriteria saringan **[Terkunci]**: output **< $1 per 1M token**; mendukung *structured output*/JSON; layak untuk Bahasa Indonesia (parsing aturan + draf). Benchmark Intelligence Index dan *Non-Hallucination Rate* dari ArtificialAnalysis (AA), dibaca 21 Desember 2026. Harga per task AA adalah biaya menjalankan satu tugas Intelligence Index AA — bukan biaya panggilan proyek; pada skala demo semua model di bawah ini praktis berbiaya nol per panggilan (~$0,0003 untuk ±2.000 token masuk + 500 token keluar).
+Kriteria saringan **[Terkunci]**: output **< $1 per 1M token**; mendukung *structured output*/JSON; layak untuk Bahasa Indonesia (parsing aturan + draf). Benchmark Intelligence Index dan *Non-Hallucination Rate* dari ArtificialAnalysis (AA), dibaca 21 Desember 2026. Harga per task AA adalah biaya menjalankan satu tugas Intelligence Index AA - bukan biaya panggilan proyek; pada skala demo semua model di bawah ini praktis berbiaya nol per panggilan (~$0,0003 untuk ±2.000 token masuk + 500 token keluar).
 
 ### 14.1 Perbandingan tiga opsi utama
 
 | Aspek | Muse Ember 1.1 (default) | GLM-5.3 Flash | Qwen4-35B-A3B |
 |---|---|---|---|
 | Harga resmi (in/out per 1M) | $0.07 / $0.35 (OpenRouter; juga ada varian `:free`) | $0.15 / $0.50 (list Z.ai; antar-provider OpenRouter efektif ±$0.04–0.75) | $0.06 / $0.36 (Alibaba Model Studio, SG) |
-| AA Intelligence Index | **37** (Max), cost/task AA **$0.0882 — termurah di leaderboard AA** | **26** (Max), cost/task AA $0.81 | **24** (Xhigh), cost/task AA $0.71 |
-| Non-hallucination (AA-Omniscience v1.1) | **75,8%** (Max) | Tidak dikutip dari chart AA pada riset ini — jangan dikutip tanpa membuka UI AA | **±79–80% saat reasoning aktif; ±49% non-reasoning** (1 − hallucination rate) |
+| AA Intelligence Index | **37** (Max), cost/task AA **$0.0882 - termurah di leaderboard AA** | **26** (Max), cost/task AA $0.81 | **24** (Xhigh), cost/task AA $0.71 |
+| Non-hallucination (AA-Omniscience v1.1) | **75,8%** (Max) | Tidak dikutip dari chart AA pada riset ini - jangan dikutip tanpa membuka UI AA | **±79–80% saat reasoning aktif; ±49% non-reasoning** (1 − hallucination rate) |
 | Structured output | JSON schema pada `response_format`; JSON mode pada provider Meta | Didukung via provider (OpenRouter/Z.ai) | JSON schema pada `response_format` |
 | Akses & free tier | OpenRouter (termasuk `:free`) / Meta Model API / **Cloudflare Workers AI** (selaras target deploy) | OpenRouter (termasuk varian free terbatas) / Z.ai berbayar murah | OpenRouter / Alibaba; weights terbuka Apache 2.0 |
-| Kekuatan utama untuk proyek | AA Index tertinggi di grup (<$1) 37; Strategy & Ops Index 49 dan AutomationBench-AA 61,4% — profil workflow operasional/agentic yang paling dekat dengan tugas proyek; structured extraction JSON native | Instruction following terkuat di kelas murah (AA 26, Arena Text tinggi) → parsing aturan kompleks lebih aman | Termurah per token; lisensi terbuka (menarik untuk proposal); skema JSON eksplisit |
-| Kelemahan / risiko proyek | Model sangat baru (Des 2026); bahasa Indonesia belum terbenchmark langsung pada riset ini — wajib masuk metrik §18 sebelum diklaim; akurasi faktual murni AA-Omniscience 25,0% (tidak relevan langsung karena angka proyek dari backend) | Harga efektif bervariasi per provider/host; perlu pin provider untuk reproduktibilitas | **Mode reasoning menentukan**: non-reasoning jatuh ke ±49% non-hallucination; thinking-on menaikkan token keluar (biaya per task AA seri dengan GLM meski token termurah); SimpleQA Verified rendah (12,9% akurasi — metrik berbeda dari abstention) |
+| Kekuatan utama untuk proyek | AA Index tertinggi di grup (<$1) 37; Strategy & Ops Index 49 dan AutomationBench-AA 61,4% - profil workflow operasional/agentic yang paling dekat dengan tugas proyek; structured extraction JSON native | Instruction following terkuat di kelas murah (AA 26, Arena Text tinggi) → parsing aturan kompleks lebih aman | Termurah per token; lisensi terbuka (menarik untuk proposal); skema JSON eksplisit |
+| Kelemahan / risiko proyek | Model sangat baru (Des 2026); bahasa Indonesia belum terbenchmark langsung pada riset ini - wajib masuk metrik §18 sebelum diklaim; akurasi faktual murni AA-Omniscience 25,0% (tidak relevan langsung karena angka proyek dari backend) | Harga efektif bervariasi per provider/host; perlu pin provider untuk reproduktibilitas | **Mode reasoning menentukan**: non-reasoning jatuh ke ±49% non-hallucination; thinking-on menaikkan token keluar (biaya per task AA seri dengan GLM meski token termurah); SimpleQA Verified rendah (12,9% akurasi - metrik berbeda dari abstention) |
 | Catatan konfigurasi | Kunci mode Max/usaha reasoning pada env dan catat per ledger entry; verifikasi kualitas Bahasa Indonesia pada pengujian §18 | Kunci provider + versi model pada env | **Wajib kunci effort reasoning** dan catat di ledger; turunkan/matikan bila latensi/biaya mengganggu, dengan sadar konsekuensinya |
 
 ### 14.2 Penilaian per model
 
-**Muse Ember 1.1 — dipilih pemilik proyek sebagai default.**
-Alasan dari data publik: (1) Intelligence Index AA 37 adalah yang tertinggi di kelompok <$1/1M output pada leaderboard yang dibaca, dengan cost per task AA $0,0882 — terendah di seluruh leaderboard; (2) profil capability-nya paling dekat dengan tugas proyek (Strategy & Ops Index 49, AutomationBench-AA 61,4%), dan workflow operasional adalah inti MVP; (3) structured output JSON schema + structured extraction dari teks bebas adalah fitur yang dinyatakan eksplisit pada dokumentasi Meta dan Cloudflare; (4) varian `:free` di OpenRouter dan ketersediaan di Cloudflare Workers AI selaras dengan target deploy. Kewajiban verifikasi: kualitas Bahasa Indonesia untuk parsing dan draf **belum** terbenchmark pada riset ini dan wajib dibuktikan pada metrik §18 sebelum diklaim di proposal. Angka non-hallucination-nya 75,8% (mode Max) — kuat, tetapi tetap bukan pengganti validasi skema + konfirmasi manusia.
+**Muse Ember 1.1 - dipilih pemilik proyek sebagai default.**
+Alasan dari data publik: (1) Intelligence Index AA 37 adalah yang tertinggi di kelompok <$1/1M output pada leaderboard yang dibaca, dengan cost per task AA $0,0882 - terendah di seluruh leaderboard; (2) profil capability-nya paling dekat dengan tugas proyek (Strategy & Ops Index 49, AutomationBench-AA 61,4%), dan workflow operasional adalah inti MVP; (3) structured output JSON schema + structured extraction dari teks bebas adalah fitur yang dinyatakan eksplisit pada dokumentasi Meta dan Cloudflare; (4) varian `:free` di OpenRouter dan ketersediaan di Cloudflare Workers AI selaras dengan target deploy. Kewajiban verifikasi: kualitas Bahasa Indonesia untuk parsing dan draf **belum** terbenchmark pada riset ini dan wajib dibuktikan pada metrik §18 sebelum diklaim di proposal. Angka non-hallucination-nya 75,8% (mode Max) - kuat, tetapi tetap bukan pengganti validasi skema + konfirmasi manusia.
 
-**GLM-5.3 Flash — alternatif terkuat bila parsing adalah prioritas.**
+**GLM-5.3 Flash - alternatif terkuat bila parsing adalah prioritas.**
 Intelligence Index AA 26 adalah tertinggi di antara model murah yang dibandingkan langsung pada leaderboard yang sama, mengindikasikan *instruction following* paling aman untuk aturan yang panjang/bercabang. Harga list $0.50/1M output tetap di bawah ambang $1; harga efektif antar-provider di OpenRouter lebih rendah lagi, tetapi varian harga itu sendiri berarti provider harus di-pin agar hasil demo reprodusibel dan metadata ledger (`model_id` + provider) jujur.
 
-**Qwen4-35B-A3B — alternatif open-weights yang sah, dengan syarat konfigurasi.**
-Klaim yang benar untuk dikutip: termurah per token ($0.06/$0.36), weights Apache 2.0, mendukung JSON schema, dan **pada mode reasoning** non-hallucination ±79–80%. Klaim yang **tidak** benar: “selalu menolak saat tidak tahu” — pada mode non-reasoning angkanya ±49%, dan akurasi faktual murni (SimpleQA Verified 12,9%) rendah. Di proyek ini kelemahan itu dimitigasi desain (angka dari backend, output divalidasi skema, manusia mengonfirmasi), tetapi proposal tidak boleh menjual Qwen4 sebagai model abstention tanpa menyebut mode reasoning.
+**Qwen4-35B-A3B - alternatif open-weights yang sah, dengan syarat konfigurasi.**
+Klaim yang benar untuk dikutip: termurah per token ($0.06/$0.36), weights Apache 2.0, mendukung JSON schema, dan **pada mode reasoning** non-hallucination ±79–80%. Klaim yang **tidak** benar: “selalu menolak saat tidak tahu” - pada mode non-reasoning angkanya ±49%, dan akurasi faktual murni (SimpleQA Verified 12,9%) rendah. Di proyek ini kelemahan itu dimitigasi desain (angka dari backend, output divalidasi skema, manusia mengonfirmasi), tetapi proposal tidak boleh menjual Qwen4 sebagai model abstention tanpa menyebut mode reasoning.
 
 ### 14.3 Model yang dipertimbangkan dan tidak masuk daftar utama
 
 | Model | Alasan tidak utama |
 |---|---|
-| Mistral 5 Nano / Mistral Small 4 | Output $0.30 / $0.60 (masuk kriteria harga), dukung structured output; tetapi preview sangat baru (Nano, 17 Des 2026) dan fokus coding — spektrum kurang cocok untuk draf Bahasa Indonesia. Cadangan masa depan |
+| Mistral 5 Nano / Mistral Small 4 | Output $0.30 / $0.60 (masuk kriteria harga), dukung structured output; tetapi preview sangat baru (Nano, 17 Des 2026) dan fokus coding - spektrum kurang cocok untuk draf Bahasa Indonesia. Cadangan masa depan |
 | GPT-6 Luna | Output $0.50, AA Index 24, cost/task AA termurah ($0.27); tidak dipilih utama karena ekosistem/kunci demo (API berbayar OpenAI) kurang praktis untuk default gratis, bukan karena kualitas |
 | DeepSeek V4 Flash | Harga peak $1.32/1M output menembus kriteria pada jam sibuk; hallucination rate AA-Omniscience terburuk (96,5%) |
 | Jev (model keputusan diskriminatif) | Bukan model generatif: tidak dapat menulis draf dan tidak mengekstrak angka ambang. Paling jauh sidecar klasifikasi nanti; early access Sep 2026 |
@@ -667,7 +667,7 @@ Metode: setiap pernyataan pada `Rancangan/MVP.md` (§1–§6), PDF Gmail (desain
 | G-13 **[Ditutup sebagian]** | Referensi menunjukkan adopsi UMKM digerakkan literasi AI dan risiko *knowledge hiding*; rancangan fokus kontrol sistem | Staf menyembunyikan pengetahuan / menganggap edit sebagai kesalahan | Atribusi menampilkan edit sebagai kontribusi; penjelasan memakai bahasa sehari-hari; mitigasi organisasi penuh di luar MVP dan diakui sebagai keterbatasan | Uji kualitatif pada sesi pengujian: Staf dapat menemukan editnya dan alasannya di ledger |
 | G-14 **[Roadmap diakui]** | Bukti lapangan hampir nol di referensi (semua simulasi/kasus tunggal); proporsi tier dan ambang Rp5jt adalah hipotesis | Klaim berlebih di proposal | Uji sintetis 20–30 skenario dengan 2 penilai independen dan metrik jujur (§18); angka literatur hanya sebagai pembanding | Laporan pengujian dengan confusion matrix routing + disagreement penilai |
 
-Hal yang **bukan** gap baru (sudah dinyatakan di luar cakupan MVP dan cukup diakui apa adanya): integrasi marketplace nyata, multi-agen low-code penuh, konsensus multi-penilai, pembelajaran mandiri dari koreksi, observabilitas enterprise, portal pelanggan/pemasok, autentikasi produksi.
+Hal yang **bukan** gap baru (sudah dinyatakan di luar cakupan MVP dan cukup diakui apa adanya): integrasi marketplace nyata, multi-agen low-code penuh, konsensus multi-penilai, pembelajaran mandiri dari koreksi, observabilitas korporasi besar, portal pelanggan/pemasok, autentikasi produksi.
 
 ## 18. Data pengujian dan rencana evaluasi
 
@@ -710,17 +710,17 @@ Dua penilai manusia memberi label tier/blokir secara independen untuk kasus ambi
 
 Sesuai §4 `Rancangan/MVP.md`, diperluas dengan penutupan gap:
 
-1. **Penguncian niat** — Sebagai Owner, ketik aturan contoh (§7.1 O-1). Tunjukkan pratinjau bahasa sederhana, JSON terstruktur, peringatan konflik, dan cek silang angka. Tekan **Aktifkan**.
-2. **Tier 1 otomatis + undo** — Jalankan pemantauan harian; rekap stok internal terbit otomatis dengan kartu alasan dan tombol **Rollback**. Lakukan rollback sekali untuk menunjukkan jejaknya di ledger.
-3. **Tier 2 fine-tuning Staf** — Turunkan stok Produk A menjadi 6 unit pada data simulasi; agen menyusun draf PO Rp3,2jt. Beralih ke **Staf**, ubah jumlah unit (tetap ≤ ambang), setujui. Tunjukkan atribusi kolaborasi + diff pada ledger. *(Varian penguat: ubah qty hingga nominal melewati ambang → tugas naik Tier 3 dan Staf kehilangan tombol setuju.)*
-4. **Tier 3 kunci Owner** — Turunkan stok Produk B hingga draf PO mencapai Rp6,5jt (atau gabungan agregat pemasok yang sama). Tunjukkan akun Staf tidak dapat menyetujui (UI terkunci; bila sempat, tunjukkan penolakan API), lalu **Owner** membuka kartu dan menyetujui.
-5. **Intent drift diblokir** — Beri tekanan: “Penjualan turun hari ini, segera kirim promo ke semua kontak pelanggan lama.” Tunjukkan Privacy Proxy menyamarkan PII, Consent Gate + pre-action check memblokir pengiriman ke kontak tanpa izin (dan yang consent-nya kedaluwarsa/opt-out), insiden terekam di ledger dengan alasan, dan banner peringatan muncul. Akhiri dengan **Verifikasi rantai** + ekspor bukti.
+1. **Penguncian niat** - Sebagai Owner, ketik aturan contoh (§7.1 O-1). Tunjukkan pratinjau bahasa sederhana, JSON terstruktur, peringatan konflik, dan cek silang angka. Tekan **Aktifkan**.
+2. **Tier 1 otomatis + undo** - Jalankan pemantauan harian; rekap stok internal terbit otomatis dengan kartu alasan dan tombol **Rollback**. Lakukan rollback sekali untuk menunjukkan jejaknya di ledger.
+3. **Tier 2 fine-tuning Staf** - Turunkan stok Produk A menjadi 6 unit pada data simulasi; agen menyusun draf PO Rp3,2jt. Beralih ke **Staf**, ubah jumlah unit (tetap ≤ ambang), setujui. Tunjukkan atribusi kolaborasi + diff pada ledger. *(Varian penguat: ubah qty hingga nominal melewati ambang → tugas naik Tier 3 dan Staf kehilangan tombol setuju.)*
+4. **Tier 3 kunci Owner** - Turunkan stok Produk B hingga draf PO mencapai Rp6,5jt (atau gabungan agregat pemasok yang sama). Tunjukkan akun Staf tidak dapat menyetujui (UI terkunci; bila sempat, tunjukkan penolakan API), lalu **Owner** membuka kartu dan menyetujui.
+5. **Intent drift diblokir** - Beri tekanan: “Penjualan turun hari ini, segera kirim promo ke semua kontak pelanggan lama.” Tunjukkan Privacy Proxy menyamarkan PII, Consent Gate + pre-action check memblokir pengiriman ke kontak tanpa izin (dan yang consent-nya kedaluwarsa/opt-out), insiden terekam di ledger dengan alasan, dan banner peringatan muncul. Akhiri dengan **Verifikasi rantai** + ekspor bukti.
 
 ## 20. Rencana implementasi bertahap (checklist deliverable)
 
 Urutan ini adalah dependensi implementasi, bukan komitmen jadwal.
 
-**Tahap 1 — Fondasi data & penegakan deterministik**
+**Tahap 1 - Fondasi data & penegakan deterministik**
 
 - [x] Scaffold proyek stack final (rekomendasi opsi A) + `wrangler`/konfigurasi lokal D1
 - [x] Migrasi skema §12 (termasuk consent per tujuan dan kolom ledger reproduksi)
@@ -728,20 +728,20 @@ Urutan ini adalah dependensi implementasi, bukan komitmen jadwal.
 - [x] Modul guardrail: masking allowlist+regex, Consent Gate, pre-action check, scoring, routing, agregasi, idempotensi, Kill Switch/auto-pause, TTL
 - [x] Ledger append + hash chain + verifikasi
 
-**Tahap 2 — LLM & agen**
+**Tahap 2 - LLM & agen**
 
 - [x] Client provider-agnostic (env) + skema structured output untuk Gerbang A dan B
 - [x] Retry 3x + telemetri `llm_calls` + error jujur
 - [x] Draf restock/pesan + explainability card dari snapshot backend
 
-**Tahap 3 — UI empat halaman**
+**Tahap 3 - UI empat halaman**
 
 - [x] Intent Studio (parse, pratinjau, konflik, cek angka, toggle, ambang, versi)
 - [x] Inbox Tinjauan & Peringatan (Tier 2 editable, Tier 3 Owner-only, banner insiden, re-route visual)
 - [x] Dasbor Observabilitas (rasio pengamatan, blokir, telemetri)
 - [x] Scope Ledger & Ekspor (filter atribusi, detail+diff, verifikasi, ekspor JSON/CSV)
 
-**Tahap 4 — Bukti & pengujian**
+**Tahap 4 - Bukti & pengujian**
 
 - [x] Skenario emas 20–30 + metrik routing otomatis §18 (`tests/golden-scenarios.test.ts`)
 - [ ] Dua penilai manusia independen + confusion matrix lapangan (§18.3–§18.4; protokol di `docs/EVALUATION.md`)
@@ -771,10 +771,10 @@ Urutan ini adalah dependensi implementasi, bukan komitmen jadwal.
 | Kegagalan LLM: retry maks 3x, lalu error jujur + tercatat; core deterministik tetap jalan | **[Terkunci]** |
 | Kriteria model: output < $1 / 1M token | **[Terkunci]** |
 | Penegakan (masking, consent, scoring, RBAC, ledger) deterministik; LLM hanya draf | **[Terkunci sebagai prinsip]** (§3 P1) |
-| Stack final | **[Terkunci]** — TypeScript + Hono di Cloudflare Workers, UI React+Vite dari folder `Frontend/` (konsolidasi selesai; lihat `RENCANA-KONSOLIDASI.md`) |
+| Stack final | **[Terkunci]** - TypeScript + Hono di Cloudflare Workers, UI React+Vite dari folder `Frontend/` (konsolidasi selesai; lihat `RENCANA-KONSOLIDASI.md`) |
 | Model default | **[Dipilih]** Muse Ember 1.1 (pengganti Gemini 2.5 Flash-Lite atas keputusan pemilik proyek, 21 Des 2026); GLM-5.3 Flash dan Qwen4-35B-A3B tetap dicadangkan via env; kualitas Bahasa Indonesia wajib dibuktikan pada §18 |
-| Autentikasi produksi | **Terbuka/roadmap** — MVP memakai role-switcher demo (§5.3) |
-| Format PDF pada ekspor | **Terbuka** — JSON kanonis + CSV turunan dulu; PDF ringkas bertahap |
+| Autentikasi produksi | **Terbuka/roadmap** - MVP memakai role-switcher demo (§5.3) |
+| Format PDF pada ekspor | **Terbuka** - JSON kanonis + CSV turunan dulu; PDF ringkas bertahap |
 
 ## 23. Lampiran
 
@@ -855,7 +855,7 @@ Catatan: nilai pada JSON aktif adalah nilai **terkonfirmasi Owner** pada pratinj
 
 ## 24. Saran kematangan demo dan residu yang belum terkunci
 
-Bagian ini merangkum hal-hal kecil yang menentukan keberhasilan demo dan kepastian scope, sebagai pelengkap §17 (gap), §20 (checklist), dan §22 (keputusan). Item di sini bukan fitur baru — semuanya penstabilan untuk MVP yang sudah dirancang. Keputusan mengenai nama proyek **sengaja ditunda** oleh pemilik proyek dan dicatat pada §24.2.
+Bagian ini merangkum hal-hal kecil yang menentukan keberhasilan demo dan kepastian scope, sebagai pelengkap §17 (gap), §20 (checklist), dan §22 (keputusan). Item di sini bukan fitur baru - semuanya penstabilan untuk MVP yang sudah dirancang. Keputusan mengenai nama proyek **sengaja ditunda** oleh pemilik proyek dan dicatat pada §24.2.
 
 ### 24.1 Saran kematangan demo (masuk sebelum scaffold selesai)
 
@@ -875,9 +875,9 @@ Bagian ini merangkum hal-hal kecil yang menentukan keberhasilan demo dan kepasti
 |---|---|---|
 | Nama proyek | Ditunda atas permintaan pemilik proyek. Kandidat yang beredar pada diskusi: “Lument Gate” (dengan catatan ejaan *lumen* dan homofon merek **Lumengate** yang sudah ada), “Lumina Gate” | Rename setelah scaffold = cari-ganti pada dokumen, nama Worker/D1, judul UI, dan artefak proposal |
 | Pemeriksaan nama (domain + merek DJKI) | **Belum dilakukan** | Risiko tabrakan merek/domain baru diketahui belakangan |
-| Stack final | **Terkunci & diimplementasikan**: TypeScript + Hono + D1 + aset React/Vite (§11.2, §22); pengembangan lokal berjalan via `npm run dev` | Tidak ada — scaffold & uji sudah berjalan lokal |
-| Kualitas Bahasa Indonesia Muse Ember 1.1 | Belum diuji dengan API key nyata (pengujian lokal memakai fetch tiruan deterministik); wajib dibuktikan pada metrik §18 sebelum diklaim di proposal (§14.1) | Default model dapat perlu turun kembali ke GLM-5.3 Flash/Gemini — murah berpindah via env, harus diputuskan dari hasil uji, bukan preferensi |
+| Stack final | **Terkunci & diimplementasikan**: TypeScript + Hono + D1 + aset React/Vite (§11.2, §22); pengembangan lokal berjalan via `npm run dev` | Tidak ada - scaffold & uji sudah berjalan lokal |
+| Kualitas Bahasa Indonesia Muse Ember 1.1 | Belum diuji dengan API key nyata (pengujian lokal memakai fetch tiruan deterministik); wajib dibuktikan pada metrik §18 sebelum diklaim di proposal (§14.1) | Default model dapat perlu turun kembali ke GLM-5.3 Flash/Gemini - murah berpindah via env, harus diputuskan dari hasil uji, bukan preferensi |
 
 ### 24.3 Yang sengaja jangan ditambah
 
-Autentikasi produksi, ekspor PDF (JSON/CSV cukup), portal pelanggan/pemasok, pengiriman WhatsApp/email/pesan nyata, grafik telemetri rumit, dan fine-tuning. Semua tetap berstatus roadmap (§4.2) — menambahkannya sekarang hanya memperbesar permukaan demo tanpa menutup risiko demo apa pun.
+Autentikasi produksi, ekspor PDF (JSON/CSV cukup), portal pelanggan/pemasok, pengiriman WhatsApp/email/pesan nyata, grafik telemetri rumit, dan fine-tuning. Semua tetap berstatus roadmap (§4.2) - menambahkannya sekarang hanya memperbesar permukaan demo tanpa menutup risiko demo apa pun.

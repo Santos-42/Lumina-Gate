@@ -35,7 +35,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useLenisScroll } from '@/hooks/useLenisScroll';
 import { api, ApiError, type HealthResponse } from '@/lib/api';
-import { EASE_EDITORIAL, SPRING_NAV } from '@/lib/motion';
+import { EASE_EDITORIAL, EASE_SNAPPY, SPRING_NAV } from '@/lib/motion';
 
 const WorkspaceSyncContext = createContext<number>(0);
 
@@ -436,10 +436,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 }
                 transition={
                   prefersReducedMotion
-                    ? { duration: 0.08 }
-                    : { duration: 0.18, ease: EASE_EDITORIAL }
+                    ? { duration: 0.06 }
+                    : { duration: 0.11, ease: EASE_SNAPPY }
                 }
-                className="fixed z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-white/[0.95] backdrop-blur-2xl backdrop-saturate-150 border border-slate-200 ring-1 ring-slate-900/[0.06] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.24),inset_0_1px_0_rgba(255,255,255,1)] p-4 flex flex-col gap-3.5"
+                className="fixed z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-white/[0.96] backdrop-blur-2xl backdrop-saturate-150 border border-slate-200 ring-1 ring-slate-900/[0.06] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.24)] p-4 flex flex-col gap-3.5"
               >
                 {/* Identitas Sesi */}
                 <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-200/80">
@@ -450,12 +450,12 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     <p className="font-mono text-[11px] text-slate-600 truncate">
                       {user?.email ?? storeName}
                     </p>
-                    <p className="font-body text-[11px] text-slate-500 truncate mt-0.5">
+                    <p className="font-body text-[11px] text-slate-600 truncate mt-0.5">
                       {storeName}
                     </p>
                   </div>
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-[11px] shrink-0 ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-label text-[11px] shrink-0 ${
                       isOwner
                         ? 'bg-cobalt-bright/10 text-primary'
                         : 'bg-secondary/10 text-secondary'
@@ -470,8 +470,8 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   </span>
                 </div>
 
-                {/* Info Runtime & Kebijakan */}
-                <div className="rounded-xl bg-slate-50/90 border border-slate-200/80 p-3 flex flex-col gap-1.5 font-mono text-[11px]">
+                {/* Info Runtime & Kebijakan (hairline tanpa nested card) */}
+                <div className="py-2.5 border-b border-slate-200/80 flex flex-col gap-1.5 font-mono text-[11px]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Runtime</span>
                     <span className="text-slate-900 font-medium">{runtimeLabel}</span>
@@ -487,18 +487,16 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                     </span>
                   </div>
                   {health?.simulation !== false ? (
-                    <div className="pt-1">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-tier-2-container/90 text-on-tier-2-container text-[10px]">
-                        Mode Simulasi
-                      </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500">Lingkungan</span>
+                      <span className="text-on-tier-2-container font-medium">Mode Simulasi</span>
                     </div>
                   ) : null}
                 </div>
 
                 {/* Kontrol Sistem (RBAC Owner) */}
                 <div className="flex flex-col gap-2">
-                  <motion.button
-                    whileTap={isOwner && !prefersReducedMotion ? { scale: 0.985 } : undefined}
+                  <button
                     type="button"
                     disabled={!isOwner}
                     title={isOwner ? 'Bekukan atau pulihkan eksekusi agen' : 'Khusus peran Owner'}
@@ -506,9 +504,9 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       setControlOpen(false);
                       setModalMode(killSwitchActive ? 'kill-off' : 'kill-on');
                     }}
-                    className={`min-h-[38px] w-full inline-flex items-center justify-between px-3.5 py-2 rounded-xl font-label text-label-sm transition-all duration-200 ${
+                    className={`min-h-[38px] w-full inline-flex items-center justify-between px-3.5 py-2 rounded-lg font-label text-label-sm transition-colors duration-state-change ${
                       !isOwner
-                        ? 'bg-slate-100 text-slate-400 border border-slate-200/70 cursor-not-allowed'
+                        ? 'bg-slate-100 text-slate-500 border border-slate-200/70 cursor-not-allowed'
                         : killSwitchActive
                           ? 'bg-[#0B0E14] text-white hover:bg-primary'
                           : 'bg-tier-3 text-white hover:bg-error'
@@ -523,10 +521,9 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       <span>{killSwitchActive ? 'Pulihkan Sistem' : 'Kill Switch Darurat'}</span>
                     </span>
                     {!isOwner ? <span className="font-mono text-[10px]">Owner</span> : null}
-                  </motion.button>
+                  </button>
 
-                  <motion.button
-                    whileTap={isOwner && !prefersReducedMotion ? { scale: 0.985 } : undefined}
+                  <button
                     type="button"
                     disabled={!isOwner}
                     title={
@@ -538,10 +535,10 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       setControlOpen(false);
                       setModalMode('reset');
                     }}
-                    className={`min-h-[38px] w-full inline-flex items-center justify-between px-3.5 py-2 rounded-xl border font-label text-label-sm transition-all duration-200 ${
+                    className={`min-h-[38px] w-full inline-flex items-center justify-between px-3.5 py-2 rounded-lg border font-label text-label-sm transition-colors duration-state-change ${
                       isOwner
                         ? 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50 hover:border-slate-300'
-                        : 'border-slate-200/70 bg-slate-100 text-slate-400 cursor-not-allowed'
+                        : 'border-slate-200/70 bg-slate-100 text-slate-500 cursor-not-allowed'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
@@ -553,7 +550,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                       <span>Reset Data Demo</span>
                     </span>
                     {!isOwner ? <span className="font-mono text-[10px]">Owner</span> : null}
-                  </motion.button>
+                  </button>
                 </div>
 
                 {/* Ganti Akun & Keluar */}
@@ -568,7 +565,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   <button
                     type="button"
                     onClick={() => void handleLogout()}
-                    className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-slate-600 hover:text-tier-3 hover:bg-tier-3-container/40 font-label text-label-sm transition-colors"
+                    className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-slate-600 hover:text-tier-3 hover:bg-tier-3-container/40 font-label text-label-sm transition-colors duration-state-change"
                   >
                     <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>Keluar Sesi</span>
@@ -677,7 +674,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                           key={item.to}
                           to={item.to}
                           onClick={() => setMobileMenuOpen(false)}
-                          className={`min-h-[48px] flex items-center justify-between px-4 py-2.5 rounded-2xl font-label text-label-md transition-colors ${
+                          className={`min-h-[48px] flex items-center justify-between px-4 py-2.5 rounded-lg font-label text-label-md transition-colors duration-state-change ${
                             isActive
                               ? 'bg-[#0B0E14] text-white'
                               : 'bg-slate-50 text-slate-800 hover:bg-slate-100'
@@ -1191,7 +1188,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
           {killSwitchActive ? (
             <div
               role="alert"
-              className="bg-tier-3 text-on-tier-3 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 mb-6 shadow-sm"
+              className="bg-tier-3 text-on-tier-3 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 mb-6"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <Power className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -1208,12 +1205,12 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                 <button
                   type="button"
                   onClick={() => setModalMode('kill-off')}
-                  className="min-h-[38px] px-4 py-1.5 rounded-full bg-white text-tier-3 font-label text-label-sm hover:bg-slate-100 shrink-0"
+                  className="min-h-[44px] sm:min-h-[38px] px-4 py-1.5 rounded-lg bg-white text-tier-3 font-label text-label-sm hover:bg-slate-100 shrink-0"
                 >
                   Pulihkan Sistem
                 </button>
               ) : (
-                <span className="font-mono text-mono-sm px-3 py-1 rounded-full bg-[#0B0E14]/30">
+                <span className="font-mono text-mono-sm px-3 py-1 rounded-md bg-[#0B0E14]/30">
                   Menunggu Owner
                 </span>
               )}
@@ -1221,7 +1218,7 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
           ) : autoPaused ? (
             <div
               role="alert"
-              className="bg-tier-3-container border border-tier-3/40 text-on-tier-3-container rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 mb-6"
+              className="bg-tier-3-container border border-tier-3/40 text-on-tier-3-container rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 mb-6"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <ShieldAlert className="w-5 h-5 text-tier-3 shrink-0" aria-hidden="true" />
@@ -1239,12 +1236,12 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
                   type="button"
                   disabled={actionBusy}
                   onClick={() => void handleAckAutoPause()}
-                  className="min-h-[38px] px-4 py-1.5 rounded-full bg-tier-3 text-on-tier-3 font-label text-label-sm hover:bg-error shrink-0"
+                  className="min-h-[44px] sm:min-h-[38px] px-4 py-1.5 rounded-lg bg-tier-3 text-on-tier-3 font-label text-label-sm hover:bg-error shrink-0"
                 >
                   {actionBusy ? 'Memproses...' : 'Akui & Reset (Owner)'}
                 </button>
               ) : (
-                <span className="font-mono text-mono-sm px-3 py-1 rounded-full bg-white border border-tier-3/30">
+                <span className="font-mono text-mono-sm px-3 py-1 rounded-md bg-white border border-tier-3/30">
                   Khusus Owner
                 </span>
               )}
@@ -1253,12 +1250,12 @@ export function AppShell({ children, onSystemChanged }: AppShellProps) {
 
           <motion.div
             key={pathname}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={
               prefersReducedMotion
                 ? { duration: 0.01 }
-                : { duration: 0.24, ease: EASE_EDITORIAL }
+                : { duration: 0.11, ease: EASE_SNAPPY }
             }
           >
             {children}

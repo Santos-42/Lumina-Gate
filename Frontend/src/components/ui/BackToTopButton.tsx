@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUp } from 'lucide-react';
-import { MagneticButton } from '@/components/ui/MagneticButton';
-import { EASE_EDITORIAL } from '@/lib/motion';
+import { EASE_SNAPPY } from '@/lib/motion';
 
 const RING_RADIUS = 19;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -51,46 +50,44 @@ export function BackToTopButton() {
           initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.92 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.92 }}
-          transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
+          transition={{ duration: 0.14, ease: EASE_SNAPPY }}
           className="fixed bottom-5 right-5 z-40"
         >
-          <MagneticButton strength={3}>
-            <button
-              type="button"
-              data-back-to-top="true"
-              onClick={handleScrollTop}
-              aria-label="Kembali ke atas halaman"
-              title="Kembali ke atas"
-              className="relative w-12 h-12 rounded-full bg-[#0B0E14]/[0.94] text-[#F8FAFC] border border-white/15 shadow-[0_12px_28px_-10px_rgba(11,14,20,0.45)] hover:bg-[#1D4ED8] transition-colors duration-200 inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+          <button
+            type="button"
+            data-back-to-top="true"
+            onClick={handleScrollTop}
+            aria-label="Kembali ke atas halaman"
+            title="Kembali ke atas"
+            className="relative w-12 h-12 rounded-full bg-[#0B0E14]/[0.94] text-[#F8FAFC] border border-white/15 shadow-[0_12px_28px_-10px_rgba(11,14,20,0.45)] hover:bg-[#1D4ED8] transition-colors duration-state-change inline-flex items-center justify-center focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+          >
+            <svg
+              className="absolute inset-0 w-12 h-12 -rotate-90 pointer-events-none"
+              viewBox="0 0 48 48"
+              aria-hidden="true"
             >
-              <svg
-                className="absolute inset-0 w-12 h-12 -rotate-90 pointer-events-none"
-                viewBox="0 0 48 48"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="24"
-                  cy="24"
-                  r={RING_RADIUS}
-                  fill="none"
-                  stroke="rgba(255,255,255,0.14)"
-                  strokeWidth="2.5"
-                />
-                <circle
-                  cx="24"
-                  cy="24"
-                  r={RING_RADIUS}
-                  fill="none"
-                  stroke="#2563EB"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeDasharray={RING_CIRCUMFERENCE}
-                  strokeDashoffset={dashOffset}
-                />
-              </svg>
-              <ArrowUp className="relative z-10 w-4 h-4 text-[#F8FAFC]" strokeWidth={2} aria-hidden="true" />
-            </button>
-          </MagneticButton>
+              <circle
+                cx="24"
+                cy="24"
+                r={RING_RADIUS}
+                fill="none"
+                stroke="rgba(255,255,255,0.14)"
+                strokeWidth="2.5"
+              />
+              <circle
+                cx="24"
+                cy="24"
+                r={RING_RADIUS}
+                fill="none"
+                stroke="#2563EB"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={dashOffset}
+              />
+            </svg>
+            <ArrowUp className="relative z-10 w-4 h-4 text-[#F8FAFC]" strokeWidth={2} aria-hidden="true" />
+          </button>
         </motion.div>
       ) : null}
     </AnimatePresence>
