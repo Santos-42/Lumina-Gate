@@ -86,7 +86,7 @@ export default function ConsentPage() {
         tone: 'warn',
         title: `Opt-out ${customerId} dicatat`,
         message: res.message,
-        hint: 'Consent Gate langsung memblokir pesan promosi ke pelanggan ini dan menulis baris CONSENT_REVOKED.',
+        hint: 'Pesan promosi ke pelanggan ini langsung dihentikan.',
       });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
@@ -110,14 +110,14 @@ export default function ConsentPage() {
       setRedactTarget(null);
       setTableFeedback({
         tone: 'ok',
-        title: `Redaksi UU PDP selesai (${customerId})`,
+        title: `Hapus Data selesai (${customerId})`,
         message: `Tercatat di Scope Ledger #${res.ledgerRowNo} tanpa merusak rantai hash.`,
       });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
       setTableFeedback({
         tone: 'error',
-        title: 'Redaksi UU PDP gagal',
+        title: 'Gagal menghapus data',
         message: err instanceof Error ? err.message : 'Redaksi gagal.',
       });
     } finally {
@@ -210,19 +210,16 @@ export default function ConsentPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
-            Consent &amp; Opt-out · UU PDP
+            Izin Pelanggan
           </span>
           <h1 className="font-headline text-2xl sm:text-[28px] leading-[1.14] font-semibold tracking-[-0.025em] text-slate-950 mt-1">
-            Consent Pelanggan,{' '}
-            <span className="text-slate-500 font-medium">izin per tujuan &amp; opt-out instan.</span>
+            Izin Pelanggan,{' '}
+            <span className="text-slate-500 font-medium">atur siapa yang boleh dihubungi.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
-            Kelola izin promosi dan transaksional pelanggan sintetis; pencabutan berlaku seketika pada Consent Gate.
+            Jika izin promosi dicabut, sistem langsung berhenti mengirim promo ke pelanggan tersebut.
           </p>
         </div>
-        <span className="font-mono text-mono-sm px-3 py-1.5 rounded-md bg-white border border-slate-200 text-secondary">
-          PII TERMASK · TANPA DATA MENTAH
-        </span>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
@@ -264,7 +261,7 @@ export default function ConsentPage() {
                 );
               })}
             </div>
-            <span className="font-mono text-mono-sm text-slate-600">0 PII mentah</span>
+            <span className="font-mono text-mono-sm text-slate-600">Data disamarkan</span>
           </div>
 
           <InlineFeedback feedback={tableFeedback} onDismiss={() => setTableFeedback(null)} />
@@ -300,7 +297,7 @@ export default function ConsentPage() {
                               <span>{row.id}</span>
                               {isRedacted ? (
                                 <span className="px-2 py-0.5 rounded-full bg-[#0B0E14] text-white font-label text-[10px]">
-                                  Direduksi UU PDP
+                                  Data dihapus
                                 </span>
                               ) : null}
                             </div>
@@ -379,7 +376,7 @@ export default function ConsentPage() {
                                 onClick={() => setRedactTarget(row.id)}
                                 className="ml-2 min-h-[34px] px-3 py-1 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 font-label text-label-sm transition-colors duration-state-change"
                               >
-                                Redaksi UU PDP
+                                Hapus Data
                               </button>
                             ) : null}
                           </td>
@@ -415,7 +412,7 @@ export default function ConsentPage() {
                         <span className="font-mono font-semibold text-slate-950">{row.id}</span>
                         {isRedacted ? (
                           <span className="px-2 py-0.5 rounded-full bg-[#0B0E14] text-white font-label text-[10px]">
-                            Direduksi UU PDP
+                            Data dihapus
                           </span>
                         ) : null}
                       </div>
@@ -492,7 +489,7 @@ export default function ConsentPage() {
                           onClick={() => setRedactTarget(row.id)}
                           className="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-label text-label-sm"
                         >
-                          Redaksi UU PDP
+                          Hapus Data
                         </button>
                       ) : null}
                     </div>
@@ -508,14 +505,13 @@ export default function ConsentPage() {
           <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-4">
             <div>
               <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
-                Alur Cabut Izin Instan
+                Cabut izin
               </span>
               <h2 className="font-title text-title-lg text-on-surface mt-1">
                 Catat Opt-out Pelanggan
               </h2>
               <p className="font-body text-body-sm text-on-surface-variant mt-1">
-                Berlaku seketika pada Consent Gate dan menulis baris{' '}
-                <span className="font-mono text-on-surface">CONSENT_REVOKED</span>.
+                Berlaku langsung dan dicatat ke riwayat.
               </p>
             </div>
 
@@ -570,10 +566,10 @@ export default function ConsentPage() {
               Kontrol Ruang Kerja
             </span>
             <h2 className="font-title text-title-lg text-white">
-              Preset Simulasi 4 Menit
+              Simulasi demo
             </h2>
             <p className="font-body text-body-sm text-slate-300">
-              Kembalikan stok Produk A (6 sak · Tier 2), Produk B (180 karton · Tier 3), dan 4 profil consent ke kondisi awal demo.
+              Kembalikan stok dan daftar izin pelanggan ke kondisi awal demo.
             </p>
             <button
               type="button"
@@ -601,11 +597,11 @@ export default function ConsentPage() {
 
       <ConfirmModal
         open={Boolean(redactTarget)}
-        title={`Redaksi-Poros UU PDP (${redactTarget ?? ''})`}
-        body="Data pribadi internal pelanggan akan diganti token mati permanen tanpa merusak rantai hash Scope Ledger. Status promosi & transaksional dinonaktifkan."
+        title={`Hapus Data Pelanggan (${redactTarget ?? ''})`}
+        body="Data pribadi pelanggan akan dihapus permanen dan tidak bisa dihubungi lagi."
         danger
         busy={busyKey === `redact:${redactTarget}`}
-        confirmText="Jalankan Redaksi UU PDP"
+        confirmText="Jalankan Hapus Data"
         onCancel={() => setRedactTarget(null)}
         onConfirm={() => void handleConfirmRedact()}
       />
@@ -613,8 +609,8 @@ export default function ConsentPage() {
       <ConfirmModal
         open={Boolean(renewTarget)}
         title={`Aktifkan Ulang Izin Promosi (${renewTarget?.id ?? ''})`}
-        body="Pelanggan ini sebelumnya berstatus opt-out. Masukkan referensi bukti re-consent tertulis (minimal 8 karakter) agar perubahan dapat dicatat sah ke Scope Ledger."
-        inputLabel="Bukti Re-consent Pelanggan (min. 8 karakter)"
+        body="Masukkan bukti persetujuan baru (minimal 8 karakter) agar pelanggan bisa menerima promo lagi."
+        inputLabel="Bukti Persetujuan Baru (min. 8 karakter)"
         inputPlaceholder="Contoh: Form WhatsApp Opt-in 25 Des 2026"
         inputRequired
         busy={busyKey === `renew:${renewTarget?.id}`}

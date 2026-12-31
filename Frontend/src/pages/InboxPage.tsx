@@ -556,7 +556,7 @@ export default function InboxPage() {
                   aria-hidden="true"
                 />
                 <span className="uppercase tracking-[0.12em] text-[10px] font-semibold font-mono text-slate-300">
-                  Alur Gerbang Pra-Aksi · 5 Tahap Deterministik
+                  Tahap Pemeriksaan
                 </span>
               </div>
               <span className="font-mono text-[11px] text-secondary-container">
@@ -666,17 +666,17 @@ export default function InboxPage() {
           <div className="flex flex-col gap-4 mb-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Inbox Tinjauan</span>
+                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Kotak Masuk</span>
                 <h1 className="font-headline text-2xl sm:text-[28px] leading-[1.14] font-semibold tracking-[-0.025em] text-slate-950 mt-1">
-                  Inbox Tinjauan,{' '}
-                  <span className="text-slate-500 font-medium">keputusan Tier 2 &amp; Tier 3.</span>
+                  Kotak Masuk,{' '}
+                  <span className="text-slate-500 font-medium">pesanan yang menunggu persetujuan.</span>
                 </h1>
                 <p className="font-body text-body-md text-slate-600 mt-1">
-                  Ambang aktif:{' '}
+                  Batas aktif:{' '}
                   <strong className="font-mono tabular-nums">
                     {formatIDR(data.policy.maxPoTier2Idr)}
-                  </strong>{' '}
-                  (<span className="tabular-nums">{data.policy.activeVersion}</span>). Ubah qty PO Tier 2 melewati ambang untuk melihat eskalasi otomatis ke Tier 3.
+                  </strong>
+                  . Pesanan di atas batas ini otomatis menunggu izin Pemilik.
                 </p>
               </div>
             </div>

@@ -171,7 +171,7 @@ export default function IntentStudioPage() {
         tone: 'ok',
         title: 'Versi aturan baru aktif',
         message: res.message,
-        hint: 'Semua evaluasi Pre-Action Gate berikutnya langsung memakai versi ini.',
+        hint: 'Aturan ini langsung dipakai.',
       });
       await Promise.all([loadData(), refreshSummary()]);
     } catch (err) {
@@ -272,13 +272,13 @@ export default function IntentStudioPage() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Intent Studio</span>
+          <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Aturan Toko</span>
           <h1 className="font-headline text-2xl sm:text-[28px] leading-[1.14] font-semibold tracking-[-0.025em] text-slate-950 mt-1">
-            Intent Studio,{' '}
-            <span className="text-slate-500 font-medium">penguncian aturan deterministik.</span>
+            Aturan Toko,{' '}
+            <span className="text-slate-500 font-medium">atur batas pesanan dengan bahasa sehari-hari.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
-            Tulis tujuan bisnis dalam bahasa sehari-hari; parser server mengunci angka, izin alat, dan status izin promosi.
+            Tulis aturan yang diinginkan; sistem otomatis menghitung batas nominal dan izinnya.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -298,7 +298,7 @@ export default function IntentStudioPage() {
         <div className="mb-5 rounded-xl border border-slate-200 bg-white p-4 flex items-center gap-3 text-body-sm text-slate-600">
           <Lock className="w-4 h-4 text-slate-600 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <p>
-            <strong className="text-[#0F172A]">Mode Baca (Staf):</strong> Anda dapat meninjau kebijakan aktif beserta skema JSON. Perubahan dan penerapan aturan dikunci khusus untuk peran <strong>Owner</strong>.
+            <strong className="text-[#0F172A]">Mode Baca (Staf):</strong> Anda dapat melihat aturan yang aktif. Perubahan dan penerapan aturan dikunci khusus untuk peran <strong>Owner</strong>.
           </p>
         </div>
       ) : null}
@@ -350,7 +350,7 @@ export default function IntentStudioPage() {
             <InlineFeedback feedback={compileFeedback} onDismiss={() => setCompileFeedback(null)} />
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-slate-200">
               <span className="font-body text-body-sm text-slate-600 tabular-nums">
-                Mendukung format Rp5.000.000, 3,5 juta, dan batas jam TTL.
+                Contoh: Rp5.000.000 atau 3,5 juta.
               </span>
               <button
                 type="button"
@@ -425,7 +425,7 @@ export default function IntentStudioPage() {
                     Susun draf PO ke pemasok
                   </p>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Tidak pernah terkirim tanpa persetujuan Tier 2 atau Tier 3.
+                    Tidak terkirim tanpa persetujuan.
                   </p>
                 </div>
                 <input
@@ -448,7 +448,7 @@ export default function IntentStudioPage() {
                     Susun draf pesan pelanggan
                   </p>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Wajib lolos Consent Gate per tujuan dan masking PII.
+                    Hanya ke pelanggan yang memberi izin.
                   </p>
                 </div>
                 <input
@@ -469,7 +469,7 @@ export default function IntentStudioPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-on-surface">Ambang Tier 3 (Rp)</span>
+                <span className="font-label text-label-md text-on-surface">Batas perlu izin Owner (Rp)</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -493,7 +493,7 @@ export default function IntentStudioPage() {
                   }`}
                 />
                 <span className="font-body text-body-sm text-on-surface-variant">
-                  Termasuk agregasi PO 7 hari per pemasok.
+                  Dihitung total 7 hari per pemasok.
                 </span>
               </label>
               <label className="flex flex-col gap-1">
@@ -568,7 +568,7 @@ export default function IntentStudioPage() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">
-                  Pratinjau Dua Lapis
+                  Ringkasan aturan
                 </span>
                 <h2 className="font-title text-title-lg text-on-surface">
                   Validasi &amp; Kunci Aturan
@@ -750,7 +750,7 @@ export default function IntentStudioPage() {
               </button>
               {!isOwner ? (
                 <p className="font-body text-[12px] text-slate-400 text-center">
-                  Server menolak aktivasi aturan dari peran Staf (HTTP 403).
+                  Hanya Pemilik yang dapat mengubah aturan ini.
                 </p>
               ) : null}
             </div>

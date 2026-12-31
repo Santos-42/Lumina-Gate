@@ -296,13 +296,13 @@ export default function LedgerPage() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Scope Ledger</span>
+          <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Riwayat</span>
           <h1 className="font-headline text-2xl sm:text-[28px] leading-[1.14] font-semibold tracking-[-0.025em] text-slate-950 mt-1">
-            Scope Ledger,{' '}
-            <span className="text-slate-500 font-medium">jejak audit &amp; ekspor bukti.</span>
+            Riwayat Keputusan,{' '}
+            <span className="text-slate-500 font-medium">catatan lengkap &amp; ekspor laporan.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
-            Catatan kronologis append-only dengan rantai SHA-256 dan tanda tangan server HMAC-SHA256.
+            Semua aktivitas tercatat rapi dan tidak bisa diubah diam-diam.
           </p>
         </div>
 
@@ -327,10 +327,10 @@ export default function LedgerPage() {
             )}
             <span>
               {verifying
-                ? 'Memverifikasi rantai SHA-256...'
+                ? 'Memeriksa keutuhan catatan...'
                 : data.chainTampered
-                  ? 'Rantai Bermasalah!'
-                  : 'Verifikasi Rantai (Utuh)'}
+                  ? 'Catatan Bermasalah!'
+                  : 'Catatan Utuh'}
             </span>
           </button>
 

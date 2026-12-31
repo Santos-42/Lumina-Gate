@@ -34,7 +34,7 @@ export default function ObservabilitasPage() {
   const bars = data
     ? [
         {
-          label: 'Tier 1: Otomatis Terpantau',
+          label: 'Otomatis',
           pct: data.p1,
           count: data.tier1Count,
           textCls: 'text-tier-1',
@@ -42,7 +42,7 @@ export default function ObservabilitasPage() {
           dotCls: 'bg-tier-1',
         },
         {
-          label: 'Tier 2: Human-Over-The-Loop (Staf)',
+          label: 'Dicek Staf',
           pct: data.p2,
           count: data.tier2Count,
           textCls: 'text-tier-2',
@@ -50,7 +50,7 @@ export default function ObservabilitasPage() {
           dotCls: 'bg-tier-2',
         },
         {
-          label: 'Tier 3: Human-In-The-Loop (Owner)',
+          label: 'Disetujui Owner',
           pct: data.p3,
           count: data.tier3Count,
           textCls: 'text-primary',
@@ -58,7 +58,7 @@ export default function ObservabilitasPage() {
           dotCls: 'bg-cobalt-bright',
         },
         {
-          label: 'Diblokir: Pre-Action Gate',
+          label: 'Diblokir sistem',
           pct: data.p4,
           count: data.blockedTotal,
           textCls: 'text-tier-3',
@@ -77,7 +77,7 @@ export default function ObservabilitasPage() {
   if (loadError || !data) {
     return (
       <div role="alert" className="bg-white border border-tier-3/40 rounded-2xl p-6 flex flex-col gap-3">
-        <p className="font-title text-title-md text-tier-3">Gagal memuat Dasbor Observabilitas</p>
+        <p className="font-title text-title-md text-tier-3">Gagal memuat pantauan</p>
         <p className="font-body text-body-sm text-on-surface-variant">{loadError || 'Data tidak tersedia.'}</p>
         <button
           type="button"
@@ -94,18 +94,15 @@ export default function ObservabilitasPage() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Observabilitas</span>
+          <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Ringkasan</span>
           <h1 className="font-headline text-2xl sm:text-[28px] leading-[1.14] font-semibold tracking-[-0.025em] text-slate-950 mt-1">
-            Dasbor Observabilitas,{' '}
-            <span className="text-slate-500 font-medium">kesehatan 3-tier &amp; telemetri.</span>
+            Ringkasan Aktivitas,{' '}
+            <span className="text-slate-500 font-medium">kondisi asisten toko.</span>
           </h1>
           <p className="font-body text-body-md text-slate-600 mt-1">
-            Pantau distribusi pengawasan deterministik, latensi gerbang, dan telemetri model secara real-time.
+            Lihat apa yang sudah dikerjakan dan mana yang ditahan.
           </p>
         </div>
-        <span className="font-mono text-mono-sm text-slate-700 px-3 py-1.5 rounded-md bg-white border border-slate-200 tabular-nums">
-          Pembulatan Hamilton: {totalPct}%
-        </span>
       </div>
 
       {/* Baris KPI Utama Simetris */}
@@ -113,7 +110,7 @@ export default function ObservabilitasPage() {
         <section className="lg:col-span-5 bg-[#1D4ED8] border border-[#1E40AF] text-white rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div className="flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#BFDBFE]">
-              Total Keputusan Teraudit
+              Total keputusan
             </span>
             <Activity className="w-4 h-4 text-white/90" strokeWidth={1.75} aria-hidden="true" />
           </div>
@@ -122,7 +119,7 @@ export default function ObservabilitasPage() {
               {formatNum(data.total)}
             </p>
             <p className="font-body text-body-sm mt-1 text-white/85 tabular-nums">
-              100% tercatat di Scope Ledger ({data.ledgerEntryCount} entri rantai aktif di server)
+              Semua tercatat di riwayat ({data.ledgerEntryCount} catatan)
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/15 text-body-sm">
@@ -131,13 +128,13 @@ export default function ObservabilitasPage() {
               <p className="font-mono text-xs sm:text-sm font-medium mt-0.5 truncate">{data.modelName}</p>
             </div>
             <div className="min-w-0">
-              <p className="text-white/75 text-[11px]">Latensi Gate (p50/p95)</p>
+              <p className="text-white/75 text-[11px]">Waktu cek</p>
               <p className="font-mono text-xs sm:text-sm font-medium tabular-nums mt-0.5 truncate">
                 {data.gateLatencyP50} ms / {data.gateLatencyP95} ms
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-white/75 text-[11px]">Token (In / Out)</p>
+              <p className="text-white/75 text-[11px]">Pemakaian AI</p>
               <p className="font-mono text-xs sm:text-sm font-medium tabular-nums mt-0.5 truncate">
                 {formatNum(data.tokensIn)} / {formatNum(data.tokensOut)}
               </p>
@@ -154,7 +151,7 @@ export default function ObservabilitasPage() {
         <section className="lg:col-span-7 bg-[#0B0E14] border border-white/[0.10] text-on-obsidian rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div className="flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#34D399]">
-              Tier 1 Otomatis
+              Otomatis
             </span>
             <span className="font-mono text-mono-sm text-secondary-container tabular-nums">
               {data.tier1Count} AKSI
@@ -165,24 +162,24 @@ export default function ObservabilitasPage() {
             <div>
               <p className="font-headline text-4xl sm:text-display-lg text-white tabular-nums">{data.p1}%</p>
               <p className="font-body text-body-sm sm:text-body-md text-slate-300 mt-1.5 max-w-md leading-relaxed">
-                Rekap internal reversibel selesai tanpa intervensi manusia, dilengkapi opsi Undo deterministik.
+                Pekerjaan ringan yang selesai sendiri dan bisa dibatalkan.
               </p>
             </div>
 
             {/* Hairline 2x2 Matrix (tanpa 4 mini-card bertumpuk) */}
             <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.08] border border-white/[0.08] rounded-lg overflow-hidden font-mono bg-[#111622]">
               <div className="p-3">
-                <span className="text-[10px] uppercase tracking-wider text-emerald-300">Tier 1</span>
+                <span className="text-[10px] uppercase tracking-wider text-emerald-300">Otomatis</span>
                 <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p1}%</p>
                 <span className="text-[11px] text-slate-400 tabular-nums">{data.tier1Count} aksi</span>
               </div>
               <div className="p-3">
-                <span className="text-[10px] uppercase tracking-wider text-amber-300">Tier 2 Staf</span>
+                <span className="text-[10px] uppercase tracking-wider text-amber-300">Dicek Staf</span>
                 <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p2}%</p>
                 <span className="text-[11px] text-slate-400 tabular-nums">{data.tier2Count} aksi</span>
               </div>
               <div className="p-3">
-                <span className="text-[10px] uppercase tracking-wider text-[#60A5FA]">Tier 3 Owner</span>
+                <span className="text-[10px] uppercase tracking-wider text-[#60A5FA]">Izin Pemilik</span>
                 <p className="text-lg font-semibold text-white tabular-nums mt-0.5">{data.p3}%</p>
                 <span className="text-[11px] text-slate-400 tabular-nums">{data.tier3Count} aksi</span>
               </div>
@@ -212,11 +209,8 @@ export default function ObservabilitasPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-title text-title-lg text-on-surface">
-              Berapa persen aksi agen selesai otomatis vs ditahan gerbang?
+              Pembagian pekerjaan otomatis vs ditahan
             </h2>
-            <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
-              Distribusi pengawasan 3-Tier dihitung memakai pembulatan Hamilton agar total selalu tepat {totalPct}%.
-            </p>
           </div>
           <span className="font-mono text-[12px] text-slate-600 tabular-nums">
             Total {totalPct}%
@@ -284,10 +278,7 @@ export default function ObservabilitasPage() {
         <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-tier-3">
-              Intent Drift Terblokir
-            </span>
-            <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-tier-3-container text-on-tier-3-container">
-              Pre-Action Gate
+              Aksi di luar aturan
             </span>
           </div>
           <p className="font-headline text-display-lg text-tier-3 tabular-nums">
@@ -313,7 +304,7 @@ export default function ObservabilitasPage() {
               Belum Diukur di Lapangan
             </p>
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
-              Metrik ini dicatat jujur hanya setelah sesi evaluasi terstruktur bersama pemilik toko.
+              Belum ada datanya.
             </p>
           </div>
           <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-slate-600">
@@ -332,7 +323,7 @@ export default function ObservabilitasPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Cpu className="w-4 h-4 text-primary" aria-hidden="true" />
-              <h2 className="font-title text-title-md text-on-surface">Telemetri LLM per Model</h2>
+              <h2 className="font-title text-title-md text-on-surface">Pemakaian AI</h2>
             </div>
             <span className="font-mono text-mono-sm text-slate-600 tabular-nums">
               {data.llmCallsByModel.reduce((n, m) => n + m.calls, 0)} panggilan · {data.llmRetries} retry
@@ -342,9 +333,9 @@ export default function ObservabilitasPage() {
             <div className="pt-3 border-t border-slate-200 flex items-center gap-3">
               <Cpu className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="font-label text-label-md text-on-surface">Mode Parser Deterministik Aktif</p>
+                <p className="font-label text-label-md text-on-surface">AI belum dipakai</p>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  Belum ada panggilan LLM eksternal pada sesi ini. Evaluasi aturan tetap berjalan 100% deterministik di server.
+                  Aturan toko tetap dicek seperti biasa.
                 </p>
               </div>
             </div>
@@ -392,7 +383,7 @@ export default function ObservabilitasPage() {
               <div>
                 <p className="font-label text-label-md text-on-surface">Sistem Stabil</p>
                 <p className="font-body text-body-sm text-on-surface-variant">
-                  Belum ada insiden blokir kritis atau pelanggaran gerbang tercatat pada sesi ini.
+                  Belum ada kejadian penting.
                 </p>
               </div>
             </div>

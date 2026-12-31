@@ -83,22 +83,20 @@ export default function LandingPage() {
 
               {/* Strip Pintasan Uji Juri 1-Klik */}
               <div className="pt-3 border-t border-slate-200/90 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-slate-600">
-                
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     to="/login?preset=owner"
                     className="min-h-[44px] sm:min-h-[30px] inline-flex items-center px-2.5 py-1 rounded-md border border-slate-200 bg-white font-label text-[12px] text-[#0F172A] hover:border-[#2563EB]/50 hover:text-[#1D4ED8] transition-colors duration-state-change"
                   >
-                    Demo 1-Klik: Owner
+                    Coba sebagai Pemilik
                   </Link>
                   <Link
                     to="/login?preset=staf"
                     className="min-h-[44px] sm:min-h-[30px] inline-flex items-center px-2.5 py-1 rounded-md border border-slate-200 bg-white font-label text-[12px] text-[#0F172A] hover:border-[#2563EB]/50 hover:text-[#1D4ED8] transition-colors duration-state-change"
                   >
-                    Demo 1-Klik: Staf
+                    Coba sebagai Staf
                   </Link>
                 </div>
-                
               </div>
             </div>
 
@@ -320,7 +318,7 @@ export default function LandingPage() {
               className="md:col-span-12 bg-white border border-slate-200 hover:border-[#2563EB]/60 rounded-xl p-6 flex flex-col justify-between gap-4 transition-colors duration-state-change ease-state-change"
             >
               <div>
-                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#1D4ED8]">Intent Studio</span>
+                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#1D4ED8]">Aturan Toko</span>
                 <h3 className="font-headline text-headline-md text-[#0F172A] mt-1">
                   Atur aturan toko dengan bahasa sehari-hari
                 </h3>
@@ -338,7 +336,7 @@ export default function LandingPage() {
               className="md:col-span-6 bg-[#0B0E14] text-[#F8FAFC] border border-white/[0.10] hover:border-[#3B82F6]/60 rounded-xl p-6 flex flex-col justify-between gap-4 transition-colors duration-state-change ease-state-change"
             >
               <div>
-                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#60A5FA]">Scope Ledger</span>
+                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#60A5FA]">Riwayat Keputusan</span>
                 <h3 className="font-headline text-headline-md text-[#F8FAFC] mt-1">
                   Riwayat semua keputusan
                 </h3>
@@ -348,7 +346,7 @@ export default function LandingPage() {
 
             <div className="md:col-span-6 bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-4">
               <div>
-                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Inbox &amp; Consent</span>
+                <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Kotak Masuk &amp; Izin</span>
                 <h3 className="font-headline text-headline-md text-on-surface mt-1">
                   Staf dan pemilik bekerja bareng
                 </h3>
@@ -361,14 +359,14 @@ export default function LandingPage() {
                   to={user ? '/inbox' : '/login'}
                   className="min-h-[44px] sm:min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-100 text-on-surface font-label text-label-md hover:bg-slate-200 transition-colors duration-state-change"
                 >
-                  <span>Buka Inbox Tinjauan</span>
+                  <span>Buka Kotak Masuk</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
                   to={user ? '/consent' : '/login'}
                   className="min-h-[44px] sm:min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 text-on-surface font-label text-label-md hover:bg-slate-100 transition-colors duration-state-change"
                 >
-                  <span>Consent Pelanggan</span>
+                  <span>Izin Pelanggan</span>
                 </Link>
               </div>
             </div>

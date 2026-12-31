@@ -196,8 +196,8 @@ export default function AuthPage() {
     }
     setLoginFeedback({
       tone: 'info',
-      title: `Kredensial Demo ${target.label} Siap`,
-      message: `${target.email} telah diisi. Tekan Masuk ke Ruang Kerja untuk verifikasi PBKDF2-SHA256 di Cloudflare D1.`,
+      title: `Akun Demo ${target.label} Siap`,
+      message: `${target.email} telah diisi. Tekan Masuk ke Ruang Kerja untuk melanjutkan.`,
     });
     window.requestAnimationFrame(() => loginSubmitRef.current?.focus());
   }
@@ -269,7 +269,7 @@ export default function AuthPage() {
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3 text-slate-500 text-[11px] font-medium">
           <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
-          <span className="whitespace-nowrap">SSO Eksternal (Integrasi Produksi, Segera)</span>
+          <span className="whitespace-nowrap">Masuk dengan akun lain (segera)</span>
           <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -318,7 +318,7 @@ export default function AuthPage() {
           Masuk ke Lumina Gate
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Pantau keputusan agen AI, tinjau antrean Tier 2 &amp; Tier 3, dan verifikasi Scope Ledger.
+          Pantau pekerjaan asisten toko dan tinjau pesanan yang perlu persetujuan.
         </p>
       </div>
 
@@ -418,7 +418,7 @@ export default function AuthPage() {
           </span>
         </div>
         <p className="font-body text-[11px] text-slate-600 leading-snug">
-          Alur uji juri: 1. Owner (kunci aturan &amp; setujui PO Tier 3) · 2. Staf (uji batas RBAC &amp; eskalasi qty) · 3. Ledger (verifikasi SHA-256 + HMAC).
+          Pilih Owner untuk mengatur aturan dan menyetujui pesanan besar, atau Staf untuk meninjau tugas harian.
         </p>
       </div>
 
@@ -436,7 +436,7 @@ export default function AuthPage() {
           Buat Akun Toko
         </h1>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Mode Sandbox Toko Sumber Pangan Jaya: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Isi Demo Owner</strong>.
+          Mode demo: akun baru otomatis berstatus <strong>Staf</strong>. Untuk menguji peran <strong>Owner</strong>, gunakan tombol <strong>Isi Demo Owner</strong>.
         </p>
       </div>
 
