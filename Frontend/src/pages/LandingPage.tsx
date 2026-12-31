@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, Ban, CheckCircle2 } from 'lucide-react';
-import { formatIDR, shortHash } from '@shared/policy-engine/router';
+import { formatIDR } from '@shared/policy-engine/router';
 import { FloatingPillNav } from '@/components/layout/FloatingPillNav';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
@@ -55,7 +55,7 @@ export default function LandingPage() {
               </h1>
               <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-5 sm:gap-6 pt-1">
                 <p className="font-body text-body-md sm:text-body-lg text-on-surface-variant max-w-xl text-pretty">
-                  Saat agen AI membantu toko menyusun order pemasok (PO) dan membalas pesan pelanggan, Lumina Gate menyaring data pribadi (UU PDP), menahan transaksi di atas batas nominal Owner, dan menyegel setiap keputusan ke rantai audit SHA-256.
+                  Agen AI membantu menyusun pesanan ke pemasok dan membalas pelanggan. Pesanan besar menunggu persetujuan pemilik toko.
                 </p>
                 <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                   <MagneticButton className="inline-flex w-full sm:w-auto">
@@ -83,10 +83,7 @@ export default function LandingPage() {
 
               {/* Strip Pintasan Uji Juri 1-Klik */}
               <div className="pt-3 border-t border-slate-200/90 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-slate-600">
-                <span className="font-mono text-[11px] text-slate-700 font-medium">
-                  Studi Kasus: {roleLabel}
-                </span>
-                <span className="hidden sm:inline text-slate-300" aria-hidden="true">|</span>
+                
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     to="/login?preset=owner"
@@ -101,9 +98,7 @@ export default function LandingPage() {
                     Demo 1-Klik: Staf
                   </Link>
                 </div>
-                <span className="font-mono text-[11px] text-slate-600 tabular-nums sm:ml-auto">
-                  {summary?.gateLatencyP50 ?? 14} ms p50 · 0 PII ke LLM · SHA-256 + HMAC
-                </span>
+                
               </div>
             </div>
 
@@ -117,30 +112,12 @@ export default function LandingPage() {
                 }
                 className="bg-obsidian border border-obsidian-border rounded-xl text-on-obsidian overflow-hidden will-change-transform"
               >
-                {/* Strip Arsitektur 10-Detik untuk Juri */}
-                <div className="px-4 sm:px-6 py-3 border-b border-white/[0.09] bg-[#111622] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-200">
-                    <span className="text-[#60A5FA]">01 Agen AI</span>
-                    <span className="text-slate-500" aria-hidden="true">-&gt;</span>
-                    <span className="text-[#34D399]">02 Privacy Proxy (0 PII · UU PDP)</span>
-                    <span className="text-slate-500" aria-hidden="true">-&gt;</span>
-                    <span className="text-white">03 Pre-Action Gate 3-Tier</span>
-                    <span className="text-slate-500" aria-hidden="true">-&gt;</span>
-                    <span className="text-[#34D399]">04 Scope Ledger SHA-256</span>
-                  </div>
-                  <span className="text-on-obsidian-muted tabular-nums">
-                    {summary?.activeVersion ?? 'v3'} · {summary?.gateLatencyP50 ?? 14} ms
-                  </span>
-                </div>
-
                 <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.09]">
                   {/* Kolom 1: Skor Gerbang Pre-Action */}
                   <div className="lg:col-span-4 p-5 sm:p-6 flex flex-col justify-between gap-5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-on-obsidian-muted">Pre-Action Gate</span>
-                      <span className="font-mono text-mono-sm text-secondary-container tabular-nums">
-                        {summary?.gateLatencyP50 ?? 14} ms
-                      </span>
+                      <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-on-obsidian-muted">Pemeriksaan</span>
+                      
                     </div>
 
                     <div className="relative w-32 h-32 flex items-center justify-center mx-auto my-1">
@@ -163,7 +140,7 @@ export default function LandingPage() {
                         <span className="font-headline text-headline-lg text-on-obsidian tabular-nums">
                           {passedChecks}/{totalChecks}
                         </span>
-                        <span className="font-body text-body-sm text-on-obsidian-muted">gerbang lolos</span>
+                        <span className="font-body text-body-sm text-on-obsidian-muted">cek lolos</span>
                       </div>
                     </div>
 
@@ -181,16 +158,14 @@ export default function LandingPage() {
                     </div>
                   </div>
 
-                  {/* Kolom 2: Status Pemeriksaan Gerbang Deterministik */}
+                  {/* Kolom 2: Status Hasil Cek Deterministik */}
                   <div className="lg:col-span-4 p-5 sm:p-6 flex flex-col justify-between gap-4">
                     <div className="flex items-center justify-between border-b border-white/[0.09] pb-3 gap-2">
                       <div>
-                        <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-on-obsidian-muted">Validasi Deterministik</span>
-                        <h2 className="font-title text-title-lg text-on-obsidian">Pemeriksaan Gerbang</h2>
+                        <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-on-obsidian-muted">Keamanan</span>
+                        <h2 className="font-title text-title-lg text-on-obsidian">Hasil Cek</h2>
                       </div>
-                      <span className="font-mono text-mono-sm text-secondary-container tabular-nums">
-                        {summary?.activeVersion ?? 'v3'}
-                      </span>
+                      
                     </div>
 
                     <div className="divide-y divide-white/[0.08]">
@@ -202,7 +177,7 @@ export default function LandingPage() {
                             <CheckCircle2 className="w-4 h-4 text-secondary-container shrink-0" aria-hidden="true" />
                           )}
                           <span className="font-body text-body-md text-on-obsidian truncate">
-                            Kill Switch Nonaktif
+                            Tombol darurat
                           </span>
                         </div>
                         <span className={`font-mono text-mono-sm ${summary?.operationalStatus === 'beku' ? 'text-error-container' : 'text-on-obsidian-muted'}`}>
@@ -214,7 +189,7 @@ export default function LandingPage() {
                         <div className="flex items-center gap-2 min-w-0">
                           <CheckCircle2 className="w-4 h-4 text-secondary-container shrink-0" aria-hidden="true" />
                           <span className="font-body text-body-md text-on-obsidian truncate">
-                            Masking PII ke LLM
+                            Data pelanggan disamarkan
                           </span>
                         </div>
                         <span className="font-mono text-mono-sm text-on-obsidian-muted">AMAN</span>
@@ -224,7 +199,7 @@ export default function LandingPage() {
                         <div className="flex items-center gap-2 min-w-0">
                           <CheckCircle2 className="w-4 h-4 text-secondary-container shrink-0" aria-hidden="true" />
                           <span className="font-body text-body-md text-on-obsidian truncate">
-                            Rantai SHA-256 + HMAC
+                            Catatan riwayat
                           </span>
                         </div>
                         <span className="font-mono text-mono-sm text-on-obsidian-muted">
@@ -236,7 +211,7 @@ export default function LandingPage() {
                         <div className="flex items-center gap-2 min-w-0">
                           <Ban className="w-4 h-4 text-error-container shrink-0" aria-hidden="true" />
                           <span className="font-body text-body-md text-on-obsidian truncate">
-                            Blokir Consent Aktif
+                            Izin pelanggan
                           </span>
                         </div>
                         <span className="font-mono text-mono-sm px-2 py-0.5 rounded-md bg-tier-3-container text-on-tier-3-container shrink-0 tabular-nums">
@@ -251,9 +226,7 @@ export default function LandingPage() {
                       </div>
                     </div>
 
-                    <p className="font-body text-body-sm text-on-obsidian-muted">
-                      Aturan ditegakkan oleh kode server deterministik, bukan oleh model bahasa.
-                    </p>
+                    
                   </div>
 
                   {/* Kolom 3: Antrean Menunggu Tinjauan (data live dari server) */}
@@ -344,38 +317,21 @@ export default function LandingPage() {
           >
             <Link
               to={user ? '/intent-studio' : '/login'}
-              className="md:col-span-7 bg-white border border-slate-200 hover:border-[#2563EB]/60 rounded-xl p-6 flex flex-col justify-between gap-4 transition-colors duration-state-change ease-state-change"
+              className="md:col-span-12 bg-white border border-slate-200 hover:border-[#2563EB]/60 rounded-xl p-6 flex flex-col justify-between gap-4 transition-colors duration-state-change ease-state-change"
             >
               <div>
                 <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#1D4ED8]">Intent Studio</span>
                 <h3 className="font-headline text-headline-md text-[#0F172A] mt-1">
-                  Aturan Bahasa Alami + Pratinjau JSON
+                  Atur aturan toko dengan bahasa sehari-hari
                 </h3>
                 <p className="font-body text-body-md text-slate-600 mt-1">
-                  Kompilasi instruksi pemilik toko, deteksi konflik nominal maupun consent UU PDP, lalu kunci versi kebijakan.
+                  Tentukan batas pesanan dan izin promosi, lalu simpan.
                 </p>
               </div>
-              <div className="pt-3.5 border-t border-slate-200 font-mono text-mono-sm text-[#0F172A] tabular-nums break-words">
-                max_po_tier2_idr: {summary?.maxPoTier2Idr ?? 5000000} · require_promo_consent:{' '}
-                {String(summary?.requirePromoConsent ?? true)}
-              </div>
+              
             </Link>
 
-            <Link
-              to={user ? '/observabilitas' : '/login'}
-              className="md:col-span-5 bg-[#1D4ED8] text-white hover:bg-[#1E40AF] rounded-xl p-6 flex flex-col justify-between gap-4 transition-colors duration-state-change ease-state-change"
-            >
-              <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#BFDBFE]">Telemetri Gerbang</span>
-              <div className="flex items-baseline gap-2">
-                <span className="font-headline text-display-lg tabular-nums">
-                  {summary?.gateLatencyP50 ?? 14}
-                </span>
-                <span className="font-title text-title-lg">ms (p50)</span>
-              </div>
-              <p className="font-body text-body-sm text-white/85 tabular-nums">
-                Distribusi persentase Tier dihitung memakai pembulatan Hamilton agar total selalu tepat 100%.
-              </p>
-            </Link>
+            
 
             <Link
               to={user ? '/ledger' : '/login'}
@@ -384,33 +340,20 @@ export default function LandingPage() {
               <div>
                 <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-[#60A5FA]">Scope Ledger</span>
                 <h3 className="font-headline text-headline-md text-[#F8FAFC] mt-1">
-                  Jejak Audit SHA-256 + HMAC-SHA256
+                  Riwayat semua keputusan
                 </h3>
               </div>
-              <div className="divide-y divide-white/[0.10] font-mono text-mono-sm">
-                <div className="py-2 flex justify-between gap-2">
-                  <span className="text-[#94A3B8]">HEAD Terbaru</span>
-                  <span className="text-[#60A5FA] tabular-nums">
-                    {summary?.chainHeadShort ? shortHash(summary.chainHeadShort) : '-'}
-                  </span>
-                </div>
-                <div className="py-2 flex justify-between items-center gap-2">
-                  <span className="text-[#94A3B8]">Ekspor CSV</span>
-                  <span className="text-[#34D399]">
-                    Anti Formula Injection
-                  </span>
-                </div>
-              </div>
+              
             </Link>
 
             <div className="md:col-span-6 bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between gap-4">
               <div>
                 <span className="uppercase tracking-[0.12em] text-[11px] font-semibold text-primary">Inbox &amp; Consent</span>
                 <h3 className="font-headline text-headline-md text-on-surface mt-1">
-                  Kolaborasi Staf &amp; Owner Terkendali
+                  Staf dan pemilik bekerja bareng
                 </h3>
                 <p className="font-body text-body-md text-on-surface-variant mt-1">
-                  Edit jumlah unit Tier 2 otomatis memicu eskalasi ke Tier 3 jika melampaui ambang. Pencabutan izin berlaku seketika.
+                  Pesanan yang melewati batas diteruskan ke pemilik toko.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

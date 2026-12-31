@@ -3,10 +3,7 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
-const CRITICAL_FONT_PREFIXES = [
-  'space-grotesk-latin-600-normal',
-  'inter-latin-400-normal',
-];
+const CRITICAL_FONT_PREFIXES: string[] = [];
 
 function preloadCriticalFonts(): Plugin {
   return {
